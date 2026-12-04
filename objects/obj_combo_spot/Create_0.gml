@@ -1,8 +1,9 @@
 /// A place made for a combo move. The level sets (see lvl_combo):
 ///   type: "sling" (THE SLINGSHOT) or "snug" (SNUG-ATTACK)
 ///   dir:  the way the move throws (-1 or 1)
-///   goal: "gem" (a super gem up on a ledge), "switch" (a switch behind speed blocks) or "boss"
-///   land_x1, land_x2, land_top: for "gem", the ledge to land on (pixels)
+///   goal: "gem" (a super gem up on a ledge), "switch" (a switch behind speed blocks), "boss",
+///         or "spring" (a spring up on a high ledge to kick down for the snake below)
+///   land_x1, land_x2, land_top: for "gem" and "spring", the ledge to land on (pixels)
 /// y is the top of the floor it's on. Alone, the other snake comes in a crate under a
 /// parachute when this snake gets near (see scr_buddy); with two snakes, a mark on the ground
 /// and a hint say what to do.
@@ -17,6 +18,7 @@ goal_done = function()
 {
     if (!ready) return false;
     if (goal == "switch") return !instance_exists(target) || target.pulled;
+    if (goal == "spring") return !instance_exists(target) || !target.perched;
     return !instance_exists(target);
 };
 

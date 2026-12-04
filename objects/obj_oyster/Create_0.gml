@@ -6,6 +6,7 @@ event_inherited();
 hw = 22;
 hh = 16;
 points = 400;
+stomp_breaks = true;    // a stomp cracks it, shut or open
 image_speed = 0;
 state = "shut";
 timer = 60 + irandom(60);

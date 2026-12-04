@@ -31,6 +31,10 @@ image_speed = 0;
 image_index = 0;
 talk = "";
 talk_t = 0;
+honey_t = 0;                // (the snake's Draw reads these: never stuck, never boss-bounced)
+honey_cd = 0;
+boss_safe = noone;
+boss_safe_t = 0;
 
 // SNUG-ATTACK and THE SLINGSHOT (the same variables as the snake's; see scr_snug, scr_sling).
 snug = "";
@@ -146,6 +150,7 @@ explain = function()
     var _roll = keys_text(_k.roll), _tongue = keys_text(_k.tongue), _boost = keys_text(_k.boost);
     var _what = (spot.goal == "gem") ? "A SUPER GEM'S IN THERE!" : ((spot.goal == "switch") ? "THE SWITCH IS IN THERE!" : "LET'S TAKE THAT BOSS DOWN!");
     if (spot.goal == "gem" && spot.type == "sling") _what = "A SUPER GEM'S UP THERE!";
+    if (spot.goal == "spring") _what = "THERE'S A SPRING UP THERE TO KICK DOWN!";
     switch (role)
     {
         case "bow":   speak("RUN THROUGH ME WITH BOOST!", [_what, "I'M THE BOW: DASH INTO MY STRING!", "HOLD " + _roll + " AND PRESS " + _boost + " TO DASH"]); break;

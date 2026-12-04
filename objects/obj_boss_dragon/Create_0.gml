@@ -1,0 +1,86 @@
+/// Ignaroth, the dragon of Cinder Canyon. He flies, and breathes fire four ways:
+///   Rain: flies across the canyon dropping fireballs straight down.
+///   Breath: swoops low and breathes a stream of fireballs across at a snake.
+///   Rings: hovers, charges up, and bursts rings of fireballs out (two when angry).
+///   Tail slam: turns his back, drops low and slams his spiked tail club down on a snake.
+/// His scales are fireproof: only his tail can be hurt (tongue, stomp or boost the club, or
+/// fling or shoot a snake into it); hits anywhere else just fizzle. After a tail slam the club
+/// lies on the ground for a moment: his most vulnerable state (hits there count double).
+/// Touching his body or head hurts; his tail and wings don't.
+/// Frames: flying (wings up), flying (wings down), breathing fire, tail slam, hurt.
+event_inherited();
+boss_name = "IGNAROTH";
+hw = 150;               // a big box (it has to reach his tail club); see touch_safe
+hh = 70;
+hp_max = 14;
+hp = hp_max;
+points = 70000;
+music = "music_09.ogg";
+facing = -1;
+image_speed = 0;
+state = "fly";          // fly | rain | swoop | breath | ring | tail_go | tail | rise | recoil
+timer = 90;
+last_hp = hp;
+shots = 0;
+t = 0;
+ready = false;
+ground_y = y + 200;
+hover_y = y;
+cam_lock_y = 0;         // the view stays high enough to keep him in sight (no zoom)
+tail_go_x = x;
+f3_t = 0;               // steps his tail has been down (on each PC, for the club's strike)
+fizzle_t = 0;
+
+/// The tail club, as [x, y]: behind him; on the ground after a slam (frame 3).
+tail_point = function()
+{
+    if (floor(image_index) == 3) return [x - facing * 132, y + 90];
+    return [x - facing * 142, y - 10];
+};
+
+/// True if snake _p is touching his body or head (the parts that hurt).
+near_body = function(_p)
+{
+    if (abs(_p.x - (x - facing * 4)) < 64 + _p.hw && abs(_p.y - (y + 8)) < 40 + _p.hh) return true;
+    return point_distance(_p.x, _p.y, x + facing * 110, y - 45) < 34 + _p.hw;
+};
+
+/// Touching him only hurts at his body and head.
+touch_safe = function(_p = noone)
+{
+    if (!instance_exists(_p)) return false;
+    return !near_body(_p);
+};
+
+/// Only a hit near the tail club counts (double while it lies on the ground). His last hit
+/// brings him down to the ground, so the letter he holds lands where the snakes can get it.
+base_kill = kill;
+kill = function(_dmg = 1, _by = noone)
+{
+    var _g = obj_game;
+    if (active && instance_exists(_by))
+    {
+        var _tp = tail_point();
+        if (point_distance(_by.x, _by.y, _tp[0], _tp[1]) > 74)
+        {
+            if (_g.frame - fizzle_t > 10)
+            {
+                fizzle_t = _g.frame;
+                _g.play_sfx(_g.sfx.clank);
+                _g.burst(_by.x + sign(x - _by.x) * 16, _by.y, make_colour_rgb(255, 160, 60), 6);
+            }
+            return;
+        }
+        if (floor(image_index) == 3) _dmg *= 2;
+    }
+    if (active && hurt_t == 0 && hp - _dmg <= 0 && _g.net_mode != "client") y = ground_y - 40;
+    base_kill(_dmg, _by);
+};
+
+/// A fireball from (_x, _y) at (_vx, _vy), falling with _grav.
+fire = function(_x, _y, _vx, _vy, _grav)
+{
+    var _h = shoot(spr_fireball, _x, _y, _vx, _vy, _grav);
+    _h.life = 260;
+    return _h;
+};

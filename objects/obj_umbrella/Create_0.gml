@@ -8,6 +8,8 @@ fold_t = 0;                          // steps until it opens again
 bumped = false;
 net_id = -1;                         // online: the same number on both PCs
 image_index = variant * 4;
+walk_to = x;                         // walking in (on Sunset Shore, to help a snake up to the ship's deck):
+                                     // where the person will sit; no bouncing until they're there
 
 /// A snake bounced on it: it folds onto the person's head.
 fold = function()

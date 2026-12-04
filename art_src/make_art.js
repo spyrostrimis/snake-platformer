@@ -2139,4 +2139,142 @@ save("spr_lavarock", 28, 26,
   `<path d="M4 14 L8 4 L20 2 L26 10 L24 22 L12 24 Z" fill="#5a3a30" stroke="#140806" stroke-width="1.8"/>
    <path d="M9 9 L14 14 L11 20 M18 6 L17 13 L22 17" stroke="#ff7a1a" stroke-width="1.8" fill="none"/>`);
 
+// =====================================================================================
+// ---------- Level 14, Cinder Canyon: red rock, pits, fire, imps and a dragon ----------
+// =====================================================================================
+// The meadow tiles recoloured: dusty red sandstone, ochre on top. Instead of thorns: lava.
+const KC = {
+  [C.grass]: "#c8642e", [C.grassLight]: "#f0a050", [C.grassDark]: "#8a3a1a", [C.grassLine]: "#3a1206",
+  [C.dirt]: "#7a2e18", [C.stone]: "#a8482a", [C.stoneLight]: "#d87a4a", [C.stoneDark]: "#5a1e0e", [C.mortar]: "#2a0a04",
+  "#d6ff9a": "#ffd08a",
+};
+const recolorCanyon = (s) => Object.entries(KC).reduce((t, [a, b]) => t.split(a).join(b), s);
+const canyonTiles = tiles.map(recolorCanyon);
+canyonTiles[9] = volcanoTiles[9];
+save("spr_tiles_canyon", 32 * canyonTiles.length, 32,
+  canyonTiles.map((t, i) => `<g transform="translate(${i * 32},0)" clip-path="url(#cell)">${t}</g>`).join(""),
+  recolorCanyon(stoneGrad) + `<linearGradient id="lava" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a1a"/><stop offset="1" stop-color="#c81e08"/></linearGradient>
+   <clipPath id="cell"><rect x="0" y="0" width="32" height="32"/></clipPath>`);
+
+// Backgrounds: far, mesas and buttes against a smoky sky; nearer, the canyon's layered walls.
+let canFar = "";
+[[60, 130, 160], [300, 90, 120], [560, 150, 190], [820, 110, 140]].forEach(([x, top, w]) => {
+  canFar += `<path d="M${x} 260 L${x + 10} ${top + 20} L${x + 24} ${top} L${x + w - 24} ${top} L${x + w - 10} ${top + 20} L${x + w} 260 Z" fill="#6a2a2a"/>
+    <path d="M${x + 24} ${top} L${x + w - 24} ${top}" stroke="#a84a3a" stroke-width="3"/>
+    <path d="M${x + 14} ${top + 50} L${x + w - 14} ${top + 50} M${x + 12} ${top + 90} L${x + w - 12} ${top + 90}" stroke="#5a2020" stroke-width="2"/>`;
+});
+for (let i = 0; i < 6; i++) canFar += `<circle cx="${100 + i * 170}" cy="${40 + (i % 3) * 18}" r="${30 + (i % 2) * 14}" fill="#5a3a3a" opacity="0.35"/>`;
+save("spr_bg_canyon_far", 1024, 260, canFar);
+let canNear = `<path d="M0 200 L0 60 Q60 50 120 70 L180 40 Q260 30 320 60 L380 50 Q470 40 520 80 L600 60 Q680 50 740 70 L820 40 Q900 30 960 60 L1024 50 L1024 200 Z" fill="#4a1810"/>`;
+for (let y = 90; y < 200; y += 22) canNear += `<path d="M0 ${y} Q256 ${y - 8} 512 ${y} T1024 ${y}" stroke="#6a2618" stroke-width="3" fill="none" opacity="0.8"/>`;
+save("spr_bg_canyon_near", 1024, 200, canNear);
+
+// ---------- An imp: a little floating demon. 44 x 44, origin centre, facing right ----------
+// Frames: floating A, floating B, casting (fire in its hand), shy (hands over its eyes).
+function canyonImp(f) {
+  const red = "#d8302a", redD = "#7a1010", line = "#2a0404";
+  const bob = f === 1 ? 2 : 0;
+  let s = `<g transform="translate(0 ${bob})">`;
+  // Bat wings and a pointed tail.
+  s += `<path d="M14 22 L2 12 L6 22 L1 28 L12 26 Z M30 22 L42 12 L38 22 L43 28 L32 26 Z" fill="${redD}" stroke="${line}" stroke-width="1.2"/>
+        <path d="M22 34 Q18 42 26 42 L30 38 L24 39 Q22 38 24 34" fill="${red}" stroke="${line}" stroke-width="1"/>`;
+  s += `<ellipse cx="22" cy="26" rx="9" ry="10" fill="${red}" stroke="${line}" stroke-width="1.6"/>`;
+  s += `<circle cx="22" cy="16" r="10" fill="${red}" stroke="${line}" stroke-width="1.6"/>
+        <path d="M14 9 L12 1 L18 7 M30 9 L32 1 L26 7" fill="#f4e0c0" stroke="${line}" stroke-width="1.2"/>`;
+  if (f === 3) {
+    s += `<path d="M13 15 L21 13 M31 15 L23 13" stroke="${line}" stroke-width="1"/>
+          <path d="M14 22 L18 14 M30 22 L26 14" stroke="${red}" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="18" cy="14" rx="4" ry="3" fill="${red}" stroke="${line}" stroke-width="1"/><ellipse cx="26" cy="14" rx="4" ry="3" fill="${red}" stroke="${line}" stroke-width="1"/>
+          <path d="M19 21 q3 2 6 0" stroke="${line}" stroke-width="1.4" fill="none"/>`;
+  } else {
+    s += `<ellipse cx="18" cy="15" rx="3.4" ry="3.6" fill="#ffe24a" stroke="${line}" stroke-width="1"/><ellipse cx="26" cy="15" rx="3.4" ry="3.6" fill="#ffe24a" stroke="${line}" stroke-width="1"/>
+          <ellipse cx="19" cy="15.5" rx="1.2" ry="2.2" fill="#111"/><ellipse cx="27" cy="15.5" rx="1.2" ry="2.2" fill="#111"/>
+          <path d="M14 11 L21 13 M30 11 L23 13" stroke="${line}" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M17 20 Q22 25 27 20 L25 21 L23 20 L21 21 L19 20 Z" fill="#fff" stroke="${line}" stroke-width="1.2"/>`;
+    if (f === 2) s += `<path d="M30 26 L38 22" stroke="${red}" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="40" cy="20" r="5" fill="#ffb020"/><circle cx="40" cy="20" r="2.6" fill="#fff4a0"/>`;
+    else s += `<path d="M14 26 L10 30 M30 26 L34 30" stroke="${red}" stroke-width="4" stroke-linecap="round"/>`;
+  }
+  return s + `</g>`;
+}
+for (let f = 0; f < 4; f++) save("imp_" + f, 44, 44, canyonImp(f));
+
+// A fireball, 22 x 22, origin centre.
+save("spr_fireball", 22, 22,
+  `<circle cx="11" cy="11" r="9" fill="#ff6a1a" opacity="0.6"/><circle cx="11" cy="11" r="6.5" fill="#ffa020"/>
+   <circle cx="11" cy="11" r="3.4" fill="#fff2a0"/>`);
+// A drop of lava, 14 x 20, origin centre.
+save("spr_lavadrop", 14, 20,
+  `<path d="M7 1 Q12 10 12 13 A5 5 0 0 1 2 13 Q2 10 7 1 Z" fill="#ff7a1a" stroke="#8a1a06" stroke-width="1.2"/>
+   <ellipse cx="5.5" cy="12" rx="1.5" ry="2.5" fill="#ffe27a"/>`);
+// A fire pipe set into the rock, nozzle pointing right, 40 x 32, origin (20, 16). Frames: cold,
+// glowing (about to fire).
+function firePipe(hot) {
+  return `<rect x="0" y="6" width="30" height="20" fill="#5a5a62" stroke="#1a1a20" stroke-width="2"/>
+    <rect x="26" y="2" width="12" height="28" rx="2" fill="#6a6a74" stroke="#1a1a20" stroke-width="2"/>
+    <path d="M4 10 L26 10" stroke="#9a9aa8" stroke-width="2"/>
+    <circle cx="8" cy="16" r="2" fill="#2a2a30"/><circle cx="20" cy="16" r="2" fill="#2a2a30"/>
+    <ellipse cx="38" cy="16" rx="2" ry="8" fill="${hot ? "#ff7a1a" : "#1a1a20"}"/>
+    ${hot ? `<ellipse cx="38" cy="16" rx="1" ry="5" fill="#ffe27a"/>` : ""}`;
+}
+save("pipe_0", 40, 32, firePipe(false));
+save("pipe_1", 40, 32, firePipe(true));
+// A flame jet, a piece 48 x 30, origin (0, 15), pointing right. Two frames to flicker.
+function flameJet(f) {
+  const w = f === 0 ? 0 : 3;
+  return `<path d="M0 ${8 - w} Q20 ${2 - w} 48 ${10 + w} Q30 15 48 ${20 - w} Q20 ${28 + w} 0 ${22 + w} Z" fill="#ff5a1a" opacity="0.9"/>
+    <path d="M0 11 Q18 ${7 + w} 44 13 Q26 15 44 17 Q18 ${23 - w} 0 19 Z" fill="#ffa020"/>
+    <path d="M0 13 Q14 11 34 14 Q14 17 0 17 Z" fill="#fff2a0"/>`;
+}
+save("flame_0", 48, 30, flameJet(0));
+save("flame_1", 48, 30, flameJet(1));
+
+// ---------- The dragon: a great red-black dragon. 300 x 200, origin (150, 100), facing right;
+// its long tail streams out behind it, ending in a spiked club. Frames: flying (wings up),
+// flying (wings down), breathing fire (jaws open), tail slam (the tail swung down to the
+// ground behind it), hurt. ----------
+function canyonDragon(f) {
+  const sc = "#8a1a1a", scD = "#4a0a0a", scL = "#c8402a", belly = "#e8a05a", line = "#1a0404";
+  let s = "";
+  // The tail: from the hip out behind (to the left), ending in a spiked club.
+  const tail = f === 3 ? `M96 112 Q60 140 40 170 Q30 186 20 192` : `M96 108 Q60 112 40 96 Q24 84 8 90`;
+  const tip = f === 3 ? [18, 190] : [8, 90];
+  s += `<path d="${tail}" stroke="${line}" stroke-width="22" fill="none" stroke-linecap="round"/>
+        <path d="${tail}" stroke="${sc}" stroke-width="17" fill="none" stroke-linecap="round"/>
+        <path d="${tail}" stroke="${scL}" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.6"/>
+        <circle cx="${tip[0]}" cy="${tip[1]}" r="14" fill="#e8d0a0" stroke="${line}" stroke-width="2.4"/>
+        ${[[-14, -6], [-4, -16], [10, -12], [12, 4], [-10, 10]].map(([dx, dy]) => `<path d="M${tip[0]} ${tip[1]} L${tip[0] + dx * 1.4} ${tip[1] + dy * 1.4}" stroke="#e8d0a0" stroke-width="4" stroke-linecap="round"/>`).join("")}`;
+  // The far wing.
+  const up = f === 0 || f === 2;
+  const wing = (ox, oy, dir) => up
+    ? `<path d="M${ox} ${oy} L${ox + dir * 10} ${oy - 70} L${ox + dir * 40} ${oy - 90} L${ox + dir * 60} ${oy - 60} L${ox + dir * 50} ${oy - 30} L${ox + dir * 60} ${oy - 10} Z" fill="${scD}" stroke="${line}" stroke-width="2"/>
+       <path d="M${ox} ${oy} L${ox + dir * 40} ${oy - 90} M${ox} ${oy} L${ox + dir * 60} ${oy - 60} M${ox} ${oy} L${ox + dir * 60} ${oy - 10}" stroke="${line}" stroke-width="2"/>`
+    : `<path d="M${ox} ${oy} L${ox + dir * 20} ${oy + 60} L${ox + dir * 50} ${oy + 76} L${ox + dir * 64} ${oy + 44} L${ox + dir * 60} ${oy + 20} Z" fill="${scD}" stroke="${line}" stroke-width="2"/>
+       <path d="M${ox} ${oy} L${ox + dir * 50} ${oy + 76} M${ox} ${oy} L${ox + dir * 64} ${oy + 44}" stroke="${line}" stroke-width="2"/>`;
+  s += wing(150, 82, -1);
+  // Body.
+  s += `<ellipse cx="146" cy="108" rx="58" ry="34" fill="${sc}" stroke="${line}" stroke-width="3"/>
+        <path d="M100 118 Q146 146 194 118 Q146 132 100 118 Z" fill="${belly}"/>
+        <path d="M104 86 L112 74 L120 84 L130 70 L140 82 L152 68 L162 82 L174 72 L180 86" fill="${scL}" stroke="${line}" stroke-width="1.6"/>`;
+  // Legs.
+  s += `<path d="M120 134 L114 156 L128 156 M170 134 L176 156 L188 156" stroke="${line}" stroke-width="8" stroke-linecap="round" fill="none"/>`;
+  // Neck and head.
+  const jaw = f === 2 ? 16 : 4;
+  s += `<path d="M188 100 Q210 70 228 64" stroke="${line}" stroke-width="26" fill="none" stroke-linecap="round"/>
+        <path d="M188 100 Q210 70 228 64" stroke="${sc}" stroke-width="21" fill="none" stroke-linecap="round"/>
+        <path d="M220 48 Q246 40 270 52 L284 58 Q276 64 262 64 L232 70 Z" fill="${sc}" stroke="${line}" stroke-width="2.4"/>
+        <path d="M232 70 L262 66 Q276 ${66 + jaw} 282 ${64 + jaw} Q258 ${76 + jaw} 236 ${76 + jaw * 0.4} Z" fill="${scD}" stroke="${line}" stroke-width="2.2"/>
+        <path d="M228 50 L218 30 L236 46 M240 46 L236 26 L250 44" fill="#e8d0a0" stroke="${line}" stroke-width="1.6"/>
+        <ellipse cx="248" cy="54" rx="6" ry="4" fill="#ffe24a" stroke="${line}" stroke-width="1.4"/><ellipse cx="249" cy="54" rx="1.6" ry="3.4" fill="#111"/>
+        <path d="M240 46 L256 52" stroke="${line}" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="276" cy="56" r="2" fill="${line}"/>`;
+  if (f === 2) s += `<path d="M282 ${64 + jaw / 2} L300 ${58 + jaw / 2} L296 ${66 + jaw / 2} L300 ${74 + jaw / 2} Z" fill="#ffa020"/>`;
+  if (f === 4) s += `<path d="M244 50 l8 4 l-8 4" stroke="${line}" stroke-width="2.6" fill="none"/>`;
+  // The near wing.
+  s += wing(140, 86, 1);
+  return s;
+}
+// (Saved 20 px wider, everything 16 px right, so the tail club fits: 320 x 200, origin (166, 100).)
+for (let f = 0; f < 5; f++) save("dragon_" + f, 320, 200, `<g transform="translate(16 0)">${canyonDragon(f)}</g>`);
+
 Promise.all(jobs).then(() => console.log("made " + jobs.length + " images in " + OUT));

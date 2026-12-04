@@ -251,6 +251,8 @@ function snug_fly()
             // A huge hit: a third of the boss's whole health bar.
             if (active && hurt_t == 0) _g.say("HUGE HIT!", 90);
             kill(max(SNUG_BOSS_DAMAGE, ceil(hp_max / 3)), _me);
+            _me.boss_safe = id;
+            _me.boss_safe_t = 45;
             _me.vx = -sign(_me.vx) * 3;
             _me.vy = -6;
             _done = true;

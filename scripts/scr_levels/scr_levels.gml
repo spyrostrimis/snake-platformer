@@ -95,6 +95,19 @@ function lvl_perch(_l, _tx, _ty)
     array_push(_l.perches, [_tx * TILE + 16, (_ty + 1) * TILE]);
 }
 
+/// A fire pipe (obj_firepipe) in the rock at tile (_tx, _ty), breathing fire _len tiles towards
+/// side _dir; _phase sets when in its cycle (200 steps) it starts.
+function lvl_pipe(_l, _tx, _ty, _dir, _len, _phase)
+{
+    array_push(_l.spawns, { kind: "firepipe", tx: _tx, ty: _ty, dir: _dir, len: _len, phase: _phase });
+}
+
+/// A crack dripping lava (obj_dripper) in the ceiling right above tile (_tx, _ty).
+function lvl_drip(_l, _tx, _ty, _phase)
+{
+    array_push(_l.spawns, { kind: "dripper", tx: _tx, ty: _ty, phase: _phase });
+}
+
 function lvl_gems(_l, _x1, _x2, _ty)
 {
     for (var _x = _x1; _x <= _x2; _x++) lvl_put(_l, "gem", _x, _ty);
@@ -1330,15 +1343,17 @@ function level_sunset()
 }
 
 /// Level 13: the volcano. A tall climb, not a long walk: up a smoking mountain, ledge by ledge
-/// (rock ledges and logs, zigzagging between the cliffs), past scorpions and pools of lava.
-/// Mango, an orange monkey, always stays a few ledges higher, hiding behind a rock and throwing
-/// honey that sticks a snake to the spot for a while; the higher the snakes climb, the higher
-/// he leaps. At the top, on the summit, Granitor the rock monster: quick, hard to catch, it
-/// rolls, quakes and throws rocks. Mango, scared behind his rock, throws honey at it, and
-/// stuck in honey it's easy to hit. Beaten, it has no letter: Mango gives the snakes the last
-/// one, with a kiss.
-/// Reach: every ledge is at most 3 rows above the one before and 3 tiles across from it; the
-/// summit (row 14) is 3 rows above the last step, in the shaft on the right.
+/// (rock ledges and logs in diagonal staircases between the cliffs), past scorpions and dips of
+/// lava in the ledges. Every step is at most 2 rows up and 2 tiles across: a plain jump does
+/// it. (Two higher logs with gems are a bonus: Sockee's double jump, or Peto's rocket straight
+/// up through them.) Halfway, a slab of rock closes the climb: the way on is a ledge 10 rows
+/// up, out of every jump's reach. Peto slingshots Sockee up there, and Sockee kicks the spring
+/// on it down for Peto (a big spring once it lands). Alone, the partner comes in a crate.
+/// Mango, an orange monkey, stays a few ledges higher all the way, hiding behind a rock and
+/// throwing honey that sticks a snake to the spot for a while; the higher the snakes climb, the
+/// higher he leaps. At the top, Granitor the rock monster: quick, hard to catch, it rolls,
+/// quakes and throws rocks. Mango, scared behind his rock, throws honey at it, and stuck in
+/// honey it's easy to hit. Beaten, it has no letter: Mango gives the snakes the last one.
 function level_volcano()
 {
     var L = lvl_create("MOUNT EMBERFANG", 36, 124, "music_06.ogg", make_colour_rgb(60, 12, 32), make_colour_rgb(232, 96, 44));
@@ -1357,109 +1372,245 @@ function level_volcano()
     lvl_rect(L, 0, 0, 1, 123, T_SOLID);
     lvl_rect(L, 34, 0, 35, 123, T_SOLID);
     lvl_ground(L, 0, 35, 121);
-    lvl_put(L, "start", 5, 120);
-    lvl_gems(L, 9, 12, 119);
-    lvl_rect(L, 25, 120, 28, 120, T_SPIKES);      // a pool of lava at the foot
-    lvl_put(L, "scorpion", 18, 120);
+    lvl_rect(L, 25, 121, 28, 121, T_SPIKES);      // a pool of lava sunk in the ground
+    lvl_put(L, "start", 4, 120);
+    lvl_gems(L, 8, 11, 119);
+    lvl_put(L, "scorpion", 17, 120);
 
-    // ---- The climb: ledges zigzagging up (bottom first) ----
-    lvl_rect(L, 8, 118, 14, 118, T_SOLID);
-    lvl_rect(L, 17, 115, 23, 115, T_SOLID);
-    lvl_rect(L, 26, 112, 32, 112, T_SOLID);
-    lvl_rect(L, 18, 109, 22, 109, T_ONEWAY);
-    lvl_rect(L, 8, 106, 15, 106, T_SOLID);
-    lvl_rect(L, 2, 103, 6, 103, T_SOLID);
-    lvl_rect(L, 9, 100, 14, 100, T_ONEWAY);
-    lvl_rect(L, 17, 97, 25, 97, T_SOLID);
-    lvl_rect(L, 27, 94, 32, 94, T_SOLID);
-    lvl_rect(L, 18, 91, 23, 91, T_SOLID);
-    lvl_rect(L, 8, 88, 14, 88, T_SOLID);
-    lvl_rect(L, 2, 85, 6, 85, T_SOLID);
-    lvl_rect(L, 9, 82, 16, 82, T_SOLID);
-    lvl_rect(L, 19, 79, 24, 79, T_ONEWAY);
-    lvl_rect(L, 27, 76, 32, 76, T_SOLID);
-    lvl_rect(L, 19, 73, 25, 73, T_SOLID);
-    lvl_rect(L, 10, 70, 16, 70, T_SOLID);
-    lvl_rect(L, 2, 67, 7, 67, T_SOLID);
-    lvl_rect(L, 10, 64, 15, 64, T_ONEWAY);
-    lvl_rect(L, 18, 61, 24, 61, T_SOLID);
-    lvl_rect(L, 26, 58, 32, 58, T_SOLID);
-    lvl_rect(L, 17, 55, 22, 55, T_SOLID);
-    lvl_rect(L, 8, 52, 14, 52, T_SOLID);
-    lvl_rect(L, 2, 49, 6, 49, T_SOLID);
-    lvl_rect(L, 9, 46, 14, 46, T_ONEWAY);
-    lvl_rect(L, 17, 43, 24, 43, T_SOLID);
-    lvl_rect(L, 27, 40, 32, 40, T_SOLID);
-    lvl_rect(L, 18, 37, 23, 37, T_SOLID);
-    lvl_rect(L, 9, 34, 15, 34, T_SOLID);
-    lvl_rect(L, 2, 31, 6, 31, T_SOLID);
-    lvl_rect(L, 9, 28, 14, 28, T_ONEWAY);
-    lvl_rect(L, 17, 25, 23, 25, T_SOLID);
-    lvl_rect(L, 26, 22, 29, 22, T_SOLID);
-    lvl_rect(L, 30, 19, 33, 19, T_SOLID);
-    lvl_rect(L, 31, 17, 33, 17, T_SOLID);
+    // ---- The climb to the slab: staircases zigzagging up (bottom first) ----
+    lvl_rect(L, 2, 119, 5, 119, T_SOLID);
+    lvl_rect(L, 8, 117, 11, 117, T_SOLID);
+    lvl_rect(L, 14, 115, 17, 115, T_SOLID);
+    lvl_rect(L, 20, 113, 23, 113, T_ONEWAY);
+    lvl_rect(L, 25, 111, 30, 111, T_SOLID);
+    lvl_rect(L, 30, 109, 33, 109, T_SOLID);
+    lvl_rect(L, 25, 107, 28, 107, T_ONEWAY);
+    lvl_rect(L, 18, 105, 23, 106, T_SOLID);
+    lvl_rect(L, 20, 105, 21, 105, T_SPIKES);      // a dip of lava in the ledge
+    lvl_rect(L, 13, 103, 16, 103, T_SOLID);
+    lvl_rect(L, 7, 101, 10, 101, T_ONEWAY);
+    lvl_rect(L, 2, 99, 5, 99, T_SOLID);
+    lvl_rect(L, 8, 97, 11, 97, T_SOLID);
+    lvl_rect(L, 13, 95, 18, 95, T_SOLID);
+    lvl_rect(L, 20, 93, 23, 93, T_SOLID);
+    lvl_rect(L, 26, 91, 29, 91, T_SOLID);
+    lvl_rect(L, 30, 89, 33, 89, T_ONEWAY);
+    lvl_rect(L, 24, 87, 28, 88, T_SOLID);
+    lvl_rect(L, 26, 87, 27, 87, T_SPIKES);      // a dip of lava in the ledge
+    lvl_rect(L, 19, 85, 22, 85, T_SOLID);
+    lvl_rect(L, 13, 83, 16, 83, T_SOLID);
+    lvl_rect(L, 7, 81, 10, 81, T_ONEWAY);
+    lvl_rect(L, 2, 79, 5, 79, T_SOLID);
+    lvl_rect(L, 8, 77, 13, 77, T_SOLID);
+    lvl_rect(L, 14, 75, 17, 75, T_SOLID);
+    lvl_rect(L, 20, 73, 23, 73, T_ONEWAY);
+    lvl_rect(L, 26, 71, 29, 71, T_SOLID);
+    lvl_rect(L, 30, 69, 33, 69, T_SOLID);
 
-    // Pools of lava on a few ledges (jump them).
-    lvl_rect(L, 11, 105, 12, 105, T_SPIKES);
-    lvl_rect(L, 12, 69, 13, 69, T_SPIKES);
-    lvl_rect(L, 22, 42, 23, 42, T_SPIKES);
+    // ---- The slab: a floor of rock right across, with a hole on the right to jump up through.
+    //      The way on is the ledge 10 rows up on the left: Peto slingshots Sockee up there, and
+    //      Sockee kicks its spring down onto the slab for Peto. ----
+    lvl_rect(L, 2, 66, 29, 66, T_SOLID);
+    lvl_rect(L, 33, 66, 33, 66, T_SOLID);
+    lvl_rect(L, 2, 56, 11, 56, T_SOLID);
+    lvl_put(L, "spring_up", 11, 55);
+    lvl_combo(L, "sling", 20, 65, -1, "spring", [2, 10, 56]);
+    lvl_put(L, "flag", 24, 65);
+    lvl_put(L, "super_egg", 26, 65);   // two players only
 
-    // Scorpions on the wide ledges.
-    lvl_put(L, "scorpion", 21, 96);
-    lvl_put(L, "scorpion", 12, 81);
-    lvl_put(L, "scorpion", 22, 72);
-    lvl_put(L, "scorpion", 21, 60);
-    lvl_put(L, "scorpion", 19, 42);
-    lvl_put(L, "scorpion", 20, 24);
+    // ---- On up from the high ledge to the summit ----
+    lvl_rect(L, 14, 54, 17, 54, T_ONEWAY);      // (a log: the big spring throws a snake up through it)
+    lvl_rect(L, 20, 52, 23, 52, T_ONEWAY);
+    lvl_rect(L, 25, 50, 29, 50, T_SOLID);
+    lvl_rect(L, 30, 48, 33, 48, T_SOLID);
+    lvl_rect(L, 24, 46, 28, 47, T_SOLID);
+    lvl_rect(L, 26, 46, 27, 46, T_SPIKES);      // a dip of lava in the ledge
+    lvl_rect(L, 19, 44, 22, 44, T_SOLID);
+    lvl_rect(L, 13, 42, 16, 42, T_ONEWAY);
+    lvl_rect(L, 7, 40, 10, 40, T_SOLID);
+    lvl_rect(L, 2, 38, 6, 38, T_SOLID);
+    lvl_rect(L, 8, 36, 11, 36, T_SOLID);
+    lvl_rect(L, 14, 34, 17, 34, T_SOLID);
+    lvl_rect(L, 19, 32, 24, 33, T_SOLID);
+    lvl_rect(L, 21, 32, 22, 32, T_SPIKES);      // a dip of lava in the ledge
+    lvl_rect(L, 26, 30, 29, 30, T_SOLID);
+    lvl_rect(L, 30, 28, 33, 28, T_ONEWAY);
+    lvl_rect(L, 25, 26, 28, 26, T_SOLID);
+    lvl_rect(L, 19, 24, 22, 24, T_SOLID);
+    lvl_rect(L, 24, 22, 27, 22, T_ONEWAY);
+    lvl_rect(L, 28, 20, 31, 20, T_ONEWAY);
+    lvl_rect(L, 24, 18, 27, 18, T_ONEWAY);
+    lvl_rect(L, 27, 16, 31, 16, T_ONEWAY);
+
+    // Two higher logs with gems: Sockee double jumps to them, Peto rockets straight up.
+    lvl_rect(L, 20, 89, 23, 89, T_ONEWAY);
+    lvl_gems(L, 20, 23, 88);
+    lvl_rect(L, 14, 30, 17, 30, T_ONEWAY);
+    lvl_gems(L, 14, 17, 29);
+
+    // Scorpions on the wider ledges.
+    lvl_put(L, "scorpion", 27, 110);
+    lvl_put(L, "scorpion", 15, 94);
+    lvl_put(L, "scorpion", 10, 76);
+    lvl_put(L, "scorpion", 27, 49);
+    lvl_put(L, "scorpion", 4, 37);
 
     // Checkpoints, health and letters on the way up.
-    lvl_put(L, "flag", 19, 90);
-    lvl_put(L, "flag", 19, 60);
-    lvl_put(L, "super_egg", 22, 60);   // two players only
-    lvl_put(L, "flag", 19, 36);
-    lvl_put(L, "egg", 4, 84);
-    lvl_put(L, "egg", 4, 48);
-    lvl_put(L, "letter", 11, 116);
-    lvl_put(L, "letter", 29, 110);
-    lvl_put(L, "letter", 13, 104);
-    lvl_put(L, "letter", 23, 95);
-    lvl_put(L, "letter", 11, 86);
-    lvl_put(L, "letter", 14, 80);
-    lvl_put(L, "letter", 29, 74);
-    lvl_put(L, "letter", 4, 65);
-    lvl_put(L, "letter", 12, 50);
-    lvl_put(L, "letter", 29, 38);
-    lvl_put(L, "letter", 12, 32);
-    lvl_gems(L, 20, 22, 113);
-    lvl_gems(L, 28, 30, 92);
-    lvl_gems(L, 20, 22, 71);
-    lvl_gems(L, 28, 30, 56);
-    lvl_gems(L, 10, 12, 26);
+    lvl_put(L, "flag", 5, 98);
+    lvl_put(L, "flag", 9, 35);
+    lvl_put(L, "egg", 14, 82);
+    lvl_put(L, "egg", 16, 33);
+    lvl_put(L, "letter", 9, 115);
+    lvl_put(L, "letter", 21, 111);
+    lvl_put(L, "letter", 14, 101);
+    lvl_put(L, "letter", 9, 95);
+    lvl_put(L, "letter", 21, 91);
+    lvl_put(L, "letter", 20, 83);
+    lvl_put(L, "letter", 3, 77);
+    lvl_put(L, "letter", 21, 71);
+    lvl_put(L, "letter", 21, 50);
+    lvl_put(L, "letter", 20, 42);
+    lvl_put(L, "letter", 27, 28);
+    lvl_gems(L, 14, 17, 114);
+    lvl_gems(L, 19, 22, 84);
+    lvl_gems(L, 7, 10, 52);
+    lvl_gems(L, 25, 28, 24);
 
-    // Mango's perches: a rock at the far end of every third ledge or so (bottom first).
-    lvl_perch(L, 31, 111);
-    lvl_perch(L, 3, 102);
-    lvl_perch(L, 31, 93);
-    lvl_perch(L, 3, 84);
-    lvl_perch(L, 31, 75);
-    lvl_perch(L, 3, 66);
-    lvl_perch(L, 31, 57);
-    lvl_perch(L, 3, 48);
-    lvl_perch(L, 31, 39);
-    lvl_perch(L, 3, 30);
-    lvl_perch(L, 28, 21);
-    lvl_put(L, "monkey", 31, 111);
+    // Mango's perches: a rock at the end of a ledge every few ledges (bottom first).
+    lvl_perch(L, 16, 114);
+    lvl_perch(L, 32, 108);
+    lvl_perch(L, 3, 98);
+    lvl_perch(L, 28, 90);
+    lvl_perch(L, 15, 82);
+    lvl_perch(L, 16, 74);
+    lvl_perch(L, 3, 55);
+    lvl_perch(L, 32, 47);
+    lvl_perch(L, 8, 39);
+    lvl_perch(L, 28, 29);
+    lvl_perch(L, 20, 23);
+    lvl_put(L, "monkey", 16, 114);
 
-    // ---- The summit: a wide slab of rock; Granitor; Mango's hiding rock; the exit ----
-    lvl_rect(L, 2, 14, 29, 16, T_SOLID);
-    L.arena = [2, 29];
+    // ---- The summit: a floor of rock (a hole on the right to jump up through from the last
+    //      log); Granitor; Mango's hiding rock; the exit ----
+    lvl_rect(L, 2, 14, 27, 14, T_SOLID);
+    lvl_rect(L, 31, 14, 33, 14, T_SOLID);
+    L.arena = [2, 33];
     L.monkey_hide = [4 * TILE + 16, 14 * TILE];
-    lvl_put(L, "boss_golem", 16, 13);
-    lvl_put(L, "door", 27, 13);
+    lvl_put(L, "boss_golem", 14, 13);
+    lvl_put(L, "door", 32, 13);
+    return L;
+}
+
+/// Level 14: Cinder Canyon, past the volcano. A red-rock canyon full of pits and pools of
+/// lava; overhangs whose cracks drip lava (and where bats hang); fire pipes in the rock pillars
+/// that breathe jets of fire across the way every few seconds (sparks first: the warning).
+/// Imps creep after a snake that turns its back on them, and spit fire; face them and they fade
+/// away. At the end, Ignaroth the dragon: he flies and breathes fire down, across and in rings,
+/// and only his tail can be hurt, best when he slams it down on the ground.
+/// Reach: pits 3-4 tiles; pillars 3 high (or 2 above a step); logs 4 above the floor.
+function level_canyon()
+{
+    var L = lvl_create("CINDER CANYON", 190, 16, "music_03.ogg", make_colour_rgb(90, 24, 20), make_colour_rgb(232, 116, 64));
+    L.tileset = ts_canyon;
+    L.bg = [spr_bg_canyon_far, spr_bg_clouds, spr_bg_canyon_near];
+    L.bg_tint = make_colour_rgb(255, 196, 176);
+    L.cloud_drift = 0.4;
+    L.deco = "volcano";
+    L.vine_odds = 3;
+    L.mushrooms = false;
+
+    // ---- The way in ----
+    lvl_ground(L, 0, 20, 13);
+    lvl_put(L, "start", 3, 12);
+    lvl_gems(L, 6, 9, 11);
+    lvl_put(L, "letter", 11, 10);
+    lvl_put(L, "imp", 17, 9);
+
+    // ---- Under an overhang: lava dripping, bats; then a pillar with a fire pipe low down ----
+    lvl_ground(L, 24, 44, 13);
+    lvl_rect(L, 26, 0, 40, 4, T_SOLID);
+    lvl_drip(L, 29, 5, 0);
+    lvl_drip(L, 34, 5, 50);
+    lvl_drip(L, 38, 5, 100);
+    lvl_put(L, "bat", 31, 5);
+    lvl_put(L, "bat", 36, 5);
+    lvl_gems(L, 27, 29, 11);
+    lvl_put(L, "letter", 33, 10);
+    lvl_put(L, "letter", 40, 10);
+    lvl_rect(L, 43, 10, 44, 12, T_SOLID);
+    lvl_pipe(L, 42, 12, -1, 5, 0);
+
+    // ---- Pits and imps; a checkpoint; a pool of lava ----
+    lvl_ground(L, 45, 52, 13);
+    lvl_put(L, "imp", 49, 9);
+    lvl_put(L, "letter", 50, 10);
+    lvl_ground(L, 56, 62, 13);
+    lvl_put(L, "flag", 58, 12);
+    lvl_put(L, "egg", 60, 12);
+    lvl_put(L, "letter", 61, 10);
+    lvl_ground(L, 63, 65, 14);
+    lvl_rect(L, 63, 13, 65, 13, T_SPIKES);
+    lvl_put(L, "imp", 64, 8);
+
+    // ---- A pillar with pipes both sides (low on the left, high on the right), an overhang ----
+    lvl_ground(L, 66, 90, 13);
+    lvl_rect(L, 72, 10, 73, 12, T_SOLID);
+    lvl_pipe(L, 71, 12, -1, 4, 70);
+    lvl_pipe(L, 74, 10, 1, 5, 120);
+    lvl_put(L, "letter", 78, 10);
+    lvl_put(L, "imp", 80, 9);
+    lvl_rect(L, 82, 0, 90, 5, T_SOLID);
+    lvl_drip(L, 84, 6, 30);
+    lvl_drip(L, 88, 6, 90);
+    lvl_put(L, "bat", 86, 6);
+    lvl_put(L, "letter", 87, 10);
+
+    // ---- A wide pit, logs with gems above the next stretch, a pillar with a long pipe ----
+    lvl_ground(L, 95, 110, 13);
+    lvl_rect(L, 99, 9, 104, 9, T_ONEWAY);
+    lvl_gems(L, 99, 101, 8);
+    lvl_put(L, "letter", 103, 8);
+    lvl_put(L, "imp", 104, 6);
+    lvl_put(L, "letter", 106, 10);
+    lvl_rect(L, 109, 10, 110, 12, T_SOLID);
+    lvl_pipe(L, 108, 12, -1, 6, 40);
+
+    // ---- A checkpoint; lava under an overhang (more drips, more bats) ----
+    lvl_ground(L, 114, 130, 13);
+    lvl_put(L, "flag", 116, 12);
+    lvl_ground(L, 121, 123, 14);
+    lvl_rect(L, 121, 13, 123, 13, T_SPIKES);
+    lvl_rect(L, 118, 0, 128, 4, T_SOLID);
+    lvl_drip(L, 120, 5, 0);
+    lvl_drip(L, 125, 5, 75);
+    lvl_put(L, "bat", 122, 5);
+    lvl_put(L, "bat", 127, 5);
+    lvl_put(L, "letter", 124, 10);
+    lvl_put(L, "imp", 126, 8);
+    lvl_put(L, "letter", 129, 10);
+
+    // ---- Up a step onto a tall pillar, past two pipes, and down again ----
+    lvl_ground(L, 131, 150, 13);
+    lvl_rect(L, 134, 11, 135, 12, T_SOLID);
+    lvl_rect(L, 136, 9, 137, 12, T_SOLID);
+    lvl_rect(L, 139, 11, 140, 12, T_SOLID);
+    lvl_pipe(L, 133, 12, -1, 5, 20);
+    lvl_pipe(L, 138, 10, 1, 6, 110);
+    lvl_put(L, "letter", 144, 10);
+    lvl_put(L, "imp", 145, 9);
+    lvl_put(L, "egg", 148, 12);
+
+    // ---- Ignaroth's canyon: open sky, two logs to reach up to his tail ----
+    lvl_ground(L, 154, 189, 13);
+    L.arena = [156, 186];
+    lvl_rect(L, 162, 9, 165, 9, T_ONEWAY);
+    lvl_rect(L, 175, 9, 178, 9, T_ONEWAY);
+    lvl_put(L, "boss_dragon", 171, 6);
+    lvl_put(L, "door", 188, 12);
     return L;
 }
 
 function level_list()
 {
-    return [level_greenleaf, level_mushroom, level_tangleroot, level_emberstone, level_shadowrock, level_bonepit, level_beach, level_bay, level_sunset, level_grotto, level_deep, level_wreck, level_volcano];
+    return [level_greenleaf, level_mushroom, level_tangleroot, level_emberstone, level_shadowrock, level_bonepit, level_beach, level_bay, level_sunset, level_grotto, level_deep, level_wreck, level_volcano, level_canyon];
 }

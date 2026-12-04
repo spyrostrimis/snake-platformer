@@ -124,7 +124,9 @@ life--;
 
 var _t = tile_at(x, y + 6);
 var _still = sprite_index == spr_puddle;     // a puddle lies on the floor: only time ends it
-if (life <= 0 || (!_still && (is_blocking(_t) || y > _g.lvl_h * TILE)))
+// Venom coming down splashes on a plank too (and leaves its puddle there).
+var _on_log = sprite_index == spr_venom && vy > 0 && _t == T_ONEWAY && (y + 6) - floor((y + 6) / TILE) * TILE < 10;
+if (life <= 0 || (!_still && (is_blocking(_t) || _on_log || y > _g.lvl_h * TILE)))
 {
     part_particles_create(_g.ps, x, y, _g.pt_dust, 3);
     // A missile coming down blows up on the ground.
@@ -135,6 +137,8 @@ if (life <= 0 || (!_still && (is_blocking(_t) || y > _g.lvl_h * TILE)))
         _g.shake(4);
         _g.play_sfx(_g.sfx.smash);
     }
+    // Lava and fire splash where they land.
+    if ((sprite_index == spr_lavadrop || sprite_index == spr_fireball) && life > 0) _g.burst(x, y, make_colour_rgb(255, 140, 40), 6);
     // A bomb blows up where it lands, and the blast hurts a snake close by.
     if (sprite_index == spr_bomb && life > 0)
     {
@@ -147,7 +151,7 @@ if (life <= 0 || (!_still && (is_blocking(_t) || y > _g.lvl_h * TILE)))
         with (obj_player) if (!remote && !hidden && point_distance(x, y, _bx, _by) < 46) take_hit(sign(x - _bx));
     }
     // Venom splashes into a poison puddle on the floor.
-    if (sprite_index == spr_venom && life > 0 && is_blocking(_t))
+    if (sprite_index == spr_venom && life > 0 && (is_blocking(_t) || _on_log))
     {
         var _floor = floor((y + 6) / TILE) * TILE;
         // The floor top: climb out of the block it landed in.

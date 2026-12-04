@@ -4,8 +4,8 @@
 ///     his head on both screens, so Sockee knows. Held, Peto rears up into a bow on the spot,
 ///     his tongue strung as the bowstring, for up to 5 seconds (a bar under the bubble shows
 ///     the time left). It first aims back towards Sockee's side (the arrow is shot back the
-///     way it came in); Left / Right turn the aim round (all the way over, from one side to
-///     the other) and Up (Jump) / Down raise and lower it.
+///     way it came in); Up (Jump) / Down raise and lower the aim, Left / Right flip the bow
+///     round to shoot that way.
 ///  2. Sockee holds Roll and presses Boost (Shift + C) towards Peto: his dashing ball shoots
 ///     into the string (from either side) and sits there as the arrow. (Just rolling in isn't
 ///     enough.)
@@ -160,15 +160,12 @@ function sling_step(_in)
             vy = min(vy + gravity_pull, fall_max);
             entity_move();
             var _nocked = instance_exists(_mate) && _mate.sling == "nocked";
-            // The aim: Left / Right turn it round over the top (0 is flat to the right, 180 flat
-            // to the left); Up / Down raise it towards straight up or lower it towards flat.
-            var _aim = sling_angle(id);
-            if (_in.left)  _aim = min(_aim + 1.6, 180);
-            if (_in.right) _aim = max(_aim - 1.6, 0);
-            if (_in.jump_held) _aim = (_aim < 90) ? min(_aim + 1.2, 90) : max(_aim - 1.2, 90);
-            if (_in.down)      _aim = (_aim <= 90) ? max(_aim - 1.2, 0) : min(_aim + 1.2, 180);
-            sling_side = (_aim <= 90) ? 1 : -1;
-            sling_elev = (_aim <= 90) ? _aim : 180 - _aim;
+            // The aim: Up / Down raise and lower it; Left / Right flip the bow round to shoot
+            // that way.
+            if (_in.left)  sling_side = -1;
+            if (_in.right) sling_side = 1;
+            if (_in.jump_held) sling_elev = min(80, sling_elev + 1.2);
+            if (_in.down)      sling_elev = max(0, sling_elev - 1.2);
             facing = sling_side;
             if (_nocked) sling_draw = min(sling_draw + 1, SLING_LEVEL * 3);
             if (!(_in.roll_held && _in.tongue_held) || sling_t > SLING_TIME || !on_ground)
@@ -260,6 +257,8 @@ function sling_fly()
         {
             if (active && hurt_t == 0 && _me.sling_level > 1) _g.say((_me.sling_level == 3) ? "TRIPLE HIT!" : "DOUBLE HIT!", 90);
             kill(sling_boss_damage(_me.sling_level, hp_max), _me);
+            _me.boss_safe = id;
+            _me.boss_safe_t = 45;
             _me.vx = -sign(_me.vx) * 3;
             _me.vy = -6;
             _done = true;

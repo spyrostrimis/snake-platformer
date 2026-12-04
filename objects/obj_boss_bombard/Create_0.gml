@@ -21,6 +21,8 @@ last_hp = hp;
 shore_y = y + hh + 256;
 shore_x = x - 640;
 cam_lock_y = 0;         // the view rises this high during the fight (see obj_game's End Step)
+deck_view = false;
+cam_zoom = true;        // this fight zooms the view out (see obj_game's End Step)      // a snake reached the deck: the view stays still on the deck from then on
 ready = false;
 
 /// It's in its arena when a snake is on the shore below it (or up on the deck).
@@ -45,15 +47,17 @@ kill = function(_dmg = 1, _by = noone)
     base_kill(_dmg, _by);
 };
 
-/// Lobs a bomb from the muzzle so it comes down on the shore at x _tx after _t steps.
-fire_bomb = function(_tx, _t)
+/// Lobs a bomb from the muzzle so it comes down at (_tx, _ty) (the shore by default) after
+/// _t steps.
+fire_bomb = function(_tx, _t, _ty = undefined)
 {
+    if (is_undefined(_ty)) _ty = shore_y - 10;
     var _g = obj_game;
     var _sx = x - 54;
     var _sy = y - 24;
     var _grav = 0.25;
     var _vx = (_tx - _sx) / _t;
-    var _vy = (shore_y - 10 - _sy - 0.5 * _grav * _t * _t) / _t;
+    var _vy = (_ty - _sy - 0.5 * _grav * _t * _t) / _t;
     var _b = shoot(spr_bomb, _sx, _sy, _vx, _vy, _grav);
     _b.life = 400;
     _g.play_sfx(_g.sfx.smash);

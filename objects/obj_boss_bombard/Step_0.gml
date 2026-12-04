@@ -36,12 +36,14 @@ switch (state)
         image_index = (timer > 8) ? 0 : 1;
         if (timer <= 0)
         {
-            if (_p != noone && abs(_p.y - y) < 60 && abs(_p.x - x) < 280)
+            // A snake up on the deck: it turns its fire on the deck, bombs lobbed all round the
+            // snake (they blow up where they land).
+            var _dk = noone;
+            with (obj_player) if (!hidden && abs(y - (other.y + other.hh - 12)) < 24 && abs(x - other.x) < 260) _dk = id;
+            if (_dk != noone)
             {
-                // Up on the deck: a point-blank shot along it.
-                var _b = shoot(spr_bomb, x + sign(_p.x - x) * 46, y - 12, sign(_p.x - x) * 6, -2.5, 0.22);
-                _b.life = 90;
-                _g.play_sfx(_g.sfx.smash);
+                for (var _s = -1; _s <= 1; _s++) fire_bomb(clamp(_dk.x + _s * 56 + irandom_range(-10, 10), x - 230, x + 230), 30 + abs(_s) * 6, y + hh - 6);
+                shots = 0;
             }
             else if (_p != noone)
             {
@@ -50,7 +52,7 @@ switch (state)
             }
             shots--;
             if (shots > 0) { timer = 24; }
-            else { state = "idle"; timer = _angry ? 80 : 115; }
+            else { state = "idle"; timer = (_dk != noone) ? (_angry ? 45 : 60) : (_angry ? 80 : 115); }
         }
         break;
 

@@ -4,6 +4,8 @@
 /// the tail hurts where it lands and sends a shockwave along the floor (jump it).
 /// Poison spit: she rears up and spits venom globs in arcs at you; each leaves a poison
 /// puddle on the floor for a few seconds.
+/// A snake up on a plank isn't safe: she spits at it, or coils back and lunges along the floor
+/// under it, her raised head striking the plank (and her venom leaves puddles on planks too).
 /// Stomp her head to hurt her. Every hit makes her rear back, her hood spiky for a moment
 /// (land on her again too soon and it's you who gets hurt), and she answers with a quick slam.
 event_inherited();

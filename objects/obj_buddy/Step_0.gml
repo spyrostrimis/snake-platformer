@@ -370,6 +370,22 @@ switch (mode)
                 if (_it == noone && on_ground && mode_t > 40) poof_home();
             }
         }
+        else if (spot.goal == "spring")
+        {
+            // Up on the high ledge: kick the spring down for the player.
+            var _sp = spot.target;
+            if (instance_exists(_sp) && _sp.perched && abs(_sp.x - x) < 360 && abs(_sp.y - (y + hh)) < 40)
+            {
+                if (on_ground) { if (walk_to(_sp.x - sign(_sp.x - x + 0.01) * 20, 3)) _sp.kick(sign(_sp.x - x + 0.01), true); }
+                else { vx = 0; physics(); }
+            }
+            else
+            {
+                vx = 0;
+                physics();
+                if (on_ground && mode_t > 40) poof_home();
+            }
+        }
         else
         {
             var _sw = spot.target;

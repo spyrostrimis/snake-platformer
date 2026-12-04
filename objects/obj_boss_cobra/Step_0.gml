@@ -40,9 +40,21 @@ switch (state)
         if (timer <= 0)
         {
             vx = 0;
-            var _slam = (_d < 210) ? irandom(9) < 7 : irandom(9) < 3;
-            if (_slam) { state = "raise"; timer = _angry ? 30 : 42; _g.play_sfx(_g.sfx.hiss); }
-            else { state = "rear"; timer = _angry ? 24 : 34; _g.play_sfx(_g.sfx.growl); }
+            // A snake up on a plank: her tail can't reach it there, so she spits at it or
+            // lunges under it, her raised head striking up at the plank.
+            var _pn = instance_nearest(x, y, obj_player);
+            var _high = _pn != noone && _pn.y < y - 20;
+            if (_high)
+            {
+                if (irandom(9) < 5) { state = "rear"; timer = _angry ? 20 : 28; _g.play_sfx(_g.sfx.growl); }
+                else { state = "coil"; timer = _angry ? 18 : 26; _g.play_sfx(_g.sfx.hiss); }
+            }
+            else
+            {
+                var _slam = (_d < 210) ? irandom(9) < 7 : irandom(9) < 3;
+                if (_slam) { state = "raise"; timer = _angry ? 30 : 42; _g.play_sfx(_g.sfx.hiss); }
+                else { state = "rear"; timer = _angry ? 24 : 34; _g.play_sfx(_g.sfx.growl); }
+            }
         }
         break;
 
@@ -107,6 +119,23 @@ switch (state)
             timer = _angry ? 11 : 15;
             if (spits_left <= 0) { state = "sway"; timer = _angry ? 70 : 95; }
         }
+        break;
+
+    case "coil":
+        // Coiled back, hood up: the lunge is coming.
+        vx = 0;
+        face_player();
+        image_index = 2;
+        x -= facing * 0.6;
+        if (timer <= 0) { state = "lunge"; timer = _angry ? 30 : 26; _g.play_sfx(_g.sfx.charge); }
+        break;
+
+    case "lunge":
+        // She darts along the floor, rearing high: her head strikes whatever's on the planks.
+        image_index = 4;
+        vx = facing * (_angry ? 7 : 6);
+        if (hit_wall != 0 || x <= arena_x1 + 4 || x >= arena_x2 - 4) timer = 0;
+        if (timer <= 0) { vx = 0; state = "sway"; timer = _angry ? 55 : 75; }
         break;
 
     case "recoil":

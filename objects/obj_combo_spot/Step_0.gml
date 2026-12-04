@@ -6,6 +6,7 @@ if (!ready)
     ready = true;
     if (goal == "gem") target = instance_nearest((land_x1 + land_x2) / 2, land_top, obj_super_gem);
     else if (goal == "switch") target = instance_nearest(x, y, obj_switch);
+    else if (goal == "spring") { target = noone; with (obj_spring) if (perched) other.target = id; }
     else target = _g.boss;
 }
 if (goal_done()) { done = true; exit; }

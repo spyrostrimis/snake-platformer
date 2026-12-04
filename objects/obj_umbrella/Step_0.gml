@@ -1,4 +1,10 @@
 if (obj_game.state != "play") exit;
+if (x != walk_to)
+{
+    // Strolling in with chair and umbrella.
+    x = approach(x, walk_to, 2.2);
+    if (x == walk_to) { obj_game.play_sfx(obj_game.sfx.flag); obj_game.burst(x, y - 10, make_colour_rgb(255, 230, 160), 8); }
+}
 if (fold_t > 0)
 {
     fold_t--;

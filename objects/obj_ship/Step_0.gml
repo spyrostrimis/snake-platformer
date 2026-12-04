@@ -1,6 +1,24 @@
 var _g = obj_game;
 if (instance_exists(obj_boss_bombard)) boss_seen = true;
 if (_g.state != "play") exit;
+// A snake made it up onto the deck: a sunbather strolls in and sits at the end of the beach,
+// so the other snake can bounce up on the umbrella (and glide or double jump onto the deck).
+// Both PCs see the snakes, so both bring the same sunbather.
+if (!helper_made && !sinking && instance_exists(obj_boss_bombard))
+{
+    var _on = false;
+    var _deck = y - 256;
+    with (obj_player) if (!hidden && y < _deck && y > _deck - 80 && abs(x - other.x) < 230) _on = true;
+    if (_on)
+    {
+        helper_made = true;
+        with (obj_boss_bombard) deck_view = true;
+        var _u = instance_create_layer(helper_x - 300, y, "Instances", obj_umbrella);
+        _u.walk_to = helper_x;
+        _u.net_id = 90000;
+        _g.say("A SUNBATHER IS COMING: BOUNCE ON THE UMBRELLA UP TO THE DECK!", 200);
+    }
+}
 // The bombard is beaten: down she goes.
 if (!sinking && boss_seen && !instance_exists(obj_boss_bombard))
 {

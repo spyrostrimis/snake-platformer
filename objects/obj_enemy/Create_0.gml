@@ -28,6 +28,7 @@ mirror_step = function()
 /// Skeletons: only a boost (or the SNUG-ATTACK) breaks them. The tongue and stomps just clank
 /// off their bones (a stomp bounces the snake off without hurting it).
 boost_only = false;
+stomp_breaks = false;   // a stomp breaks it even while it's armoured (the oyster's shell)
 clank_t = -100;
 clank = function()
 {

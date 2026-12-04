@@ -36,6 +36,7 @@ if (inked > 0) inked--;
 if (gulp_t > 0) gulp_t--;
 if (blink > 0) blink--; else if (irandom(180) == 0) blink = 8;
 if (talk_t > 0) talk_t--;
+if (boss_safe_t > 0) boss_safe_t--;
 
 // ---------- SNUG-ATTACK (two players): calling, snugging, caught or flung, it runs this step ----------
 if (snug_step(_in))
@@ -194,7 +195,9 @@ else if (_swim && !_jumped)
     else if (vy > 0) vy *= 0.7;                          // at the surface it bobs to rest
     if (vy > 3) vy = lerp(vy, 3, 0.3);                   // diving in: the water slows the fall
 }
-copter = !skin.double_jump && !ball && !on_ground && !_swim && copter_arm && _jump_held && vy > 0;
+// (Rolling too: the glide uncurls the ball.)
+copter = !skin.double_jump && boost_t == 0 && !on_ground && !_swim && copter_arm && _jump_held && vy > 0;
+if (copter) ball = false;
 if (copter)
 {
     vy = min(vy, 1.2);
@@ -296,6 +299,9 @@ with (obj_enemy)
             // A boss is too big to boost through: the ball bounces off it and the boost ends.
             if (_is_boss && instance_exists(id))
             {
+                // (It can't be hurt by the boss while it bounces clear.)
+                other.boss_safe = id;
+                other.boss_safe_t = 45;
                 other.vx = sign(other.x - x) * 5;
                 other.vy = -5;
                 other.boost_t = 0;
@@ -305,7 +311,7 @@ with (obj_enemy)
         // A plain roll can't stomp: rolling into a creature always hurts the snake.
         else if (!other.ball && other.vy > 1.5 && other.y < y - 4)
         {
-            if (boost_only)
+            if (boost_only && !stomp_breaks)
             {
                 // A skeleton: the snake bounces off its skull, and nobody gets hurt.
                 clank();
@@ -326,7 +332,7 @@ with (obj_enemy)
         }
         // Just after a hit a boss can't hurt the snake bouncing off it. The bristling cat stays
         // dangerous for most of that time, so her Fur Storm pounce still counts.
-        else if (other.invuln == 0 && !(_is_boss && (hurt_t > (spiky_back() ? 78 : 30) || touch_safe()))) with (other) take_hit(sign(x - other.x));
+        else if (other.invuln == 0 && !(_is_boss && (hurt_t > (spiky_back() ? 78 : 30) || touch_safe(other.id) || (other.boss_safe == id && other.boss_safe_t > 0)))) with (other) take_hit(sign(x - other.x));
     }
 }
 
@@ -336,10 +342,19 @@ with (obj_pickup) if (!grabbed && abs(x - other.x) < 18 && abs(y - other.y) < 20
 // or simply walking onto it. The pad is 32 px wide, so anywhere over it counts.
 with (obj_spring)
 {
+    // A spring perched up on a ledge: walk into it (or lash it) to kick it off the edge.
+    if (perched)
+    {
+        var _kick = abs(x - other.x) < other.hw + 14 && abs((y - 14) - other.y) < other.hh + 14;
+        if (!_kick && other.tongue_t > 0 && other.tongue_t <= 11) _kick = point_segment_distance(x, y - 14, other.mouth_x(), other.mouth_y(), other.mouth_x() + other.facing * other.tongue_len, other.mouth_y()) < 16;
+        if (_kick) kick((x >= other.x) ? 1 : -1, true);
+        continue;
+    }
+    if (falling) continue;
     var _feet = other.y + other.hh;
     if (other.vy >= 0 && abs(x - other.x) < 16 + other.hw - 2 && _feet >= y - 30 && _feet <= y + 1)
     {
-        other.vy = -15;     // rises ~240 px: clears 7 tiles
+        other.vy = -spring_power;  // 15: rises ~240 px, clears 7 tiles; a dropped big spring (19) ~400 px
         other.sprung = true;
         squash = 12;
         _g.play_sfx(_g.sfx.spring);
@@ -351,7 +366,7 @@ with (obj_umbrella)
 {
     var _feet = other.y + other.hh;
     var _top = y - 96;
-    if (fold_t == 0 && other.vy >= 0 && abs(x - other.x) < 48 + other.hw - 4 && _feet >= _top - 4 && _feet <= _top + 16)
+    if (fold_t == 0 && x == walk_to && other.vy >= 0 && abs(x - other.x) < 48 + other.hw - 4 && _feet >= _top - 4 && _feet <= _top + 16)
     {
         other.vy = -14;     // rises ~210 px above the umbrella
         other.sprung = true;
@@ -363,7 +378,9 @@ with (obj_umbrella)
 with (obj_flag)
 {
     // Each snake has its own checkpoint: the last flag it touched.
-    if (!reached[other.pid] && abs(x - other.x) < 20 && abs((y - 24) - other.y) < 30)
+    // (Swimming freely in the deep, passing over or under it counts too, so it can't be missed.)
+    var _deep = _g.lvl.swim == "free" && other.y > 2 * TILE && other.y < _g.lvl_h * TILE;
+    if (!reached[other.pid] && abs(x - other.x) < 20 && (abs((y - 24) - other.y) < 30 || _deep))
     {
         reached[other.pid] = true;
         image_index = 1;

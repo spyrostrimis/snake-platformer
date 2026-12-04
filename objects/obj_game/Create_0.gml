@@ -332,6 +332,8 @@ clear_level = function()
     with (obj_gate) instance_destroy();
     with (obj_switch) instance_destroy();
     with (obj_ship) instance_destroy();
+    with (obj_firepipe) instance_destroy();
+    with (obj_dripper) instance_destroy();
     buddy_focus = noone;
     lights = [];
     for (var _i = 0; _i < array_length(layers_made); _i++) layer_destroy(layers_made[_i]);
@@ -554,6 +556,7 @@ load_level = function(_i, _with_player)
             case "boss_skeeter":
             case "boss_bombard":
             case "boss_golem":
+            case "boss_dragon":
                 var _boss_obj = obj_boss_mouse;
                 if (_s.kind == "boss_hen") _boss_obj = obj_boss_hen;
                 else if (_s.kind == "boss_cat") _boss_obj = obj_boss_cat;
@@ -567,6 +570,7 @@ load_level = function(_i, _with_player)
                 else if (_s.kind == "boss_skeeter") _boss_obj = obj_boss_skeeter;
                 else if (_s.kind == "boss_bombard") _boss_obj = obj_boss_bombard;
                 else if (_s.kind == "boss_golem") _boss_obj = obj_boss_golem;
+                else if (_s.kind == "boss_dragon") _boss_obj = obj_boss_dragon;
                 boss = instance_create_layer(_px, _s.ty * TILE + 32 - 26, "Instances", _boss_obj);
                 boss.y = _s.ty * TILE + 32 - boss.hh;     // standing on the floor, whatever its size
                 boss.arena_x1 = lvl.arena[0] * TILE + 32;
@@ -640,12 +644,18 @@ load_level = function(_i, _with_player)
             // The volcano: scorpions on the ledges, and Mango the monkey (his perches are in lvl.perches).
             case "scorpion": _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 12, "Instances", obj_scorpion); break;
             case "monkey":   _inst = instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_monkey); break;
+            // Cinder Canyon: imps, fire pipes in the rock, cracks dripping lava.
+            case "imp":      _inst = instance_create_layer(_px, _py, "Instances", obj_imp); break;
+            case "firepipe": instance_create_layer(_px, _py, "Instances", obj_firepipe, { dir: _s.dir, len: _s.len, phase: _s.phase }); break;
+            case "dripper":  instance_create_layer(_px, _s.ty * TILE, "Instances", obj_dripper, { phase: _s.phase }); break;
             case "ship":
                 var _shl = layer_create(105, "Ship");
                 array_push(layers_made, _shl);
                 instance_create_layer(_px, _s.ty * TILE, _shl, obj_ship, { hull: _s.hull, door_tx: _s.door[0], door_ty: _s.door[1] });
                 break;
             case "spring": instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_spring); break;
+            // A spring up on a high ledge, to be kicked down for a snake below (the volcano).
+            case "spring_up": instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_spring, { perched: true }); break;
             case "flag":   instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_flag); break;
             case "door":   instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_door); break;
         }
@@ -1348,6 +1358,11 @@ net_apply_event = function(_e)
         case "hazard":
             var _h = net_find(obj_hazard, _e.i);
             if (_h != noone) instance_destroy(_h);
+            break;
+
+        case "kick":
+            // The other PC's snake kicked the perched spring off its ledge.
+            with (obj_spring) if (perched) kick(_e.d, false);
             break;
 
         case "switch":
