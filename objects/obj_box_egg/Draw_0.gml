@@ -7,6 +7,14 @@ var _sk = skin_of();
 var _col = _sk.colour;
 var _dark = merge_colour(_col, c_black, 0.5);
 var _light = merge_colour(_col, c_white, 0.45);
+// Scorched: blackened all over.
+if (scorched)
+{
+    var _soot = make_colour_rgb(46, 38, 34);
+    _col = merge_colour(_col, _soot, 0.7);
+    _dark = merge_colour(_dark, _soot, 0.8);
+    _light = merge_colour(_light, _soot, 0.55);
+}
 
 // A wobble now and then (to catch the eye), harder when it's hit or hatching.
 var _w = 0;
@@ -103,8 +111,18 @@ if (!hatching)
         draw_line_width(_tx - _s, _ty, _tx + _s, _ty, 1.5);
         draw_line_width(_tx, _ty - _s, _tx, _ty + _s, 1.5);
     }
+    // Scorch marks.
+    if (scorched)
+    {
+        draw_set_colour(c_black);
+        draw_set_alpha(0.6);
+        draw_ellipse(_cx + 2, _cy - 4, _cx + 16, _cy + 8, false);
+        draw_ellipse(_cx - 12, _cy + 10, _cx - 2, _cy + 18, false);
+        draw_ellipse(_cx - 2, _cy - 26, _cx + 8, _cy - 18, false);
+        draw_set_alpha(1);
+    }
     // Who's inside.
-    hud_text(_cx, _cy - 52, "P" + string(pid + 1), 0.3, fa_center, _col);
+    hud_text(_cx, _cy - 52, "P" + string(pid + 1), 0.3, fa_center, scorched ? _sk.colour : _col);
 }
 else
 {

@@ -7,6 +7,21 @@ if (hit_cd > 0) hit_cd--;
 if (shake_t > 0) shake_t--;
 if (broken) exit;
 
+// Fire hits it (on every PC, which all see the same fire): scorched, and it smokes.
+var _eg = id;
+with (obj_hazard) if ((sprite_index == spr_fireball || sprite_index == spr_lavadrop) && point_distance(x, y, _eg.x, _eg.y - 20) < 34)
+{
+    if (!_eg.scorched)
+    {
+        _eg.scorched = true;
+        _g.play_sfx(_g.sfx.smash);
+        _g.say_here("THE EGG GOT SCORCHED! (IT'S FINE INSIDE)", 160);
+    }
+    _g.burst(x, y, make_colour_rgb(255, 150, 40), 10);
+    if (_g.net_mode != "client") instance_destroy();
+}
+if (scorched && t mod 6 == 0) part_particles_create(_g.ps, x + random_range(-14, 14), y - 40, _g.pt_smoke, 1);
+
 if (!landed)
 {
     // Down it floats, swaying a little.

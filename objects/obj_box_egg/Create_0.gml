@@ -23,6 +23,8 @@ t = 0;
 hatching = false;       // cracked open: the snake is coming out
 hatch_t = 0;
 i_broke = false;        // this PC's snake hit it (so this PC finishes the hatching)
+scorched = false;       // fire hit it (a dragon's, an imp's): it's sooty and smoking. Nothing
+                        // worse: the snake hatches fine, just smoky, in a firefighter's helmet
 #macro EGG_HATCH 48     // frames from the crack to the snake jumping out
 
 /// The snake that is inside.

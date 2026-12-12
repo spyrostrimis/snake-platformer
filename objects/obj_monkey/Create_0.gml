@@ -27,6 +27,8 @@ gift = "";              // the letter he gives (the boss's)
 thank_t = 0;
 heart_t = 0;            // a heart rising from his kiss (on both PCs)
 helped = false;
+top_y = y + 9999;       // where the highest snake last stood (jumps don't count)
+told = false;           // this PC: the snakes were told about him
 
 /// Leaps (in an arc) to (_x, _y); then he's in state _then.
 leap = function(_x, _y, _then)

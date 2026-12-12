@@ -1349,6 +1349,7 @@ function level_sunset()
 /// up through them.) Halfway, a slab of rock closes the climb: the way on is a ledge 10 rows
 /// up, out of every jump's reach. Peto slingshots Sockee up there, and Sockee kicks the spring
 /// on it down for Peto (a big spring once it lands). Alone, the partner comes in a crate.
+/// Imps, met here for the first time, creep after a snake that turns its back on them.
 /// Mango, an orange monkey, stays a few ledges higher all the way, hiding behind a rock and
 /// throwing honey that sticks a snake to the spot for a while; the higher the snakes climb, the
 /// higher he leaps. At the top, Granitor the rock monster: quick, hard to catch, it rolls,
@@ -1476,19 +1477,40 @@ function level_volcano()
     lvl_gems(L, 7, 10, 52);
     lvl_gems(L, 25, 28, 24);
 
-    // Mango's perches: a rock at the end of a ledge every few ledges (bottom first).
-    lvl_perch(L, 16, 114);
+    // Mango's perches: a rock at the end of a ledge every two or so ledges (bottom first), so
+    // he's always in sight a little way up. Over the slab he sits on a nook in the right-hand
+    // cliff (too high for a plain jump) and watches the snakes work out the way on.
+    lvl_perch(L, 17, 114);
+    lvl_perch(L, 30, 110);
     lvl_perch(L, 32, 108);
+    lvl_perch(L, 25, 106);
+    lvl_perch(L, 13, 102);
     lvl_perch(L, 3, 98);
+    lvl_perch(L, 18, 94);
     lvl_perch(L, 28, 90);
+    lvl_perch(L, 24, 86);
     lvl_perch(L, 15, 82);
+    lvl_perch(L, 2, 78);
     lvl_perch(L, 16, 74);
+    lvl_perch(L, 29, 70);
+    lvl_rect(L, 31, 61, 33, 61, T_SOLID);
+    lvl_perch(L, 32, 60);
     lvl_perch(L, 3, 55);
+    lvl_perch(L, 25, 49);
     lvl_perch(L, 32, 47);
+    lvl_perch(L, 19, 43);
     lvl_perch(L, 8, 39);
+    lvl_perch(L, 11, 35);
+    lvl_perch(L, 24, 31);
     lvl_perch(L, 28, 29);
+    lvl_perch(L, 25, 25);
     lvl_perch(L, 20, 23);
-    lvl_put(L, "monkey", 16, 114);
+    lvl_put(L, "monkey", 17, 114);
+
+    // A few imps to meet on the way up (they're new here: the canyon beyond is full of them).
+    lvl_put(L, "imp", 24, 116);
+    lvl_put(L, "imp", 12, 62);
+    lvl_put(L, "imp", 28, 36);
 
     // ---- The summit: a floor of rock (a hole on the right to jump up through from the last
     //      log); Granitor; Mango's hiding rock; the exit ----
@@ -1610,7 +1632,119 @@ function level_canyon()
     return L;
 }
 
+/// Level 15: Emberbloom Fields, beyond the canyon at dusk: ash meadows where lovely ember
+/// flowers grow (get close and they slap), among the canyon's pits, lava, dripping overhangs,
+/// fire pipes, bats and imps. At the end, Malvira the imp queen: like her imps she creeps up
+/// while your back is turned and fades when you face her, but she stops to cast fire (fans,
+/// rings, spirals, rain), and while she casts she can be hit.
+/// Reach: pits 3-4 tiles; logs 4 above the floor; pillars 2 above a step.
+function level_fields()
+{
+    var L = lvl_create("EMBERBLOOM FIELDS", 190, 16, "music_04.ogg", make_colour_rgb(60, 20, 56), make_colour_rgb(220, 96, 120));
+    L.tileset = ts_canyon;
+    L.bg = [spr_bg_canyon_far, spr_bg_clouds, spr_bg_canyon_near];
+    L.bg_tint = make_colour_rgb(220, 170, 230);
+    L.cloud_drift = 0.3;
+    L.deco = "volcano";
+    L.vine_odds = 3;
+    L.mushrooms = false;
+
+    // ---- The way in: the first flower ----
+    lvl_ground(L, 0, 18, 13);
+    lvl_put(L, "start", 3, 12);
+    lvl_gems(L, 6, 8, 11);
+    lvl_put(L, "eflower", 13, 12);
+    lvl_put(L, "letter", 16, 10);
+
+    // ---- Over a pit: a flower and an imp, logs with gems, a pillar with a pipe ----
+    lvl_ground(L, 22, 40, 13);
+    lvl_put(L, "eflower", 26, 12);
+    lvl_put(L, "imp", 30, 8);
+    lvl_rect(L, 31, 9, 34, 9, T_ONEWAY);
+    lvl_gems(L, 31, 33, 8);
+    lvl_put(L, "letter", 34, 8);
+    lvl_rect(L, 38, 10, 39, 12, T_SOLID);
+    lvl_pipe(L, 37, 12, -1, 4, 0);
+    lvl_put(L, "letter", 42, 9);
+
+    // ---- A wide pit; an overhang dripping lava, bats, flowers below; a checkpoint ----
+    lvl_ground(L, 45, 60, 13);
+    lvl_rect(L, 47, 0, 57, 4, T_SOLID);
+    lvl_drip(L, 49, 5, 0);
+    lvl_drip(L, 53, 5, 60);
+    lvl_drip(L, 56, 5, 110);
+    lvl_put(L, "bat", 51, 5);
+    lvl_put(L, "bat", 55, 5);
+    lvl_put(L, "flag", 46, 12);
+    lvl_put(L, "eflower", 51, 12);
+    lvl_put(L, "letter", 54, 10);
+    lvl_put(L, "eflower", 58, 12);
+    lvl_ground(L, 61, 63, 14);
+    lvl_rect(L, 61, 13, 63, 13, T_SPIKES);
+
+    // ---- A ledge over the path with a flower guarding a letter; a pillar with two pipes ----
+    lvl_ground(L, 64, 80, 13);
+    lvl_rect(L, 66, 11, 67, 12, T_SOLID);
+    lvl_rect(L, 68, 9, 73, 9, T_SOLID);
+    lvl_put(L, "eflower", 72, 8);
+    lvl_put(L, "letter", 70, 7);
+    lvl_put(L, "imp", 70, 11);
+    lvl_rect(L, 76, 10, 77, 12, T_SOLID);
+    lvl_pipe(L, 75, 12, -1, 4, 60);
+    lvl_pipe(L, 78, 10, 1, 5, 140);
+    lvl_put(L, "letter", 79, 7);
+
+    // ---- A checkpoint, then a garden of flowers: walk through them, or over them on the logs ----
+    lvl_ground(L, 84, 100, 13);
+    lvl_put(L, "flag", 86, 12);
+    lvl_put(L, "egg", 87, 12);
+    lvl_rect(L, 89, 9, 99, 9, T_ONEWAY);
+    lvl_put(L, "eflower", 91, 12);
+    lvl_put(L, "eflower", 95, 12);
+    lvl_put(L, "eflower", 99, 12);
+    lvl_gems(L, 90, 93, 8);
+    lvl_put(L, "letter", 96, 8);
+    lvl_put(L, "letter", 93, 11);
+
+    // ---- Over a pit; under a long overhang (drips, bats, imps), past a pool of lava ----
+    lvl_ground(L, 105, 125, 13);
+    lvl_rect(L, 107, 0, 120, 4, T_SOLID);
+    lvl_drip(L, 109, 5, 20);
+    lvl_drip(L, 113, 5, 80);
+    lvl_drip(L, 118, 5, 130);
+    lvl_put(L, "bat", 111, 5);
+    lvl_put(L, "bat", 116, 5);
+    lvl_put(L, "imp", 110, 8);
+    lvl_put(L, "letter", 110, 10);
+    lvl_ground(L, 114, 116, 14);
+    lvl_rect(L, 114, 13, 116, 13, T_SPIKES);
+    lvl_put(L, "imp", 119, 8);
+    lvl_put(L, "eflower", 122, 12);
+    lvl_put(L, "letter", 124, 10);
+
+    // ---- Up a step onto a tall pillar past two pipes, a last flower, health ----
+    lvl_ground(L, 126, 145, 13);
+    lvl_rect(L, 130, 11, 131, 12, T_SOLID);
+    lvl_rect(L, 132, 9, 133, 12, T_SOLID);
+    lvl_rect(L, 135, 11, 136, 12, T_SOLID);
+    lvl_pipe(L, 129, 12, -1, 5, 30);
+    lvl_pipe(L, 134, 9, 1, 5, 120);
+    lvl_put(L, "letter", 132, 7);
+    lvl_put(L, "eflower", 140, 12);
+    lvl_put(L, "letter", 142, 10);
+    lvl_put(L, "egg", 144, 12);
+
+    // ---- Malvira's field: open ground, two logs ----
+    lvl_ground(L, 149, 189, 13);
+    L.arena = [151, 186];
+    lvl_rect(L, 157, 9, 160, 9, T_ONEWAY);
+    lvl_rect(L, 175, 9, 178, 9, T_ONEWAY);
+    lvl_put(L, "boss_imp", 168, 12);
+    lvl_put(L, "door", 188, 12);
+    return L;
+}
+
 function level_list()
 {
-    return [level_greenleaf, level_mushroom, level_tangleroot, level_emberstone, level_shadowrock, level_bonepit, level_beach, level_bay, level_sunset, level_grotto, level_deep, level_wreck, level_volcano, level_canyon];
+    return [level_greenleaf, level_mushroom, level_tangleroot, level_emberstone, level_shadowrock, level_bonepit, level_beach, level_bay, level_sunset, level_grotto, level_deep, level_wreck, level_volcano, level_canyon, level_fields];
 }

@@ -232,7 +232,7 @@ save("spr_vine", 12, 64,
 // ---------- Bosses (facing right; frames: 0 stand, 1 move, 2 attack, 3 hurt) ----------
 function mouse(f) {
   const grey = "#9a98ac", dark = "#34324a", pink = "#f4a3b8";
-  const lean = f === 2 ? -6 : 0;
+  const lean = f === 2 ? -6 : (f === 4 ? 4 : 0);
   const legs = f === 1 ? `<ellipse cx="30" cy="77" rx="9" ry="5" fill="${pink}" stroke="${dark}" stroke-width="2"/><ellipse cx="56" cy="74" rx="9" ry="5" fill="${pink}" stroke="${dark}" stroke-width="2"/>`
                        : `<ellipse cx="32" cy="76" rx="9" ry="5" fill="${pink}" stroke="${dark}" stroke-width="2"/><ellipse cx="54" cy="76" rx="9" ry="5" fill="${pink}" stroke="${dark}" stroke-width="2"/>`;
   const eyes = f === 3
@@ -254,13 +254,20 @@ function mouse(f) {
     <circle cx="60" cy="30" r="17" fill="${grey}" stroke="${dark}" stroke-width="2.5"/>
     <path d="M47 20 L74 13 L70 5 Z" fill="#ffd21c" stroke="#9a6a00" stroke-width="2" stroke-linejoin="round"/>
     <circle cx="62" cy="13" r="1.8" fill="#d8a000"/><circle cx="68" cy="10" r="1.4" fill="#d8a000"/>
-    <ellipse cx="74" cy="36" rx="8" ry="6" fill="${grey}" stroke="${dark}" stroke-width="2"/>
+    ${f === 4
+      ? `<path d="M66 30 L86 22 Q90 26 84 30 L70 36 Z" fill="${grey}" stroke="${dark}" stroke-width="2"/>
+         <path d="M68 40 L86 50 Q88 46 84 42 L70 36 Z" fill="${grey}" stroke="${dark}" stroke-width="2"/>
+         <path d="M70 36 L84 30 L84 42 Z" fill="#7a0f1c"/>
+         <path d="M72 33 l3 4 l2 -5 l3 4 l2 -5 M72 39 l3 -3 l2 5 l3 -4 l2 5" stroke="#fff" stroke-width="2" fill="#fff" stroke-linejoin="round"/>
+         <circle cx="87" cy="23" r="3" fill="${pink}" stroke="${dark}" stroke-width="1.2"/>
+         <path d="M84 24 L92 18 M84 26 L93 24" stroke="${dark}" stroke-width="1"/>`
+      : `<ellipse cx="74" cy="36" rx="8" ry="6" fill="${grey}" stroke="${dark}" stroke-width="2"/>
     <circle cx="81" cy="34" r="3.2" fill="${pink}" stroke="${dark}" stroke-width="1.2"/>
     <rect x="70" y="41" width="4" height="5" fill="#fff" stroke="${dark}" stroke-width="1"/><rect x="74" y="41" width="4" height="5" fill="#fff" stroke="${dark}" stroke-width="1"/>
-    <path d="M76 36 L88 33 M76 38 L88 39" stroke="${dark}" stroke-width="1"/>
+    <path d="M76 36 L88 33 M76 38 L88 39" stroke="${dark}" stroke-width="1"/>`}
     ${f === 3 ? `<ellipse cx="72" cy="45" rx="4" ry="3" fill="#6a0010"/>` : ""}${eyes}${glove}</g>`;
 }
-for (let f = 0; f < 4; f++) save("spr_mouse_" + f, 92, 84, mouse(f));
+for (let f = 0; f < 5; f++) save("spr_mouse_" + f, 92, 84, mouse(f));
 
 function hen(f) {
   const ink = "#5a3a1a", comb = "#e8283a";
@@ -2093,7 +2100,7 @@ function golem(f) {
     s += `<ellipse cx="118" cy="98" rx="6" ry="4" fill="${magL}"/>`;
     return s;
   }
-  const lift = f === 1 ? -36 : 0;
+  const lift = f === 1 ? -12 : 0;      // (fists raised, but inside the 160-px frame)
   // Legs.
   s += `<path d="M64 128 L58 154 L80 154 L82 130 Z" fill="${rkD}" stroke="${line}" stroke-width="2.4"/>
         <path d="M98 130 L100 154 L122 154 L116 128 Z" fill="${rkD}" stroke="${line}" stroke-width="2.4"/>`;
@@ -2276,5 +2283,103 @@ function canyonDragon(f) {
 }
 // (Saved 20 px wider, everything 16 px right, so the tail club fits: 320 x 200, origin (166, 100).)
 for (let f = 0; f < 5; f++) save("dragon_" + f, 320, 200, `<g transform="translate(16 0)">${canyonDragon(f)}</g>`);
+
+// ---------- A firefighter's helmet: what a snake wears after hatching from a scorched egg.
+// 44 x 30, origin (22, 22) (the brim), facing right.
+save("spr_firehat", 44, 30,
+  `<path d="M2 22 Q22 16 42 24 Q40 28 22 26 Q6 26 2 22 Z" fill="#b81818" stroke="#3a0404" stroke-width="1.6"/>
+   <path d="M8 22 Q8 4 24 3 Q38 4 38 22 Z" fill="#e02828" stroke="#3a0404" stroke-width="1.8"/>
+   <path d="M23 3 Q25 12 23 22" stroke="#a01010" stroke-width="3" fill="none"/>
+   <path d="M12 12 Q16 6 22 5" stroke="#ff9a8a" stroke-width="2" fill="none" opacity="0.8"/>
+   <path d="M27 9 L34 9 L34 16 Q30.5 19 27 16 Z" fill="#ffd040" stroke="#7a5000" stroke-width="1.2"/>
+   <circle cx="30.5" cy="12.5" r="1.6" fill="#b81818"/>`);
+
+// ---------- The ember flower: a lovely flower of the ash fields... until a snake comes close.
+// 72 x 84, origin (36, 82) (her roots), facing right. Frames: swaying (two), angry (red in the
+// face, petals bristling, leaves up), slapping (a leaf swung out to the right).
+function emberFlower(f) {
+  const line = "#2a0a18", stem = "#3a9a3a", stemD = "#1a5a1a";
+  const angry = f >= 2;
+  const sway = f === 1 ? 3 : (f === 0 ? -2 : 0);
+  const pet = angry ? "#ff3a5a" : "#ff8ac8", petD = angry ? "#9a0a2a" : "#c8408a";
+  let s = `<path d="M36 82 Q${34 + sway} 60 ${36 + sway} 40" stroke="${stemD}" stroke-width="7" fill="none"/>
+           <path d="M36 82 Q${34 + sway} 60 ${36 + sway} 40" stroke="${stem}" stroke-width="4.5" fill="none"/>`;
+  // Leaves: resting, raised (angry), or one swung out in a slap.
+  const leaf = (x, y, ang, len) => `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="M0 0 Q${len * 0.5} ${-len * 0.32} ${len} 0 Q${len * 0.5} ${len * 0.32} 0 0 Z" fill="${stem}" stroke="${stemD}" stroke-width="1.6"/><path d="M2 0 L${len - 4} 0" stroke="${stemD}" stroke-width="1"/></g>`;
+  if (f === 3) s += leaf(36, 62, 190, 24) + leaf(37, 58, -8, 36);
+  else if (f === 2) s += leaf(35, 64, 220, 24) + leaf(37, 62, -40, 24);
+  else s += leaf(35, 68, 160, 22) + leaf(37, 64, 20, 22);
+  // Petals round the face.
+  const cx = 36 + sway, cy = 30;
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2 + (f === 1 ? 0.1 : 0);
+    const px = cx + Math.cos(a) * 15, py = cy + Math.sin(a) * 15;
+    const r = angry ? 9 : 10;
+    s += angry
+      ? `<path d="M${cx + Math.cos(a - 0.3) * 9} ${cy + Math.sin(a - 0.3) * 9} L${cx + Math.cos(a) * 27} ${cy + Math.sin(a) * 27} L${cx + Math.cos(a + 0.3) * 9} ${cy + Math.sin(a + 0.3) * 9} Z" fill="${pet}" stroke="${petD}" stroke-width="1.4"/>`
+      : `<ellipse cx="${px}" cy="${py}" rx="${r}" ry="${r * 0.7}" transform="rotate(${a * 180 / Math.PI} ${px} ${py})" fill="${pet}" stroke="${petD}" stroke-width="1.4"/>`;
+  }
+  s += `<circle cx="${cx}" cy="${cy}" r="12" fill="${angry ? "#ffb020" : "#ffe060"}" stroke="${line}" stroke-width="1.6"/>`;
+  if (angry) {
+    s += `<path d="M${cx - 8} ${cy - 6} L${cx - 2} ${cy - 3} M${cx + 8} ${cy - 6} L${cx + 2} ${cy - 3}" stroke="${line}" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="${cx - 4}" cy="${cy}" r="1.8" fill="${line}"/><circle cx="${cx + 4}" cy="${cy}" r="1.8" fill="${line}"/>
+          <path d="M${cx - 5} ${cy + 7} Q${cx} ${cy + 3} ${cx + 5} ${cy + 7}" stroke="${line}" stroke-width="1.8" fill="none"/>
+          <ellipse cx="${cx - 8}" cy="${cy + 4}" rx="3" ry="2" fill="#ff3020" opacity="0.7"/><ellipse cx="${cx + 8}" cy="${cy + 4}" rx="3" ry="2" fill="#ff3020" opacity="0.7"/>`;
+    s += `<path d="M${cx + 14} ${cy - 14} l4 -4 m-2 6 l6 -1 m-10 -4 l1 -6" stroke="#ff2020" stroke-width="2" stroke-linecap="round"/>`;
+  } else {
+    s += `<path d="M${cx - 7} ${cy - 1} q3 -3 6 0 M${cx + 1} ${cy - 1} q3 -3 6 0" stroke="${line}" stroke-width="1.6" fill="none"/>
+          <path d="M${cx - 4} ${cy + 5} Q${cx} ${cy + 8} ${cx + 4} ${cy + 5}" stroke="${line}" stroke-width="1.6" fill="none"/>
+          <ellipse cx="${cx - 7}" cy="${cy + 4}" rx="2.6" ry="1.6" fill="#ff8a8a" opacity="0.7"/><ellipse cx="${cx + 7}" cy="${cy + 4}" rx="2.6" ry="1.6" fill="#ff8a8a" opacity="0.7"/>`;
+  }
+  if (f === 3) s += `<path d="M64 46 l6 -4 M66 56 l6 0 M64 66 l6 4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`;
+  return s;
+}
+for (let f = 0; f < 4; f++) save("eflower_" + f, 72, 84, emberFlower(f));
+
+// ---------- Malvira, the imp queen: a great imp in a crown, her robe trailing off into smoke.
+// 180 x 170, origin (90, 85), facing right. Frames: floating (two), casting (both hands up, a
+// ball of fire between them), hurt, shy (eyes covered: she fades away).
+function impQueen(f) {
+  const red = "#c8282a", redD = "#6a0a10", line = "#200206", robe = "#3a0a2a", robeL = "#6a1a4a", gold = "#ffc030";
+  const bob = f === 1 ? 4 : 0;
+  let s = `<g transform="translate(0 ${bob})">`;
+  // Great bat wings.
+  const wingUp = f === 1 ? 8 : 0;
+  s += `<path d="M66 70 L10 ${34 + wingUp} L22 66 L4 84 L30 86 L20 104 L62 94 Z" fill="${redD}" stroke="${line}" stroke-width="2"/>
+        <path d="M66 70 L22 66 M62 94 L30 86" stroke="${line}" stroke-width="1.4"/>
+        <path d="M114 70 L170 ${34 + wingUp} L158 66 L176 84 L150 86 L160 104 L118 94 Z" fill="${redD}" stroke="${line}" stroke-width="2"/>
+        <path d="M114 70 L158 66 M118 94 L150 86" stroke="${line}" stroke-width="1.4"/>`;
+  // The robe trailing into smoke.
+  s += `<path d="M64 76 Q60 120 72 150 Q80 140 86 162 Q92 142 100 158 Q108 136 116 150 Q122 118 116 76 Z" fill="${robe}" stroke="${line}" stroke-width="2"/>
+        <path d="M78 90 Q76 120 82 144 M100 90 Q104 118 100 146" stroke="${robeL}" stroke-width="3" fill="none"/>
+        <path d="M70 78 Q90 92 110 78" stroke="${gold}" stroke-width="3" fill="none"/>`;
+  // Head, horns, crown.
+  s += `<circle cx="90" cy="54" r="24" fill="${red}" stroke="${line}" stroke-width="2.4"/>
+        <path d="M70 40 Q56 24 60 8 Q66 26 78 34 Z M110 40 Q124 24 120 8 Q114 26 102 34 Z" fill="#f4e0c0" stroke="${line}" stroke-width="1.8"/>
+        <path d="M74 32 L76 16 L83 26 L90 12 L97 26 L104 16 L106 32 Z" fill="${gold}" stroke="#7a4a00" stroke-width="1.6"/>
+        <circle cx="90" cy="24" r="3" fill="#ff3a6a"/>`;
+  const arm = (x0, y0, x1, y1) => `<path d="M${x0} ${y0} L${x1} ${y1}" stroke="${line}" stroke-width="10" stroke-linecap="round"/><path d="M${x0} ${y0} L${x1} ${y1}" stroke="${red}" stroke-width="7" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="5" fill="${red}" stroke="${line}" stroke-width="1.4"/>`;
+  if (f === 4) {
+    // Shy: hands over her eyes.
+    s += `<path d="M76 58 Q90 64 104 58" stroke="${line}" stroke-width="1.8" fill="none"/>`
+       + arm(70, 80, 80, 50) + arm(110, 80, 100, 50)
+       + `<ellipse cx="80" cy="50" rx="9" ry="7" fill="${red}" stroke="${line}" stroke-width="1.6"/><ellipse cx="100" cy="50" rx="9" ry="7" fill="${red}" stroke="${line}" stroke-width="1.6"/>`;
+  } else if (f === 3) {
+    s += `<path d="M76 46 l8 4 l-8 4 M104 46 l-8 4 l8 4" stroke="${line}" stroke-width="2.4" fill="none"/>
+          <ellipse cx="90" cy="66" rx="7" ry="5" fill="#3a0006" stroke="${line}" stroke-width="1.4"/>`
+       + arm(70, 80, 50, 70) + arm(110, 80, 130, 70);
+  } else {
+    s += `<ellipse cx="81" cy="50" rx="6" ry="6.5" fill="#ffe24a" stroke="${line}" stroke-width="1.4"/><ellipse cx="99" cy="50" rx="6" ry="6.5" fill="#ffe24a" stroke="${line}" stroke-width="1.4"/>
+          <ellipse cx="82.5" cy="51" rx="2" ry="4" fill="#111"/><ellipse cx="100.5" cy="51" rx="2" ry="4" fill="#111"/>
+          <path d="M72 42 L84 46 M108 42 L96 46" stroke="${line}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M78 62 Q90 74 102 62 L98 64 L95 62 L92 65 L88 62 L85 65 L82 62 Z" fill="#fff" stroke="${line}" stroke-width="1.6"/>`;
+    if (f === 2) {
+      s += arm(70, 80, 70, 22) + arm(110, 80, 110, 22)
+         + `<circle cx="90" cy="19" r="16" fill="#ff6a1a" opacity="0.55"/><circle cx="90" cy="19" r="11" fill="#ffa020"/><circle cx="90" cy="19" r="5.5" fill="#fff4a0"/>`;
+    } else s += arm(70, 80, 56, 100) + arm(110, 80, 124, 100);
+  }
+  return s + `</g>`;
+}
+for (let f = 0; f < 5; f++) save("impqueen_" + f, 180, 170, impQueen(f));
 
 Promise.all(jobs).then(() => console.log("made " + jobs.length + " images in " + OUT));

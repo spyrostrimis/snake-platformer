@@ -496,7 +496,11 @@ switch (state)
             else if (array_length(_p.messages) > 0 && state == "play")
             {
                 var _m = _p.messages[0];
-                hud_text(320, _oy + ((_views == 1) ? 120 : 84), _m.text, (_views == 1) ? 0.5 : 0.42, fa_center, c_white, min(1, _m.life / 20));
+                // (A long message shrinks to fit the screen's width.)
+                var _msc = (_views == 1) ? 0.5 : 0.42;
+                draw_set_font(font_hud);
+                _msc = min(_msc, 616 / max(1, string_width(string_upper(_m.text))));
+                hud_text(320, _oy + ((_views == 1) ? 120 : 84), _m.text, _msc, fa_center, c_white, min(1, _m.life / 20));
             }
         }
 

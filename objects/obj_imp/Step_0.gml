@@ -1,3 +1,10 @@
+// The first imp a snake of this PC meets: how they work (once a game).
+if (!variable_global_exists("imp_told") && obj_game.state == "play")
+{
+    var _near = false;
+    with (obj_player) if (!remote && !hidden && point_distance(x, y, other.x, other.y) < 260) _near = true;
+    if (_near) { global.imp_told = true; obj_game.say_here("AN IMP! TURN TO FACE IT AND IT FADES AWAY", 200); }
+}
 // Online, the joiner's creatures copy the host's instead of thinking.
 if (net_mirror()) { mirror_step(); exit; }
 event_inherited();

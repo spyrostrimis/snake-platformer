@@ -68,6 +68,8 @@ Playing alone, the other snake comes in a **crate under a parachute** (red for S
 
 When a snake runs out of lives while its friend is still playing, it comes back in a **giant shiny egg** in its own colour (green for Peto, red for Sockee), floating down under a parachute to where it last stood safely; meanwhile its screen follows the friend. The friend is told, and a small arrow at the edge of their screen points to the egg. **One hit** (tongue, stomp, boost or a fast roll) hatches it: the shell cracks, the top lifts off, the snake's head peeks out and it jumps out with **one life**. If both snakes are out, it's game over.
 
+Fire (a dragon's breath, an imp's fireball, a drop of lava) can **scorch** an egg: it goes black and smokes, but nothing worse happens. The snake inside hatches as usual, just a bit smoky, and wears a firefighter's helmet for the rest of the level.
+
 ### Online
 
 Press **O**. One player hosts (**H**) and gets a 5-character room code (copied to the clipboard); the other joins (**J**) and types it. The two games find each other through public STUN servers and a few seconds of messages on [ntfy.sh](https://ntfy.sh), then talk directly over UDP: no server to run, no port forwarding. Once connected, the host picks the snakes and presses Enter.

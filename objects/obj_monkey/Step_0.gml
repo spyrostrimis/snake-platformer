@@ -1,15 +1,26 @@
 var _g = obj_game;
 // The heart from his kiss rises on both PCs (it shows while he's happy).
 if (floor(image_index) == 5) heart_t++; else heart_t = 0;
+// The first time a snake of this PC sees him: who he is.
+if (!told && _g.state == "play")
+{
+    with (obj_player) if (!remote && !hidden && abs(y - other.y) < 260 && abs(x - other.x) < 420) other.told = true;
+    if (told) _g.say_here("MANGO THE MONKEY! WATCH OUT FOR HIS STICKY HONEY", 200);
+}
 // Online, the joiner copies the host's monkey.
 if (net_mirror()) { mirror_step(); exit; }
 event_inherited();
 image_speed = 0;
 if (_g.state != "play") exit;
 
-// The snakes: the highest one (he stays ahead of it), and the nearest.
+// The snakes: the highest one (he stays just ahead of it, in sight: 3 rows or more above where
+// it last stood; a jump doesn't count), and the nearest.
 var _top = noone;
 with (obj_player) if (!hidden && (_top == noone || y < _top.y)) _top = id;
+var _ty = 99999;
+with (obj_player) if (!hidden && on_ground) _ty = min(_ty, y);
+if (_ty < 99999) top_y = _ty;
+else if (_top == noone) top_y = y + 9999;
 var _p = instance_nearest(x, y, obj_player);
 var _np = array_length(perches);
 var _boss = instance_find(obj_boss_golem, 0);
@@ -19,7 +30,7 @@ switch (state)
     case "start":
         // To the first perch well above the snakes.
         cur = 0;
-        if (_top != noone) while (cur < _np - 1 && perches[cur][1] > _top.y + 12 - 7 * TILE) cur++;
+        if (_top != noone) while (cur < _np - 1 && perches[cur][1] > top_y + 12 - 3 * TILE) cur++;
         x = perches[cur][0];
         y = perches[cur][1];
         state = "perch";
@@ -31,7 +42,7 @@ switch (state)
         if (_top != noone)
         {
             var _j = cur;
-            while (_j < _np - 1 && perches[_j][1] > _top.y + 12 - 7 * TILE) _j++;
+            while (_j < _np - 1 && perches[_j][1] > top_y + 12 - 3 * TILE) _j++;
             if (_j > cur) { cur = _j; leap(perches[_j][0], perches[_j][1], "perch"); image_index = 3; break; }
         }
         // The summit: the rock monster is awake, or the snakes are up there: hide by the fight.

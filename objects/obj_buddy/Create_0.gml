@@ -35,6 +35,9 @@ honey_t = 0;                // (the snake's Draw reads these: never stuck, never
 honey_cd = 0;
 boss_safe = noone;
 boss_safe_t = 0;
+bitten_t = 0;
+firehat = false;
+smoke_t = 0;
 
 // SNUG-ATTACK and THE SLINGSHOT (the same variables as the snake's; see scr_snug, scr_sling).
 snug = "";

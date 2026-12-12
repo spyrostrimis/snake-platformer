@@ -33,6 +33,8 @@ if (ball)
 // Body: from the tail forward, so the segments nearest the head are on top.
 var _moving = abs(vx) > 0.3 && on_ground;
 var _n = body_len;
+// Out of a scorched egg: sooty for a while.
+var _soot = (smoke_t > 0) ? merge_colour(c_white, make_colour_rgb(90, 84, 80), min(1, smoke_t / 90) * 0.7) : c_white;
 for (var _k = _n; _k >= 1; _k--)
 {
     var _p = segs[_k - 1];
@@ -42,7 +44,16 @@ for (var _k = _n; _k >= 1; _k--)
     if (gulp_t > 0 && _k == clamp(ceil((1 - gulp_t / 45) * _n), 1, _n)) _scale *= 1.45;
     if (_k == _n)
     {
-        draw_sprite_ext(skin.tail, 0, _p[0], _p[1] + _wiggle, _scale + 0.2, _scale + 0.2, 0, c_white, 1);
+        draw_sprite_ext(skin.tail, 0, _p[0], _p[1] + _wiggle, _scale + 0.2, _scale + 0.2, 0, _soot, 1);
+        // Bitten by Big Cheese: a sticking plaster on the tail (no dashing till it heals).
+        if (bitten_t > 0)
+        {
+            draw_set_colour(make_colour_rgb(250, 220, 180));
+            draw_rectangle(_p[0] - 7, _p[1] - 3, _p[0] + 7, _p[1] + 3, false);
+            draw_set_colour(make_colour_rgb(200, 150, 110));
+            draw_rectangle(_p[0] - 2, _p[1] - 3, _p[0] + 2, _p[1] + 3, false);
+            draw_set_colour(c_white);
+        }
         if (copter)
         {
             // The tail spins like a propeller to glide down gently.
@@ -53,12 +64,14 @@ for (var _k = _n; _k >= 1; _k--)
             draw_set_alpha(1);
         }
     }
-    else draw_sprite_ext(skin.body, 0, _p[0], _p[1] + _wiggle, _scale, _scale, 0, c_white, 1);
+    else draw_sprite_ext(skin.body, 0, _p[0], _p[1] + _wiggle, _scale, _scale, 0, _soot, 1);
 }
 
 // Head (facing left or right), with a little bob while running.
 var _bob = (on_ground && abs(vx) > 0.5) ? sin(_g.frame * 0.4) : 0;
-draw_sprite_ext(skin.head, image_index, x, y - 3 + _bob, facing, 1, 0, c_white, 1);
+draw_sprite_ext(skin.head, image_index, x, y - 3 + _bob, facing, 1, 0, _soot, 1);
+// Out of a scorched egg: a firefighter's helmet.
+if (firehat) draw_sprite_ext(spr_firehat, 0, x - facing * 4, y - 14 + _bob, facing, 1, 0, c_white, 1);
 // With two players, a small P1 / P2 tag above the head.
 if (_g.players_n == 2 && snug != "call" && sling != "call") hud_text(x, y - 40, "P" + string(pid + 1), 0.3, fa_center, skin.colour);   // (the SNUG! call shows there instead)
 

@@ -81,6 +81,15 @@ part_type_direction(pt_dust, 60, 120, 0, 0);
 part_type_colour1(pt_dust, make_colour_rgb(230, 220, 200));
 part_type_alpha2(pt_dust, 0.8, 0);
 part_type_life(pt_dust, 18, 30);
+// Smoke: grey puffs drifting up (a snake out of a scorched egg, a burnt egg).
+pt_smoke = part_type_create();
+part_type_shape(pt_smoke, pt_shape_cloud);
+part_type_size(pt_smoke, 0.1, 0.2, 0.006, 0);
+part_type_speed(pt_smoke, 0.4, 1.1, -0.01, 0);
+part_type_direction(pt_smoke, 75, 105, 0, 0);
+part_type_colour2(pt_smoke, make_colour_rgb(120, 116, 112), make_colour_rgb(60, 58, 56));
+part_type_alpha2(pt_smoke, 0.7, 0);
+part_type_life(pt_smoke, 30, 50);
 pt_rock = part_type_create();
 part_type_shape(pt_rock, pt_shape_square);
 part_type_size(pt_rock, 0.06, 0.12, 0, 0);
@@ -280,6 +289,13 @@ say = function(_text, _frames = 150, _p = undefined)
     }
     // Online, the joiner's messages travel to its screen.
     if (net_mode == "host" && (is_undefined(_p) || _p.pid == 1)) net_event({ t: "say", m: _text, f: _frames });
+};
+
+/// A message for this PC's own screen(s) only: for things every PC sees happen by itself
+/// (online, a plain say() on the host would show it twice on the joiner's screen).
+say_here = function(_text, _frames = 150)
+{
+    say(_text, _frames, (net_mode == "") ? undefined : pl[my_pid]);
 };
 
 clear_messages = function()
@@ -557,6 +573,7 @@ load_level = function(_i, _with_player)
             case "boss_bombard":
             case "boss_golem":
             case "boss_dragon":
+            case "boss_imp":
                 var _boss_obj = obj_boss_mouse;
                 if (_s.kind == "boss_hen") _boss_obj = obj_boss_hen;
                 else if (_s.kind == "boss_cat") _boss_obj = obj_boss_cat;
@@ -571,6 +588,7 @@ load_level = function(_i, _with_player)
                 else if (_s.kind == "boss_bombard") _boss_obj = obj_boss_bombard;
                 else if (_s.kind == "boss_golem") _boss_obj = obj_boss_golem;
                 else if (_s.kind == "boss_dragon") _boss_obj = obj_boss_dragon;
+                else if (_s.kind == "boss_imp") _boss_obj = obj_boss_imp;
                 boss = instance_create_layer(_px, _s.ty * TILE + 32 - 26, "Instances", _boss_obj);
                 boss.y = _s.ty * TILE + 32 - boss.hh;     // standing on the floor, whatever its size
                 boss.arena_x1 = lvl.arena[0] * TILE + 32;
@@ -648,6 +666,8 @@ load_level = function(_i, _with_player)
             case "imp":      _inst = instance_create_layer(_px, _py, "Instances", obj_imp); break;
             case "firepipe": instance_create_layer(_px, _py, "Instances", obj_firepipe, { dir: _s.dir, len: _s.len, phase: _s.phase }); break;
             case "dripper":  instance_create_layer(_px, _s.ty * TILE, "Instances", obj_dripper, { phase: _s.phase }); break;
+            // Emberbloom Fields: ember flowers (her roots on the floor of the tile).
+            case "eflower":  _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 26, "Instances", obj_eflower); break;
             case "ship":
                 var _shl = layer_create(105, "Ship");
                 array_push(layers_made, _shl);
@@ -925,7 +945,9 @@ revive_player = function(_pid, _x, _y)
 {
     if (_pid < 0 || _pid >= array_length(pl)) return;
     var _p = pl[_pid];
-    with (obj_box_egg) if (pid == _pid) instance_destroy();
+    // (A scorched egg: the snake comes out smoking, in a firefighter's helmet.)
+    var _scorched = false;
+    with (obj_box_egg) if (pid == _pid) { _scorched = scorched; instance_destroy(); }
     if (!_p.out || instance_exists(_p.inst)) return;
     _p.out = false;
     if (net_mode != "client")
@@ -940,7 +962,9 @@ revive_player = function(_pid, _x, _y)
         vy = -6;
         net_tx = x;
         net_ty = y;
+        if (_scorched) { firehat = true; smoke_t = 300; }
     }
+    if (_scorched && net_mode != "client") say(_p.skin.name + " COMES OUT SMOKY... AND DRESSED FOR IT!", 180);
     play_sfx(sfx.oneup);
     burst(_x, _y - 8, _p.skin.colour, 24);
     if (net_mode == "host") net_event({ t: "revive", p: _pid, x: _x, y: _y });

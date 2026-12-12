@@ -3,6 +3,12 @@
 /// The keys depend on the player: see read_controls() in scr_util.
 
 var _g = obj_game;
+// Out of a scorched egg: it smokes for a while (on every PC).
+if (smoke_t > 0)
+{
+    smoke_t--;
+    if (smoke_t mod 4 == 0) part_particles_create(_g.ps, x + random_range(-8, 8), y - 10, _g.pt_smoke, 1);
+}
 // Online: the other PC's snake only follows what that PC reports.
 if (remote) { mirror_step(); exit; }
 if (_g.state != "play") exit;
@@ -37,6 +43,7 @@ if (gulp_t > 0) gulp_t--;
 if (blink > 0) blink--; else if (irandom(180) == 0) blink = 8;
 if (talk_t > 0) talk_t--;
 if (boss_safe_t > 0) boss_safe_t--;
+if (bitten_t > 0) bitten_t--;
 
 // ---------- SNUG-ATTACK (two players): calling, snugging, caught or flung, it runs this step ----------
 if (snug_step(_in))
@@ -59,6 +66,8 @@ if (boost_cd > 0) boost_cd--;
 if (on_ground && boost_t == 0) boost_ready = true;
 // (Under water the green rocket works anywhere: there's no ground to push off in the deep.)
 if (water_at(x, y) && boost_t == 0 && boost_cd == 0) boost_ready = true;
+// (Bitten by Big Cheese, the red dash won't go for a while: just a puff.)
+if (_boost_key && bitten_t > 0 && skin.boost == "dash") { _boost_key = false; _g.burst(x - facing * 14, y, c_white, 3); }
 if (_boost_key && tongue_t == 0 && boost_t == 0 && boost_cd == 0 && boost_ready && (skin.boost != "up" || on_ground || water_at(x, y)))
 {
     boost_ready = false;
@@ -265,6 +274,12 @@ if (tongue_t > 0)
     if (tongue_t > 19) { tongue_t = 0; tongue_len = 0; }
     var _mx = mouth_x();
     var _my = mouth_y();
+    // The tongue stops at rock: a wall, a cracked block or a speed block. It can't reach (or
+    // pull anything out from) behind a block that has to be broken first.
+    for (var _d = 0; _d < tongue_len; _d += 4)
+    {
+        if (is_blocking(tile_at(_mx + facing * _d, _my))) { tongue_len = max(0, _d - 2); break; }
+    }
     var _tip = _mx + facing * tongue_len;
     if (tongue_t <= 11)
     {
