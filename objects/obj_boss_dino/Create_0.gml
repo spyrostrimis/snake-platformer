@@ -16,7 +16,6 @@ hh = 48;
 hp_max = 7;
 hp = hp_max;
 points = 20000;
-music = "music_09.ogg";
 orb_dy = 124;
 boost_only = true;
 state = "stalk";        // stalk | crouch | leap | land | turn | whip | roar

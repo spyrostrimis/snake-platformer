@@ -11,7 +11,6 @@ hh = 26;
 hp_max = 12;
 hp = hp_max;
 points = 12000;
-music = "music_09.ogg";
 state = "walk";
 timer = 80;
 bounces = 0;

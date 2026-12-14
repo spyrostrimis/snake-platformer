@@ -13,3 +13,14 @@ t = random(2 * pi);
 state = "hover";
 timer = 60 + irandom(60);
 dive_dir = 0;
+follows = obj_game.lvl.deco == "swamp";    // the swamps: it follows the snakes about
+
+/// Snapped up by a frog: gone, with no points and no gem.
+eaten = function()
+{
+    var _g = obj_game;
+    _g.burst(x, y, make_colour_rgb(255, 140, 170), 8);
+    _g.play_sfx(_g.sfx.gulp);
+    if (_g.net_mode == "host") _g.net_event({ t: "kill", i: net_id });
+    instance_destroy();
+};

@@ -394,7 +394,7 @@ switch (state)
             if (level_index >= array_length(levels))
             {
                 state = "victory";
-                play_music("music_02.ogg");
+                play_music("mus_clear.ogg");
             }
             else start_level();
         }

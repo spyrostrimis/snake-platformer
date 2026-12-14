@@ -17,7 +17,6 @@ hh = 48;
 hp_max = 12;
 hp = hp_max;
 points = 30000;
-music = "music_09.ogg";
 state = "drift";        // drift | charge | nova | rise | dive | recover | brood | recoil
 timer = 100;
 last_hp = hp;

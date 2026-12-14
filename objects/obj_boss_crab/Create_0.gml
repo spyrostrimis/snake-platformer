@@ -14,7 +14,6 @@ hh = 56;
 hp_max = 12;
 hp = hp_max;
 points = 25000;
-music = "music_04.ogg";
 drop_through = true;    // too heavy for the planks
 state = "walk";         // walk | aim | throw | snapwind | snap | smashwind | smash | dizzy | flee
 timer = 90;

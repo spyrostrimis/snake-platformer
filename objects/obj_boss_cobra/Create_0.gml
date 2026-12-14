@@ -15,7 +15,6 @@ hh = 60;
 hp_max = 12;
 hp = hp_max;
 points = 15000;
-music = "music_04.ogg";
 orb_dy = 116;           // her letter bubble floats above her raised head
 state = "sway";
 timer = 90;

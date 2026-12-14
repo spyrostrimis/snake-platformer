@@ -15,7 +15,27 @@ function lvl_create(_name, _w, _h, _music, _sky_top, _sky_bottom)
              bg_tint: c_white, vine_odds: 3, tileset: ts_jungle, bg: [spr_bg_mountains, spr_bg_clouds, spr_bg_hills],
              cloud_drift: 1, deco: "jungle", mushrooms: true, dark: 0, dark_col: make_colour_rgb(10, 4, 16),
              water: [], currents: [], swim: "surface", rocks: [], shore: [0, 0],
-             vertical: false, perches: [], monkey_hide: [0, 0] };
+             vertical: false, perches: [], monkey_hide: [0, 0], mud: [], shift: undefined };
+}
+
+/// Sticky mud in tiles _x1.._x2, rows _y1.._y2 (the top row is the surface; put ground under
+/// it). A snake in it sinks slowly and can't jump; a boost pulls it out (see obj_player).
+function lvl_mud(_l, _x1, _y1, _x2, _y2)
+{
+    array_push(_l.mud, [_x1, _y1, _x2, _y2]);
+}
+
+/// A flock of fireflies (obj_fireflies) drifting round tile (_tx, _ty): a pool of blue light
+/// in a dark level.
+function lvl_flies(_l, _tx, _ty)
+{
+    array_push(_l.spawns, { kind: "fireflies", tx: _tx, ty: _ty });
+}
+
+/// A slapping ivy (obj_ivy) hanging from the bottom of the solid tile (_tx, _ty).
+function lvl_ivy(_l, _tx, _ty)
+{
+    array_push(_l.spawns, { kind: "ivy", tx: _tx, ty: _ty });
 }
 
 /// Water in tiles _x1.._x2, rows _y1.._y2 (the top row is the surface). Snakes float and swim
@@ -116,7 +136,7 @@ function lvl_gems(_l, _x1, _x2, _ty)
 /// Level 1: a sunny meadow of hills, logs, a hidden alcove and a few pits.
 function level_greenleaf()
 {
-    var L = lvl_create("GREENLEAF GROVE", 170, 15, "music_08.ogg", make_colour_rgb(22, 40, 140), make_colour_rgb(96, 168, 236));
+    var L = lvl_create("GREENLEAF GROVE", 170, 15, "", make_colour_rgb(22, 40, 140), make_colour_rgb(96, 168, 236));
     lvl_ground(L, 0, 24, 11);
     lvl_put(L, "start", 3, 10);
     lvl_gems(L, 7, 11, 9);
@@ -184,7 +204,7 @@ function level_greenleaf()
 /// Level 2: a purple-sky climb of pillars, springs, a secret floor and more bees.
 function level_mushroom()
 {
-    var L = lvl_create("MUSHROOM HEIGHTS", 150, 15, "music_01.ogg", make_colour_rgb(58, 26, 106), make_colour_rgb(228, 122, 184));
+    var L = lvl_create("MUSHROOM HEIGHTS", 150, 15, "", make_colour_rgb(58, 26, 106), make_colour_rgb(228, 122, 184));
     lvl_ground(L, 0, 18, 11);
     lvl_put(L, "start", 3, 10);
     // A dip in the meadow under a ledge high in the sky with a super gem: too high to jump
@@ -266,7 +286,7 @@ function level_mushroom()
 /// then the wild cat's clearing. Heights stay within a jump (4 tiles) or a spring (7).
 function level_tangleroot()
 {
-    var L = lvl_create("TANGLEROOT DEPTHS", 168, 15, "music_07.ogg", make_colour_rgb(6, 28, 24), make_colour_rgb(34, 86, 52));
+    var L = lvl_create("TANGLEROOT DEPTHS", 168, 15, "", make_colour_rgb(6, 28, 24), make_colour_rgb(34, 86, 52));
     L.bg_tint = make_colour_rgb(90, 150, 105);
     L.vine_odds = 1;
 
@@ -351,7 +371,7 @@ function level_tangleroot()
 /// needs more headroom than the ceiling gives.
 function level_emberstone()
 {
-    var L = lvl_create("EMBERSTONE CAVERN", 160, 15, "music_06.ogg", make_colour_rgb(40, 18, 6), make_colour_rgb(190, 92, 30));
+    var L = lvl_create("EMBERSTONE CAVERN", 160, 15, "", make_colour_rgb(40, 18, 6), make_colour_rgb(190, 92, 30));
     L.tileset = ts_cave;
     L.bg = [spr_bg_cave_far, spr_bg_cave_top, spr_bg_cave_near];
     L.cloud_drift = 0;
@@ -446,7 +466,7 @@ function level_emberstone()
 /// 3 wide with the same floor height on both sides, and the low tunnel has floor on both ends.
 function level_shadowrock()
 {
-    var L = lvl_create("SHADOWROCK HOLLOW", 172, 15, "music_03.ogg", make_colour_rgb(12, 5, 4), make_colour_rgb(84, 36, 14));
+    var L = lvl_create("SHADOWROCK HOLLOW", 172, 15, "", make_colour_rgb(12, 5, 4), make_colour_rgb(84, 36, 14));
     L.tileset = ts_cave;
     L.bg = [spr_bg_cave_far, spr_bg_cave_top, spr_bg_cave_near];
     L.bg_tint = make_colour_rgb(140, 100, 90);
@@ -559,7 +579,7 @@ function level_shadowrock()
 /// floor height on both sides. No skeleton waits in the crawl (Peto can't boost in there).
 function level_bonepit()
 {
-    var L = lvl_create("BONEYARD DEPTHS", 182, 15, "music_06.ogg", make_colour_rgb(16, 6, 18), make_colour_rgb(70, 34, 60));
+    var L = lvl_create("BONEYARD DEPTHS", 182, 15, "", make_colour_rgb(16, 6, 18), make_colour_rgb(70, 34, 60));
     L.tileset = ts_bone;
     L.bg = [spr_bg_cave_far, spr_bg_cave_top, spr_bg_cave_near];
     L.bg_tint = make_colour_rgb(150, 105, 150);
@@ -673,7 +693,7 @@ function level_bonepit()
 /// No letters in the flooded tunnel or the crab's arena.
 function level_grotto()
 {
-    var L = lvl_create("SUNKEN GROTTO", 190, 15, "music_05.ogg", make_colour_rgb(4, 20, 30), make_colour_rgb(30, 92, 112));
+    var L = lvl_create("SUNKEN GROTTO", 190, 15, "", make_colour_rgb(4, 20, 30), make_colour_rgb(30, 92, 112));
     L.tileset = ts_sand;
     L.bg = [spr_bg_cave_far, spr_bg_cave_top, spr_bg_cave_near];
     L.bg_tint = make_colour_rgb(110, 170, 185);
@@ -793,7 +813,7 @@ function level_grotto()
 /// tall and no letter sits in one, or in the queen's arena.
 function level_deep()
 {
-    var L = lvl_create("THE DEEP", 200, 20, "music_05.ogg", make_colour_rgb(2, 10, 30), make_colour_rgb(10, 50, 90));
+    var L = lvl_create("THE DEEP", 200, 20, "", make_colour_rgb(2, 10, 30), make_colour_rgb(10, 50, 90));
     L.tileset = ts_sand;
     L.bg = [spr_bg_cave_far, spr_bg_cave_top, spr_bg_cave_near];
     L.bg_tint = make_colour_rgb(70, 120, 170);
@@ -915,7 +935,7 @@ function level_deep()
 /// banks so you can jump out; no letter in the captain's cabin.
 function level_wreck()
 {
-    var L = lvl_create("THE SUNKEN GALLEON", 190, 22, "music_07.ogg", make_colour_rgb(20, 10, 4), make_colour_rgb(70, 40, 20));
+    var L = lvl_create("THE SUNKEN GALLEON", 190, 22, "", make_colour_rgb(20, 10, 4), make_colour_rgb(70, 40, 20));
     L.tileset = ts_ship;
     L.bg = [spr_bg_ship_far, spr_bg_ship_top, spr_bg_ship_near];
     L.bg_tint = make_colour_rgb(170, 130, 100);
@@ -1043,7 +1063,7 @@ function level_wreck()
 /// are at most 3 above a floor or the water; none in the hive's arena.
 function level_beach()
 {
-    var L = lvl_create("CORAL COVE", 192, 16, "music_01.ogg", make_colour_rgb(30, 110, 220), make_colour_rgb(160, 220, 250));
+    var L = lvl_create("CORAL COVE", 192, 16, "", make_colour_rgb(30, 110, 220), make_colour_rgb(160, 220, 250));
     L.tileset = ts_beach;
     L.bg = [spr_bg_beach_far, spr_bg_clouds, spr_bg_beach_near];
     L.deco = "beach";
@@ -1150,7 +1170,7 @@ function level_beach()
 /// none in the boss's arena.
 function level_bay()
 {
-    var L = lvl_create("BUCCANEER BAY", 200, 16, "music_08.ogg", make_colour_rgb(40, 120, 220), make_colour_rgb(170, 225, 250));
+    var L = lvl_create("BUCCANEER BAY", 200, 16, "", make_colour_rgb(40, 120, 220), make_colour_rgb(170, 225, 250));
     L.tileset = ts_beach2;
     L.bg = [spr_bg_beach_far, spr_bg_clouds, spr_bg_beach_near];
     L.deco = "beach";
@@ -1255,7 +1275,7 @@ function level_bay()
 /// sea) are out of any jump's reach; letters at most 3 above a floor or the water.
 function level_sunset()
 {
-    var L = lvl_create("SUNSET SHORE", 206, 16, "music_07.ogg", make_colour_rgb(70, 30, 100), make_colour_rgb(255, 150, 90));
+    var L = lvl_create("SUNSET SHORE", 206, 16, "", make_colour_rgb(70, 30, 100), make_colour_rgb(255, 150, 90));
     L.tileset = ts_beach2;
     L.bg = [spr_bg_sunset_far, spr_bg_clouds, spr_bg_beach_near];
     L.bg_tint = make_colour_rgb(255, 175, 160);
@@ -1357,7 +1377,7 @@ function level_sunset()
 /// honey it's easy to hit. Beaten, it has no letter: Mango gives the snakes the last one.
 function level_volcano()
 {
-    var L = lvl_create("MOUNT EMBERFANG", 36, 124, "music_06.ogg", make_colour_rgb(60, 12, 32), make_colour_rgb(232, 96, 44));
+    var L = lvl_create("MOUNT EMBERFANG", 36, 124, "", make_colour_rgb(60, 12, 32), make_colour_rgb(232, 96, 44));
     L.tileset = ts_volcano;
     L.bg = [spr_bg_volcano_far, spr_bg_clouds, spr_bg_volcano_near];
     L.bg_tint = make_colour_rgb(255, 170, 150);
@@ -1532,7 +1552,7 @@ function level_volcano()
 /// Reach: pits 3-4 tiles; pillars 3 high (or 2 above a step); logs 4 above the floor.
 function level_canyon()
 {
-    var L = lvl_create("CINDER CANYON", 190, 16, "music_03.ogg", make_colour_rgb(90, 24, 20), make_colour_rgb(232, 116, 64));
+    var L = lvl_create("CINDER CANYON", 190, 16, "", make_colour_rgb(90, 24, 20), make_colour_rgb(232, 116, 64));
     L.tileset = ts_canyon;
     L.bg = [spr_bg_canyon_far, spr_bg_clouds, spr_bg_canyon_near];
     L.bg_tint = make_colour_rgb(255, 196, 176);
@@ -1640,7 +1660,7 @@ function level_canyon()
 /// Reach: pits 3-4 tiles; logs 4 above the floor; pillars 2 above a step.
 function level_fields()
 {
-    var L = lvl_create("EMBERBLOOM FIELDS", 190, 16, "music_04.ogg", make_colour_rgb(60, 20, 56), make_colour_rgb(220, 96, 120));
+    var L = lvl_create("EMBERBLOOM FIELDS", 190, 16, "", make_colour_rgb(60, 20, 56), make_colour_rgb(220, 96, 120));
     L.tileset = ts_canyon;
     L.bg = [spr_bg_canyon_far, spr_bg_clouds, spr_bg_canyon_near];
     L.bg_tint = make_colour_rgb(220, 170, 230);
@@ -1744,7 +1764,114 @@ function level_fields()
     return L;
 }
 
+/// Level 16: the swamps at night. Dark, but for flocks of blue fireflies, and the colours shift
+/// from blue-green to purple on the way. Sticky mud pools (boost out of them), spiky snails,
+/// frogs in the bushes, slapping ivy and mosquitoes (lead them to the frogs!). At the end,
+/// Queen Croakella.
+function level_swamp()
+{
+    var L = lvl_create("MURKMIRE SWAMP", 190, 16, "", make_colour_rgb(6, 34, 40), make_colour_rgb(26, 92, 88));
+    L.tileset = ts_swamp;
+    L.bg = [spr_bg_swamp_far, spr_bg_swamp_mist, spr_bg_swamp_near];
+    L.bg_tint = make_colour_rgb(110, 200, 180);
+    L.cloud_drift = 0.4;
+    L.deco = "swamp";
+    L.vine_odds = 2;
+    L.mushrooms = true;
+    L.dark = 0.62;
+    L.dark_col = make_colour_rgb(4, 26, 30);
+    // From blue-green at the start to purple at the end.
+    L.shift = { top: make_colour_rgb(22, 6, 44), bottom: make_colour_rgb(92, 44, 120), tint: make_colour_rgb(180, 130, 230), dark: make_colour_rgb(22, 6, 36) };
+
+    // ---- The way in: fireflies, a little mud pool to jump (or wade), a snail ----
+    lvl_ground(L, 0, 11, 13);
+    lvl_put(L, "start", 3, 12);
+    lvl_flies(L, 6, 9);
+    lvl_gems(L, 7, 9, 11);
+    lvl_ground(L, 12, 15, 15);
+    lvl_mud(L, 12, 13, 15, 14);
+    lvl_flies(L, 14, 9);
+    lvl_put(L, "letter", 14, 10);
+    lvl_ground(L, 16, 37, 13);
+    lvl_put(L, "snail", 22, 12);
+    lvl_flies(L, 25, 8);
+    lvl_put(L, "letter", 27, 11);
+
+    // ---- A frog's bush, a mud pool with a log over it, a mosquito, another frog ----
+    lvl_put(L, "letter", 30, 10);
+    lvl_put(L, "frog", 33, 12);
+    lvl_ground(L, 38, 43, 15);
+    lvl_mud(L, 38, 13, 43, 14);
+    lvl_rect(L, 39, 10, 42, 10, T_ONEWAY);
+    lvl_gems(L, 39, 42, 9);
+    lvl_flies(L, 41, 7);
+    lvl_ground(L, 44, 50, 13);
+    lvl_put(L, "mosquito", 46, 8);
+    lvl_put(L, "letter", 49, 11);
+    lvl_ground(L, 54, 72, 13);
+    lvl_put(L, "frog", 56, 12);
+
+    // ---- Under the old trees: slapping ivy hangs from the branches ----
+    lvl_rect(L, 58, 5, 69, 8, T_SOLID);
+    lvl_ivy(L, 60, 8);
+    lvl_ivy(L, 64, 8);
+    lvl_ivy(L, 68, 8);
+    lvl_flies(L, 62, 11);
+    lvl_put(L, "letter", 66, 12);
+    lvl_put(L, "flag", 72, 12);
+    lvl_put(L, "egg", 74, 12);
+    lvl_ground(L, 73, 79, 13);
+
+    // ---- A wide mud pool: one log to hop across on, or boost out ----
+    lvl_ground(L, 80, 87, 15);
+    lvl_mud(L, 80, 13, 87, 14);
+    lvl_rect(L, 83, 10, 84, 10, T_ONEWAY);
+    lvl_flies(L, 84, 7);
+    lvl_put(L, "letter", 86, 11);
+    lvl_ground(L, 88, 103, 13);
+    lvl_put(L, "mosquito", 90, 8);
+    lvl_put(L, "snail", 93, 12);
+    lvl_put(L, "frog", 98, 12);
+    lvl_put(L, "letter", 101, 10);
+    lvl_flies(L, 96, 9);
+
+    // ---- Up on a mound (a snail on top), then more ivy and a frog-free stretch ----
+    lvl_rect(L, 104, 10, 109, 12, T_SOLID);
+    lvl_ground(L, 104, 126, 13);
+    lvl_put(L, "snail", 107, 9);
+    lvl_put(L, "letter", 106, 7);
+    lvl_flies(L, 108, 6);
+    lvl_rect(L, 112, 5, 122, 8, T_SOLID);
+    lvl_ivy(L, 114, 8);
+    lvl_ivy(L, 119, 8);
+    lvl_flies(L, 117, 11);
+    lvl_put(L, "letter", 121, 11);
+    lvl_put(L, "flag", 125, 12);
+
+    // ---- A last mud pool, a mosquito and a frog, health before the queen ----
+    lvl_ground(L, 127, 131, 15);
+    lvl_mud(L, 127, 13, 131, 14);
+    lvl_flies(L, 129, 9);
+    lvl_ground(L, 132, 146, 13);
+    lvl_put(L, "mosquito", 134, 8);
+    lvl_put(L, "frog", 140, 12);
+    lvl_put(L, "letter", 143, 10);
+    lvl_put(L, "egg", 145, 12);
+
+    // ---- Queen Croakella's pond-side: open ground, two logs, fireflies over it ----
+    lvl_ground(L, 149, 189, 13);
+    L.arena = [151, 186];
+    lvl_rect(L, 156, 9, 159, 9, T_ONEWAY);
+    lvl_rect(L, 176, 9, 179, 9, T_ONEWAY);
+    lvl_flies(L, 155, 6);
+    lvl_flies(L, 168, 5);
+    lvl_flies(L, 181, 6);
+    lvl_put(L, "boss_frog", 168, 12);
+    lvl_put(L, "door", 188, 12);
+    return L;
+}
+
 function level_list()
 {
-    return [level_greenleaf, level_mushroom, level_tangleroot, level_emberstone, level_shadowrock, level_bonepit, level_beach, level_bay, level_sunset, level_grotto, level_deep, level_wreck, level_volcano, level_canyon, level_fields];
+    return [level_greenleaf, level_mushroom, level_tangleroot, level_emberstone, level_shadowrock, level_bonepit, level_beach, level_bay, level_sunset, level_grotto, level_deep, level_wreck, level_volcano, level_canyon, level_fields, level_swamp];
 }

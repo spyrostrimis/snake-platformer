@@ -71,3 +71,6 @@ JJ20 Team - Jazz Jackrabbit 2 - 20th Anniversary Tribute Album/
 # Intermediate renders of art_src/make_art.js (the sprites hold the imported copies)
 art_src/png/
 
+
+# Our own music (made for SNAGMAN): committed, unlike the album above.
+!mus_*.ogg

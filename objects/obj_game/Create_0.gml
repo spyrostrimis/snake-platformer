@@ -53,6 +53,14 @@ play_music = function(_file)
     audio_sound_gain(music_id, music_gain(), 0);
 };
 
+/// The tune of level _i's area: every three levels share one (the forest, the caverns, the
+/// beach, the sea (the beach's tune too), the volcano, the swamps).
+area_music = function(_i)
+{
+    var _tunes = ["mus_forest.ogg", "mus_caverns.ogg", "mus_beach.ogg", "mus_beach.ogg", "mus_volcano.ogg", "mus_swamps.ogg"];
+    return _tunes[clamp(_i div 3, 0, array_length(_tunes) - 1)];
+};
+
 stop_music = function()
 {
     if (music_id != -1) audio_stop_sound(music_id);
@@ -206,6 +214,9 @@ cam_y = 0;
 cam_snap = false;       // true: cameras jump straight to their snakes (a new level)
 shake_t = 0;            // frames of camera shake left (the mole's earthquake)
 lights = [];            // dark levels: { x, y, r (size), torch } for the torches and crystals
+shift_t = 0;            // the swamps: how far along the level the view being drawn is (0 to 1)
+deco_layer = -1;        // the level's decoration layer (a frog's bush stays there when it's beaten)
+mud = [];               // the swamps: a grid of muddy cells
 water = [[false]];      // water[tx][ty]: true where the level has water (load_level fills it)
 rock = [];              // rock[tx][ty]: true where solid ground is drawn as rock (empty: no rock)
 currents = [];          // the level's currents: { x1, y1, x2, y2 (pixels), vx, vy }
@@ -250,6 +261,16 @@ place_parallax = function(_cx, _cy)
     layer_x(bg_layers.Mountains, _cx * 0.82);
     layer_x(bg_layers.Clouds, _cx * 0.9 - frame * 0.15 * lvl.cloud_drift);
     layer_x(bg_layers.Hills, _cx * 0.6);
+    // A level whose colours shift along it (the swamps: blue-green to purple): how far along
+    // this view is, and the scenery tinted to match.
+    shift_t = 0;
+    if (!is_undefined(lvl.shift))
+    {
+        shift_t = clamp((_cx + 320) / (lvl_w * TILE), 0, 1);
+        var _tint = merge_colour(lvl.bg_tint, lvl.shift.tint, shift_t);
+        var _names = ["Mountains", "Clouds", "Hills"];
+        for (var _k = 0; _k < 3; _k++) layer_background_blend(layer_background_get_id(bg_layers[$ _names[_k]]), _tint);
+    }
     if (lvl.vertical)
     {
         // A tall level (the climb up the volcano): the scenery stays in view, sinking a little
@@ -350,6 +371,8 @@ clear_level = function()
     with (obj_ship) instance_destroy();
     with (obj_firepipe) instance_destroy();
     with (obj_dripper) instance_destroy();
+    with (obj_ivy) instance_destroy();
+    with (obj_fireflies) instance_destroy();
     buddy_focus = noone;
     lights = [];
     for (var _i = 0; _i < array_length(layers_made); _i++) layer_destroy(layers_made[_i]);
@@ -401,6 +424,7 @@ load_level = function(_i, _with_player)
     // From level 10 on the snakes get only 5 wrong guesses instead of 6.
     max_misses = (_i >= 9) ? MAX_MISSES - 1 : MAX_MISSES;
     lvl = levels[_i]();
+    lvl.music = area_music(_i);
     grid = lvl.grid;
     lvl_w = lvl.w;
     lvl_h = lvl.h;
@@ -455,6 +479,22 @@ load_level = function(_i, _with_player)
         instance_create_layer(0, 0, _water_layer, obj_water);
     }
 
+    // Mud (the swamps): a grid of muddy cells, drawn by obj_mud over the snakes in it.
+    mud = array_create(lvl_w);
+    for (var _x = 0; _x < lvl_w; _x++) mud[_x] = array_create(lvl_h, false);
+    for (var _k = 0; _k < array_length(lvl.mud); _k++)
+    {
+        var _mr = lvl.mud[_k];
+        for (var _x = max(0, _mr[0]); _x <= min(lvl_w - 1, _mr[2]); _x++)
+            for (var _y = max(0, _mr[1]); _y <= min(lvl_h - 1, _mr[3]); _y++) mud[_x][_y] = true;
+    }
+    if (array_length(lvl.mud) > 0)
+    {
+        var _mud_layer = layer_create(-60, "Mud");
+        array_push(layers_made, _mud_layer);
+        instance_create_layer(0, 0, _mud_layer, obj_mud);
+    }
+
     // A dark level: a shadow over the view, with light around torches, crystals and snakes.
     if (lvl.dark > 0)
     {
@@ -480,9 +520,11 @@ load_level = function(_i, _with_player)
     var _sea = lvl.deco == "sea";
     var _ship = lvl.deco == "ship";
     var _beach = lvl.deco == "beach";
+    var _swamp = lvl.deco == "swamp";      // the swamps: blue night flowers; no plain bushes (frogs hide in bushes)
     var _volc = lvl.deco == "volcano";     // the volcano: glowing orange crystals, rock spikes under the ledges
     var _cave = lvl.deco == "cave" || _bonez || _sea || _volc;
     var _deco = layer_create(95, "Deco");
+    deco_layer = _deco;
     array_push(layers_made, _deco);
     random_set_seed(1000 + _i);
     for (var _x = 1; _x < lvl_w - 1; _x++)
@@ -508,7 +550,7 @@ load_level = function(_i, _with_player)
                 else if (_br == 1) layer_sprite_create(_deco, _x * TILE + 16, _y * TILE + 4, spr_shell);
                 else if (_br == 2 && !(array_length(rock) > 0 && rock[_x][_y]) && grid[_x + 1][_y] == T_SOLID && grid[_x + 1][_y - 1] == T_EMPTY) layer_sprite_create(_deco, _x * TILE + 32, _y * TILE + 3, spr_sandcastle);
             }
-            else if (_here == T_SOLID && grid[_x][_y - 1] == T_EMPTY)
+            else if (_here == T_SOLID && grid[_x][_y - 1] == T_EMPTY && !mud[_x][_y - 1])
             {
                 var _roll = irandom(9);
                 if (_roll == 0)
@@ -516,6 +558,7 @@ load_level = function(_i, _with_player)
                     var _cr = layer_sprite_create(_deco, _x * TILE + 16, _y * TILE + 4, _bonez ? spr_crystal_violet : (_cave ? spr_crystal : spr_flower));
                     if (_sea) layer_sprite_blend(_cr, make_colour_rgb(120, 230, 255));
                     if (_volc) layer_sprite_blend(_cr, make_colour_rgb(255, 150, 60));
+                    if (_swamp) layer_sprite_blend(_cr, make_colour_rgb(140, 170, 255));
                     if (_cave) array_push(lights, { x: _x * TILE + 16, y: _y * TILE - 6, r: 0.7, torch: false });
                 }
                 else if (_roll == 1 && _bonez) layer_sprite_create(_deco, _x * TILE + 16, _y * TILE + 4, spr_bones);
@@ -523,7 +566,7 @@ load_level = function(_i, _with_player)
                 else if ((_roll == 2 || _roll == 3) && _sea) layer_sprite_create(_deco, _x * TILE + 16, _y * TILE + 4, spr_weed);
                 else if (_roll == 4 && _sea && lvl.swim == "free") layer_sprite_create(_deco, _x * TILE + 16, _y * TILE + 4, spr_coral);
                 else if (_roll == 1 && lvl.mushrooms) layer_sprite_create(_deco, _x * TILE + 16, _y * TILE + 4, spr_mushroom);
-                else if (_roll == 2 && !_cave && grid[_x + 1][_y] == T_SOLID && grid[_x + 1][_y - 1] == T_EMPTY) layer_sprite_create(_deco, _x * TILE + 32, _y * TILE + 6, spr_bush);
+                else if (_roll == 2 && !_cave && !_swamp && grid[_x + 1][_y] == T_SOLID && grid[_x + 1][_y - 1] == T_EMPTY) layer_sprite_create(_deco, _x * TILE + 32, _y * TILE + 6, spr_bush);
             }
             if (_here == T_SOLID && _y < lvl_h - 1 && grid[_x][_y + 1] == T_EMPTY && irandom(lvl.vine_odds) == 0)
             {
@@ -531,6 +574,7 @@ load_level = function(_i, _with_player)
                 if (_bonez) layer_sprite_blend(_hang, make_colour_rgb(190, 140, 200));
                 if (_sea) layer_sprite_blend(_hang, make_colour_rgb(140, 190, 210));
                 if (_volc) layer_sprite_blend(_hang, make_colour_rgb(150, 110, 100));
+                if (_swamp) layer_sprite_blend(_hang, make_colour_rgb(120, 170, 160));
             }
         }
     }
@@ -574,6 +618,7 @@ load_level = function(_i, _with_player)
             case "boss_golem":
             case "boss_dragon":
             case "boss_imp":
+            case "boss_frog":
                 var _boss_obj = obj_boss_mouse;
                 if (_s.kind == "boss_hen") _boss_obj = obj_boss_hen;
                 else if (_s.kind == "boss_cat") _boss_obj = obj_boss_cat;
@@ -589,6 +634,7 @@ load_level = function(_i, _with_player)
                 else if (_s.kind == "boss_golem") _boss_obj = obj_boss_golem;
                 else if (_s.kind == "boss_dragon") _boss_obj = obj_boss_dragon;
                 else if (_s.kind == "boss_imp") _boss_obj = obj_boss_imp;
+                else if (_s.kind == "boss_frog") _boss_obj = obj_boss_frog;
                 boss = instance_create_layer(_px, _s.ty * TILE + 32 - 26, "Instances", _boss_obj);
                 boss.y = _s.ty * TILE + 32 - boss.hh;     // standing on the floor, whatever its size
                 boss.arena_x1 = lvl.arena[0] * TILE + 32;
@@ -668,6 +714,14 @@ load_level = function(_i, _with_player)
             case "dripper":  instance_create_layer(_px, _s.ty * TILE, "Instances", obj_dripper, { phase: _s.phase }); break;
             // Emberbloom Fields: ember flowers (her roots on the floor of the tile).
             case "eflower":  _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 26, "Instances", obj_eflower); break;
+            // The swamps: snails, frogs in their bushes, slapping ivy, fireflies.
+            case "snail":     _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 12, "Instances", obj_snail); break;
+            case "frog":
+                layer_sprite_create(_deco, _px, _s.ty * TILE + 32, spr_frogbush);    // the bush it hides in
+                _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 14, "Instances", obj_frog);
+                break;
+            case "ivy":       instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_ivy); break;
+            case "fireflies": instance_create_layer(_px, _s.ty * TILE + 16, "Instances", obj_fireflies); break;
             case "ship":
                 var _shl = layer_create(105, "Ship");
                 array_push(layers_made, _shl);
@@ -744,7 +798,7 @@ load_level = function(_i, _with_player)
     cam_x = max(0, start_x - 200);
     cam_y = max(0, lvl_h * TILE - 360);
     cam_snap = true;
-    play_music(_with_player ? lvl.music : "music_02.ogg");
+    play_music(_with_player ? lvl.music : "mus_menu.ogg");
 };
 
 new_game = function(_first_level = 0)
@@ -764,7 +818,7 @@ skip_level = function()
     if (level_index >= array_length(levels))
     {
         state = "victory";
-        play_music("music_02.ogg");
+        play_music("mus_clear.ogg");
     }
     else start_level();
 };
@@ -1062,7 +1116,7 @@ level_complete = function()
         _p.bonus = _p.out ? 0 : _base + (max_misses - _p.misses) * 500;
         _p.shown = 0;
     }
-    play_music("music_05.ogg");
+    play_music("mus_clear.ogg");
     with (obj_player) { vx = 0; vy = 0; }
 };
 
@@ -1240,9 +1294,9 @@ net_apply_event = function(_e)
 
         case "state":
             state = _e.s;
-            if (state == "clear") { play_music("music_05.ogg"); with (obj_player) if (!remote) { vx = 0; vy = 0; } }
+            if (state == "clear") { play_music("mus_clear.ogg"); with (obj_player) if (!remote) { vx = 0; vy = 0; } }
             else if (state == "gameover") stop_music();
-            else if (state == "victory") play_music("music_02.ogg");
+            else if (state == "victory") play_music("mus_clear.ogg");
             break;
 
         case "say":

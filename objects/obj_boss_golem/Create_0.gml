@@ -18,7 +18,6 @@ hh = 48;
 hp_max = 12;
 hp = hp_max;
 points = 60000;
-music = "music_09.ogg";
 facing = -1;
 image_speed = 0;
 state = "hop";          // hop | roll | slam | quake | throw | stuck

@@ -331,13 +331,11 @@ switch (state)
         body_text(320, 58, "SNAGMAN: a tribute to the 90s PC platformers, starring Peto and Sockee.", _hint_col, fa_center);
         hud_text(320, 82, "CREDITS", 0.4, fa_center, _gold);
         body_text(320, 102, "Game, art and code: Spyros Trimis, Can Dereli and Claude, made with GameMaker", c_white, fa_center);
-        body_text(320, 126, "Music: \"Jazz Jackrabbit 2 - 20th Anniversary Tribute Album\" by the JJ20 Team", make_colour_rgb(255, 230, 140), fa_center);
-        body_text(320, 144, "jj20.bandcamp.com - licensed CC BY-NC-ND 4.0, used unchanged", make_colour_rgb(255, 230, 140), fa_center);
-        body_text(320, 168, "Tubelectric: Megahit    Jazz Jackrabbit 2 Theme: Zyrit    Carrotus: Vincenzo", c_white, fa_center);
-        body_text(320, 186, "Pull Back the Bass, Water Level: BPStudio    Dark Groove: Gridscape", c_white, fa_center);
-        body_text(320, 204, "Bonus Stage: Bitrotator    Labratory Level: SIDNIFY    Jazz be Damned: Ziona", c_white, fa_center);
-        body_text(320, 230, "The album covers music by Alexander Brandon; Jazz Jackrabbit 2 belongs to Epic Games.", _hint_col, fa_center);
-        body_text(320, 248, "This game is a free, unofficial fan tribute and is not endorsed by Epic Games.", _hint_col, fa_center);
+        body_text(320, 126, "Music: original tunes made for SNAGMAN by Can Dereli", make_colour_rgb(255, 230, 140), fa_center);
+        body_text(320, 150, "The forest, the caverns, the beach and the sea, the volcano, the swamps,", c_white, fa_center);
+        body_text(320, 168, "the boss fights, the title menu and the level-clear theme", c_white, fa_center);
+        body_text(320, 230, "All characters, levels and art are original, drawn in code.", _hint_col, fa_center);
+        body_text(320, 248, "This game is free, made for fun.", _hint_col, fa_center);
         body_text(320, 330, "Enter / Esc: back", _hint_col, fa_center);
         break;
 

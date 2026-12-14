@@ -84,7 +84,10 @@ function sfx_init()
         buzz:    sfx_sweep(170, 230, "saw", 0.3, 0.09),
         bonk:    sfx_notes([392, 196], "triangle", 0.22, 0.35),
         snap:    sfx_sweep(1500, 250, "square", 0.09, 0.14),
-        chat:    sfx_notes([1319, 1760], "sine", 0.12, 0.25)
+        chat:    sfx_notes([1319, 1760], "sine", 0.12, 0.25),
+        squelch: sfx_sweep(190, 60, "saw", 0.22, 0.16),
+        croak:   sfx_notes([196, 147, 196], "square", 0.3, 0.13),
+        whip:    sfx_sweep(1900, 300, "triangle", 0.1, 0.28)
     };
 }
 

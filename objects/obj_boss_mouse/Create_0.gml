@@ -11,7 +11,6 @@ hh = 26;
 hp_max = 8;
 hp = hp_max;
 points = 5000;
-music = "music_09.ogg";
 state = "walk";
 timer = 90;
 throws = 0;

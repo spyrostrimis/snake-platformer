@@ -20,7 +20,6 @@ hh = 60;
 hp_max = 10;
 hp = hp_max;
 points = 35000;
-music = "music_04.ogg";
 drop_through = true;
 image_speed = 0;
 state = "guard";        // guard | attack | hurt | back

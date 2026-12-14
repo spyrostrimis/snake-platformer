@@ -2382,4 +2382,202 @@ function impQueen(f) {
 }
 for (let f = 0; f < 5; f++) save("impqueen_" + f, 180, 170, impQueen(f));
 
+// =====================================================================================
+// ---------- Level 16, the swamps: night, mud, fireflies, snails, frogs, the frog queen ----------
+// =====================================================================================
+// The meadow tiles recoloured: dark peat under teal moss. (The scenery is painted in pale greys:
+// the level tints it from blue-green to purple as the snakes go along.)
+const SW = {
+  [C.grass]: "#3a8a6a", [C.grassLight]: "#6ac0a0", [C.grassDark]: "#1e5a48", [C.grassLine]: "#0a2a22",
+  [C.dirt]: "#2a2a1e", [C.stone]: "#3e4c3c", [C.stoneLight]: "#5e6e58", [C.stoneDark]: "#1e2a20", [C.mortar]: "#0e140e",
+  "#d6ff9a": "#a0ffd8",
+};
+const recolorSwamp = (s) => Object.entries(SW).reduce((t, [a, b]) => t.split(a).join(b), s);
+const swampTiles = tiles.map(recolorSwamp);
+save("spr_tiles_swamp", 32 * swampTiles.length, 32,
+  swampTiles.map((t, i) => `<g transform="translate(${i * 32},0)" clip-path="url(#cell)">${t}</g>`).join(""),
+  recolorSwamp(stoneGrad) + `<clipPath id="cell"><rect x="0" y="0" width="32" height="32"/></clipPath>`);
+
+// Far: a big moon, stars, low hills and dead trees in the distance.
+let swFar = `<circle cx="760" cy="70" r="52" fill="#f4f4e8" opacity="0.9"/><circle cx="742" cy="58" r="9" fill="#d8d8cc"/><circle cx="780" cy="86" r="13" fill="#dcdcd0"/><circle cx="770" cy="50" r="5" fill="#d8d8cc"/>
+  <circle cx="760" cy="70" r="80" fill="#ffffff" opacity="0.08"/>`;
+for (let i = 0; i < 40; i++) swFar += `<circle cx="${(i * 197) % 1024}" cy="${10 + (i * 71) % 120}" r="${1 + (i % 3) * 0.6}" fill="#ffffff" opacity="${0.4 + (i % 4) * 0.15}"/>`;
+swFar += `<path d="M0 260 L0 190 Q120 160 240 186 Q360 210 480 176 Q600 150 720 182 Q840 206 960 178 L1024 184 L1024 260 Z" fill="#6a7a84"/>`;
+const deadTree = (x, h, sc) => `<g transform="translate(${x} 200) scale(${sc})"><path d="M-6 0 L-3 ${-h} L3 ${-h} L6 0 Z" fill="#56646e"/>
+  <path d="M0 ${-h * 0.6} L-28 ${-h * 0.85} M0 ${-h * 0.75} L24 ${-h * 1.0} M0 ${-h * 0.4} L22 ${-h * 0.55} M-14 ${-h * 0.72} L-20 ${-h * 0.95}" stroke="#56646e" stroke-width="4" stroke-linecap="round"/></g>`;
+[[90, 110, 1], [300, 80, 0.8], [520, 130, 1.1], [880, 95, 0.9], [990, 70, 0.7]].forEach(([x, h, sc]) => swFar += deadTree(x, h, sc));
+save("spr_bg_swamp_far", 1024, 260, swFar);
+// Mist: soft bands drifting over the swamp.
+let swMist = "";
+for (let i = 0; i < 9; i++) swMist += `<ellipse cx="${60 + i * 120}" cy="${60 + (i % 3) * 18}" rx="${110 + (i % 2) * 40}" ry="${14 + (i % 3) * 5}" fill="#ffffff" opacity="0.18"/>`;
+save("spr_bg_swamp_mist", 1024, 130, swMist);
+// Near: twisted trees hung with moss, cattails and reeds.
+let swNear = `<path d="M0 200 L0 150 Q100 140 200 150 Q320 160 440 146 Q560 136 680 152 Q800 164 920 148 L1024 150 L1024 200 Z" fill="#3a4650"/>`;
+const mossTree = (x) => `<path d="M${x - 16} 200 Q${x - 8} 130 ${x - 6} 70 L${x + 6} 70 Q${x + 10} 130 ${x + 18} 200 Z" fill="#38444e"/>
+  <path d="M${x} 74 Q${x - 30} 40 ${x - 80} 30 M${x} 74 Q${x + 34} 36 ${x + 86} 34 M${x - 2} 100 Q${x - 24} 84 ${x - 52} 82 M${x} 70 Q${x + 4} 40 ${x - 6} 14" stroke="#38444e" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M${x - 70} 32 Q${x - 74} 56 ${x - 68} 76 M${x - 50} 38 Q${x - 54} 64 ${x - 48} 88 M${x + 70} 36 Q${x + 74} 60 ${x + 68} 80 M${x + 46} 44 Q${x + 50} 72 ${x + 44} 96 M${x - 40} 84 Q${x - 44} 100 ${x - 38} 114" stroke="#5a6a6a" stroke-width="3" fill="none" opacity="0.9"/>`;
+[120, 470, 830].forEach((x) => swNear += mossTree(x));
+for (let i = 0; i < 26; i++) {
+  const x = 20 + i * 39 + (i % 3) * 7, h = 40 + (i * 13) % 34;
+  swNear += `<path d="M${x} 200 Q${x + 2} ${200 - h / 2} ${x - 2} ${200 - h}" stroke="#46545c" stroke-width="2.4" fill="none"/>`;
+  if (i % 3 === 0) swNear += `<rect x="${x - 4}" y="${200 - h - 16}" width="7" height="18" rx="3.5" fill="#4a3a36"/>`;
+}
+save("spr_bg_swamp_near", 1024, 200, swNear);
+
+// ---------- The swamp snail: a slug with a spiral shell. 60 x 48, origin (30, 46), facing right.
+// Frames: crawling (two), spikes out (all round the shell, and straight out ahead and behind).
+function swampSnail(f) {
+  const body = "#c8d880", bodyD = "#6a7a30", line = "#1a1a0a", shell = "#8a5aa8", shellD = "#4a2a68", shellL = "#c09ae0";
+  const st = f === 1 ? 2 : 0;
+  let s = "";
+  if (f === 2) {
+    // The spikes, behind the shell: all round it, and flat ahead and behind along the ground.
+    for (let i = 0; i < 9; i++) {
+      const a = Math.PI + i / 8 * Math.PI;
+      const cx = 26, cy = 26, r1 = 14, r2 = 26;
+      s += `<path d="M${cx + Math.cos(a - 0.18) * r1} ${cy + Math.sin(a - 0.18) * r1} L${cx + Math.cos(a) * r2} ${cy + Math.sin(a) * r2} L${cx + Math.cos(a + 0.18) * r1} ${cy + Math.sin(a + 0.18) * r1} Z" fill="#f4f0e0" stroke="${line}" stroke-width="1.2"/>`;
+    }
+    s += `<path d="M48 38 L60 40 L48 43 Z M10 38 L0 40 L10 43 Z" fill="#f4f0e0" stroke="${line}" stroke-width="1.2"/>`;
+  }
+  // The slug body (stretching while it crawls), its head and eye stalks.
+  s += `<path d="M${6 - st} 44 Q${4 - st} 36 14 34 L44 34 Q54 30 54 40 Q54 46 46 46 L8 46 Q${4 - st} 46 ${6 - st} 44 Z" fill="${body}" stroke="${line}" stroke-width="1.6"/>
+        <path d="M46 34 L50 ${18 + st} M50 33 L56 ${20 + st}" stroke="${bodyD}" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="50" cy="${18 + st}" r="3" fill="#fff" stroke="${line}" stroke-width="1"/><circle cx="56" cy="${20 + st}" r="3" fill="#fff" stroke="${line}" stroke-width="1"/>
+        <circle cx="51" cy="${18 + st}" r="1.4" fill="#111"/><circle cx="57" cy="${20 + st}" r="1.4" fill="#111"/>`;
+  if (f === 2) s += `<path d="M47 22 l4 2 M53 24 l4 -1" stroke="${line}" stroke-width="1.4"/><path d="M48 41 q3 -2 6 0" stroke="${line}" stroke-width="1.2" fill="none"/>`;
+  else s += `<path d="M48 41 q3 2 6 0" stroke="${line}" stroke-width="1.2" fill="none"/>`;
+  // The shell: a spiral.
+  s += `<circle cx="26" cy="26" r="15" fill="${shell}" stroke="${line}" stroke-width="1.8"/>
+        <path d="M26 26 m0 -3 a3 3 0 1 1 -3 3 a6 6 0 1 1 6 6 a9 9 0 1 1 -9 -9 a12 12 0 0 1 12 -2" stroke="${shellD}" stroke-width="2" fill="none"/>
+        <path d="M16 18 Q22 12 30 13" stroke="${shellL}" stroke-width="2" fill="none" opacity="0.8"/>`;
+  return s;
+}
+for (let f = 0; f < 3; f++) save("snail_" + f, 60, 48, swampSnail(f));
+
+// ---------- The bush frog: hides in a bush and leaps out at snakes (and eats mosquitoes).
+// 60 x 50, origin (30, 48), facing right. Frames: sitting, leaping, mouth open (snapping).
+function swampFrog(f) {
+  const g = "#4aa83a", gD = "#1e5a16", gL = "#9ad870", line = "#0a1a06";
+  let s = "";
+  if (f === 3) {
+    // Hiding in the bush: only the top of its head and its eyes peep out over the leaves.
+    return `<path d="M14 20 Q30 8 46 20 Z" fill="${g}" stroke="${line}" stroke-width="1.4"/>
+      <circle cx="22" cy="12" r="7" fill="${g}" stroke="${line}" stroke-width="1.4"/><circle cx="38" cy="12" r="7" fill="${g}" stroke="${line}" stroke-width="1.4"/>
+      <circle cx="23" cy="12" r="4" fill="#fff"/><circle cx="39" cy="12" r="4" fill="#fff"/><circle cx="24.5" cy="12.5" r="2" fill="#111"/><circle cx="40.5" cy="12.5" r="2" fill="#111"/>
+      <path d="M16 9 Q22 5 28 9 M32 9 Q38 5 44 9" stroke="${gD}" stroke-width="2.4" fill="none"/>`;
+  }
+  if (f === 1) {
+    // Leaping: stretched out forward, back legs trailing.
+    s += `<path d="M6 34 L-2 44 L10 40 M10 30 L2 22 L14 26" stroke="${gD}" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <ellipse cx="30" cy="28" rx="20" ry="11" fill="${g}" stroke="${line}" stroke-width="1.6" transform="rotate(-14 30 28)"/>
+          <ellipse cx="32" cy="31" rx="13" ry="6" fill="${gL}" transform="rotate(-14 32 31)"/>
+          <path d="M44 32 L54 40 M40 34 L46 44" stroke="${gD}" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="40" cy="15" r="6" fill="${g}" stroke="${line}" stroke-width="1.4"/><circle cx="48" cy="17" r="6" fill="${g}" stroke="${line}" stroke-width="1.4"/>
+          <circle cx="41" cy="14" r="3.4" fill="#fff"/><circle cx="49" cy="16" r="3.4" fill="#fff"/><circle cx="42" cy="14" r="1.8" fill="#111"/><circle cx="50" cy="16" r="1.8" fill="#111"/>
+          <path d="M44 26 Q50 28 54 24" stroke="${line}" stroke-width="1.4" fill="none"/>`;
+    return s;
+  }
+  // Sitting: back legs folded at the sides, front feet down.
+  s += `<ellipse cx="14" cy="42" rx="10" ry="6" fill="${g}" stroke="${line}" stroke-width="1.4"/><ellipse cx="46" cy="42" rx="10" ry="6" fill="${g}" stroke="${line}" stroke-width="1.4"/>
+        <ellipse cx="30" cy="34" rx="18" ry="14" fill="${g}" stroke="${line}" stroke-width="1.6"/>
+        <ellipse cx="32" cy="38" rx="11" ry="8" fill="${gL}"/>
+        <path d="M24 46 l-3 2 M38 46 l3 2" stroke="${gD}" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="22" cy="20" r="7" fill="${g}" stroke="${line}" stroke-width="1.4"/><circle cx="38" cy="20" r="7" fill="${g}" stroke="${line}" stroke-width="1.4"/>
+        <circle cx="23" cy="19" r="4" fill="#fff"/><circle cx="39" cy="19" r="4" fill="#fff"/><circle cx="24.5" cy="19" r="2" fill="#111"/><circle cx="40.5" cy="19" r="2" fill="#111"/>
+        <circle cx="18" cy="31" r="1.6" fill="${gD}"/><circle cx="40" cy="28" r="1.6" fill="${gD}"/>`;
+  if (f === 2) s += `<path d="M20 30 Q32 26 46 28 Q44 38 32 38 Q22 37 20 30 Z" fill="#7a1a2a" stroke="${line}" stroke-width="1.4"/><ellipse cx="38" cy="33" rx="6" ry="3" fill="#ff7a9a"/>`;
+  else s += `<path d="M20 30 Q32 35 46 28" stroke="${line}" stroke-width="1.6" fill="none"/>`;
+  return s;
+}
+for (let f = 0; f < 4; f++) save("frog_" + f, 60, 50, swampFrog(f));
+// The bush a frog hides in: 84 x 52, origin (42, 50).
+save("spr_frogbush", 84, 52,
+  `<ellipse cx="22" cy="36" rx="20" ry="15" fill="#1e5a3a"/><ellipse cx="62" cy="36" rx="20" ry="15" fill="#1e5a3a"/>
+   <ellipse cx="42" cy="26" rx="26" ry="20" fill="#2a7a4e"/><ellipse cx="42" cy="44" rx="40" ry="8" fill="#164a2e"/>
+   <path d="M14 30 q6 -8 12 -2 M50 18 q6 -8 12 -2 M30 22 q4 -6 10 -2 M60 34 q6 -6 12 0" stroke="#5ab07a" stroke-width="2.4" fill="none"/>`);
+
+// ---------- The slapping ivy: hangs from the trees; when a snake comes near it coils and lashes.
+// 72 x 124, origin (36, 0) (where it hangs from), lashing right. Frames: swaying (two), coiled
+// back (the warning), lashing out.
+function swampIvy(f) {
+  const st = "#2a6a3a", stD = "#123a1e", lf = "#4aa05a", lfD = "#1e5a2a";
+  const leaf = (x, y, a, sc = 1) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${sc})"><path d="M0 0 Q6 -6 14 0 Q6 6 0 0 Z" fill="${lf}" stroke="${lfD}" stroke-width="1"/></g>`;
+  let path, tip;
+  if (f === 0) { path = "M36 0 Q30 40 38 70 Q44 96 34 118"; tip = [34, 118]; }
+  else if (f === 1) { path = "M36 0 Q42 40 34 70 Q28 96 38 118"; tip = [38, 118]; }
+  else if (f === 2) { path = "M36 0 Q32 40 28 70 Q20 96 8 104 Q2 96 12 92"; tip = [12, 92]; }
+  else { path = "M36 0 Q38 40 40 66 Q46 96 70 106"; tip = [70, 106]; }
+  let s = `<path d="${path}" stroke="${stD}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="${path}" stroke="${st}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+  const leaves = f === 3 ? [[38, 22, 160], [37, 40, 20], [40, 58, 170], [48, 86, 30], [58, 98, 10]]
+                         : f === 2 ? [[34, 22, 160], [31, 44, 20], [26, 66, 170], [18, 90, 200]]
+                         : [[f ? 40 : 32, 22, 160], [f ? 38 : 34, 42, 20], [f ? 34 : 38, 64, 170], [f ? 33 : 41, 88, 20]];
+  leaves.forEach(([x, y, a]) => s += leaf(x, y, a));
+  // The tip: a big leaf like a flat hand.
+  s += `<g transform="translate(${tip[0]} ${tip[1]}) rotate(${f === 3 ? -10 : (f === 2 ? 200 : 90)})"><path d="M0 0 Q10 -12 24 -6 Q30 0 24 6 Q10 12 0 0 Z" fill="${lf}" stroke="${stD}" stroke-width="1.6"/><path d="M2 0 L22 0 M10 0 l6 -4 M10 0 l6 4" stroke="${lfD}" stroke-width="1"/></g>`;
+  if (f === 3) s += `<path d="M66 92 l6 -6 M70 108 l6 2 M62 118 l4 5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/>`;
+  return s;
+}
+for (let f = 0; f < 4; f++) save("ivy_" + f, 72, 124, swampIvy(f));
+
+// ---------- The frog queen: a giant, very pleased-with-herself frog in a princess crown and a
+// pink bra. 300 x 250, origin (150, 246) (her feet), facing the viewer. Frames: sitting,
+// crouching (about to jump), in the air, landing (squashed), licking (mouth wide: the tongue is
+// drawn by the game), hurt.
+function frogQueen(f) {
+  // Her hide is golden and gleaming, hard as armour: nothing gets through it.
+  const g = "#c8a838", gD = "#6a5410", gL = "#f4e4a0", line = "#2a1e04", pink = "#ff7ab8", pinkD = "#c8357a", gold = "#ffd040", shine = "#fff6c8";
+  const sq = [1, 0.86, 1.1, 0.8, 1, 1][f], wd = [1, 1.1, 0.92, 1.16, 1, 1][f];
+  let s = `<g transform="translate(150 246) scale(${wd} ${sq}) translate(-150 -246)">`;
+  // Back legs: folded at her sides (out and down while she's in the air).
+  if (f === 2) s += `<path d="M90 200 L60 236 L40 244 M210 200 L240 236 L260 244" stroke="${gD}" stroke-width="22" stroke-linecap="round" fill="none"/>
+                     <path d="M90 200 L60 236 L40 244 M210 200 L240 236 L260 244" stroke="${g}" stroke-width="16" stroke-linecap="round" fill="none"/>`;
+  else s += `<ellipse cx="58" cy="216" rx="44" ry="30" fill="url(#fqg)" stroke="${line}" stroke-width="2.6"/><ellipse cx="242" cy="216" rx="44" ry="30" fill="url(#fqg)" stroke="${line}" stroke-width="2.6"/>
+             <path d="M24 240 l-10 4 M34 242 l-6 6 M276 240 l10 4 M266 242 l6 6" stroke="${gD}" stroke-width="5" stroke-linecap="round"/>`;
+  // Body, with hard, gleaming highlights (and her belly).
+  s += `<path d="M56 200 Q46 120 88 82 Q150 46 212 82 Q254 120 244 200 Q234 240 150 242 Q66 240 56 200 Z" fill="url(#fqg)" stroke="${line}" stroke-width="3"/>
+        <path d="M86 200 Q80 170 104 160 L196 160 Q220 170 214 200 Q200 234 150 236 Q100 234 86 200 Z" fill="${gL}"/>
+        <path d="M72 120 Q80 98 98 88 M228 120 Q222 100 206 90" stroke="${shine}" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.8"/>
+        <path d="M66 170 Q64 190 70 206 M236 172 Q238 190 232 206" stroke="${shine}" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.6"/>
+        <circle cx="80" cy="112" r="5" fill="${gD}" opacity="0.6"/><circle cx="226" cy="128" r="6" fill="${gD}" opacity="0.6"/><circle cx="68" cy="160" r="4" fill="${gD}" opacity="0.6"/>`;
+  // The bust (a big one), in her pink bra with a bow.
+  s += `<g transform="translate(150 166) scale(1.42) translate(-150 -146)">
+        <circle cx="122" cy="146" r="26" fill="url(#fqg)" stroke="${line}" stroke-width="1.6"/><circle cx="178" cy="146" r="26" fill="url(#fqg)" stroke="${line}" stroke-width="1.6"/>
+        <path d="M96 146 Q98 118 122 118 Q146 118 148 146 Q146 170 122 172 Q98 170 96 146 Z" fill="${pink}" stroke="${pinkD}" stroke-width="1.6"/>
+        <path d="M152 146 Q154 118 178 118 Q202 118 204 146 Q202 170 178 172 Q154 170 152 146 Z" fill="${pink}" stroke="${pinkD}" stroke-width="1.6"/>
+        <path d="M104 130 Q120 122 136 128 M160 128 Q176 122 192 130" stroke="#ffc0dc" stroke-width="2.4" fill="none"/>
+        <path d="M104 124 L94 100 M196 124 L206 100" stroke="${pinkD}" stroke-width="3"/>
+        <path d="M144 144 L134 136 L134 154 Z M156 144 L166 136 L166 154 Z" fill="${pink}" stroke="${pinkD}" stroke-width="1.3"/><circle cx="150" cy="145" r="4.4" fill="${pinkD}"/></g>`;
+  // Front arms (fists on her hips: she's cross).
+  s += `<path d="M72 150 Q54 190 74 226 M228 150 Q246 190 226 226" stroke="${line}" stroke-width="16" fill="none" stroke-linecap="round"/>
+        <path d="M72 150 Q54 190 74 226 M228 150 Q246 190 226 226" stroke="${g}" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <circle cx="76" cy="228" r="9" fill="${g}" stroke="${line}" stroke-width="2"/><circle cx="224" cy="228" r="9" fill="${g}" stroke="${line}" stroke-width="2"/>`;
+  // Eyes on top of her head: narrowed under heavy, scowling brows (or screwed shut when hurt).
+  const eye = (cx, side) => {
+    if (f === 5) return `<circle cx="${cx}" cy="62" r="24" fill="url(#fqg)" stroke="${line}" stroke-width="2.4"/><path d="M${cx - 9} 54 l18 16 M${cx + 9} 54 l-18 16" stroke="${line}" stroke-width="4" stroke-linecap="round"/>`;
+    const inner = cx + side * 16, outer = cx - side * 18;
+    return `<circle cx="${cx}" cy="62" r="24" fill="url(#fqg)" stroke="${line}" stroke-width="2.4"/><circle cx="${cx}" cy="66" r="16" fill="#fff" stroke="${line}" stroke-width="1.6"/>
+       <circle cx="${cx + side * 4}" cy="70" r="7" fill="#a8180a"/><circle cx="${cx + side * 4}" cy="70" r="3.4" fill="#1a0804"/>
+       <path d="M${outer} 50 L${inner} 64 L${inner} 46 L${outer} 46 Z" fill="${g}"/>
+       <path d="M${outer - 4} 46 L${inner + side * 2} 66" stroke="${line}" stroke-width="7" stroke-linecap="round"/>
+       <path d="M${outer} 74 Q${cx} 84 ${inner} 76" stroke="${gD}" stroke-width="3" fill="none"/>`;
+  };
+  s += eye(104, 1) + eye(196, -1);
+  // Her crown, tilted a little.
+  s += `<g transform="rotate(-6 150 30)"><path d="M126 44 L130 20 L140 34 L150 12 L160 34 L170 20 L174 44 Z" fill="${gold}" stroke="#8a6000" stroke-width="2"/>
+        <circle cx="150" cy="30" r="5" fill="#ff4a9a" stroke="#8a0a4a" stroke-width="1.2"/><circle cx="130" cy="22" r="3" fill="#ff4a9a"/><circle cx="170" cy="22" r="3" fill="#ff4a9a"/></g>`;
+  // Angry red cheeks, a vein throbbing, and her mouth: a sour, lipsticked scowl, wide open when
+  // she licks, a howl when hurt.
+  s += `<ellipse cx="90" cy="104" rx="12" ry="7" fill="#ff5a5a" opacity="0.6"/><ellipse cx="210" cy="104" rx="12" ry="7" fill="#ff5a5a" opacity="0.6"/>
+        <path d="M220 52 l6 -6 l2 8 l8 -2 M228 42 l2 -4" stroke="#d81818" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if (f === 4) s += `<path d="M110 92 Q150 84 190 92 Q186 128 150 130 Q114 128 110 92 Z" fill="#5a0a1e" stroke="${pinkD}" stroke-width="4"/><ellipse cx="150" cy="116" rx="22" ry="9" fill="#ff6a9a"/>`;
+  else if (f === 5) s += `<path d="M118 110 Q150 88 182 110 Q150 104 118 110 Z" fill="#5a0a1e" stroke="${pinkD}" stroke-width="4"/>`;
+  else s += `<path d="M112 108 Q150 88 188 108" stroke="${pinkD}" stroke-width="7" fill="none" stroke-linecap="round"/>
+             <path d="M128 104 l4 6 M150 99 l0 7 M172 104 l-4 6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+  s += `</g>`;
+  if (f === 3) s += `<ellipse cx="40" cy="244" rx="30" ry="6" fill="#c8b890" opacity="0.6"/><ellipse cx="260" cy="244" rx="30" ry="6" fill="#c8b890" opacity="0.6"/>`;
+  return s;
+}
+const fqueenDefs = `<radialGradient id="fqg" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#fff0a0"/><stop offset="0.45" stop-color="#d8b440"/><stop offset="1" stop-color="#8a6a14"/></radialGradient>`;
+for (let f = 0; f < 6; f++) save("fqueen_" + f, 300, 250, frogQueen(f), fqueenDefs);
+
 Promise.all(jobs).then(() => console.log("made " + jobs.length + " images in " + OUT));

@@ -14,9 +14,14 @@ Open `snake_hangman5.yyp` in GameMaker, or from the command line with [GM-CLI](h
 npx @gamemaker/gm-cli run
 ```
 
-### The music (not in this repository)
+### The music
 
-The levels play the [*Jazz Jackrabbit 2 – 20th Anniversary Tribute Album*](https://jj20.bandcamp.com/album/jazz-jackrabbit-2-20th-anniversary-tribute-album) by the JJ20 Team, licensed [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/), so the tracks are kept out of git. To hear them, download the album (free), convert each track to Ogg Vorbis unchanged, and save them in this folder as `music_01.ogg` … `music_09.ogg`, numbered by track. Or copy the nine `.ogg` files from a packaged build. Without them the game plays silently, apart from its own sound effects. `.gitignore` keeps them out of commits.
+Our own tunes, made for SNAGMAN by Can, are in the repository as Ogg Vorbis files (included files in the project root):
+
+- `mus_forest.ogg`, `mus_caverns.ogg`, `mus_beach.ogg`, `mus_volcano.ogg`, `mus_swamps.ogg`: one per area of three levels (the sea levels, 10-12, play the beach tune). `area_music()` in `obj_game` picks them.
+- `mus_boss.ogg`: every boss fight. `mus_menu.ogg`: the title menu. `mus_clear.ogg`: level clear and the victory screen.
+
+The old `music_01.ogg` … `music_09.ogg` (the JJ20 album) are no longer used; `.gitignore` still keeps any copies out of commits.
 
 ## Playing
 
@@ -100,5 +105,5 @@ The notes and screenshots (`notes_shots/`) stay on your own PC, in the game's sa
 ## Credits
 
 - Game, art and code: Spyros Trimis, Can Dereli and Claude. All characters, levels and art are original; the art is drawn in code (`art_src/make_art.js`, SVG rendered with sharp).
-- Music: the JJ20 Team (Megahit, Zyrit, BPStudio, Gridscape, Bitrotator, SIDNIFY, Vincenzo and Ziona), CC BY-NC-ND 4.0. The album covers Alexander Brandon's music; *Jazz Jackrabbit 2* belongs to Epic Games. This is an unofficial fan tribute, not endorsed by Epic Games.
+- Music: original tunes by Can Dereli, made for SNAGMAN.
 - Text uses Comic Sans MS, already on Windows; no fonts are bundled. The chat's letters (with Turkish and Greek) are baked from Windows' Arial Bold into `spr_text_font` by `art_src/make_text_font.js`; the chat's emojis are drawn in `art_src/make_art.js`.

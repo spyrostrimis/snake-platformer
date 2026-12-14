@@ -101,6 +101,17 @@ function entity_move()
 }
 
 /// True if the point (_px, _py) is in water.
+/// True if the point (_px, _py) is in sticky mud (the swamps).
+function mud_at(_px, _py)
+{
+    var _g = obj_game;
+    if (!variable_instance_exists(_g, "mud")) return false;
+    var _tx = floor(_px / TILE);
+    var _ty = floor(_py / TILE);
+    if (_tx < 0 || _ty < 0 || _tx >= _g.lvl_w || _ty >= _g.lvl_h) return false;
+    return _g.mud[_tx][_ty];
+}
+
 function water_at(_px, _py)
 {
     var _g = obj_game;

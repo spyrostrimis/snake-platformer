@@ -7,7 +7,6 @@ hh = 26;
 hp_max = 10;
 hp = hp_max;
 points = 8000;
-music = "music_03.ogg";
 state = "hop";
 timer = 40;
 hops = 3;

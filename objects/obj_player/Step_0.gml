@@ -58,6 +58,48 @@ if (sling_step(_in))
     exit;
 }
 
+// ---------- Mud (the swamps): it sucks the snake in ----------
+// In mud the snake sinks slowly and can't jump (Jump only wriggles). A boost pulls it out: the
+// green rocket fires straight up from it; the red dash lifts the snake gently as it goes, up
+// the bank and onto dry land. Sunk right under, it's hurt and spat out towards the nearer bank.
+if (mud_free > 0) mud_free--;
+var _mud = mud_free == 0 && !hidden && mud_at(x, y + hh - 2);
+if (wriggle_cd > 0) wriggle_cd--;
+if (_mud)
+{
+    var _mtx = floor(x / TILE);
+    var _mty = floor((y + hh - 2) / TILE);
+    while (_mty > 0 && _g.mud[_mtx][_mty - 1]) _mty--;
+    var _surface_y = _mty * TILE;
+    if (!was_mud)
+    {
+        _g.play_sfx(_g.sfx.squelch);
+        _g.burst(x, _surface_y + 2, make_colour_rgb(90, 70, 60), 10);
+        if (!variable_global_exists("mud_told"))
+        {
+            global.mud_told = true;
+            _g.say_here(skin.boost == "up" ? "STUCK IN THE MUD! BOOST (C) TO ROCKET OUT" : "STUCK IN THE MUD! BOOST (C) TO DASH OUT", 170);
+        }
+    }
+    if (y - hh > _surface_y + 2)
+    {
+        // Swallowed: hurt, and spat out towards the nearer bank.
+        var _l = 0, _r = 0;
+        while (_mtx - _l > 0 && _g.mud[_mtx - _l][_mty]) _l++;
+        while (_mtx + _r < _g.lvl_w - 1 && _g.mud[_mtx + _r][_mty]) _r++;
+        var _out = (_l <= _r) ? -1 : 1;
+        take_hit(_out);
+        vx = _out * 3.6;
+        vy = -10.5;
+        sprung = true;          // (a full launch: letting go of Jump doesn't cut it short)
+        mud_free = 30;
+        _mud = false;
+        _g.burst(x, _surface_y, make_colour_rgb(90, 70, 60), 16);
+        _g.play_sfx(_g.sfx.splash);
+    }
+}
+was_mud = _mud;
+
 // ---------- Roll (hold Shift) and boost (press C) ----------
 // A roll is just fast travel: it can't hurt creatures and creatures hurt it.
 // A boost is a short burst that knocks out anything it touches. One boost per jump.
@@ -65,12 +107,13 @@ if (sling_step(_in))
 if (boost_cd > 0) boost_cd--;
 if (on_ground && boost_t == 0) boost_ready = true;
 // (Under water the green rocket works anywhere: there's no ground to push off in the deep.)
-if (water_at(x, y) && boost_t == 0 && boost_cd == 0) boost_ready = true;
+if ((water_at(x, y) || _mud) && boost_t == 0 && boost_cd == 0) boost_ready = true;
 // (Bitten by Big Cheese, the red dash won't go for a while: just a puff.)
 if (_boost_key && bitten_t > 0 && skin.boost == "dash") { _boost_key = false; _g.burst(x - facing * 14, y, c_white, 3); }
-if (_boost_key && tongue_t == 0 && boost_t == 0 && boost_cd == 0 && boost_ready && (skin.boost != "up" || on_ground || water_at(x, y)))
+if (_boost_key && tongue_t == 0 && boost_t == 0 && boost_cd == 0 && boost_ready && (skin.boost != "up" || on_ground || water_at(x, y) || _mud))
 {
     boost_ready = false;
+    dash_mud = _mud && skin.boost != "up";
     if (skin.boost == "up")
     {
         // Straight up, higher than a jump (~170 px: 5 tiles), with no sideways movement.
@@ -97,10 +140,13 @@ if (boost_t > 0)
     if (_g.frame mod 3 == 0) _g.burst(x, y, skin.colour, 2);
 }
 var _dashing = boost_t > 0 && skin.boost == "dash";
+// (A dash out of mud lifts the snake until its feet are clear of it, over the lip of the bank.)
+var _mud_lift = _dashing && dash_mud && mud_free == 0 && mud_at(x, y + hh + 6);
 
 // ---------- Run ----------
 var _dir = _right - _left;
 var _max = _dashing ? boost_speed : (ball ? ball_max : run_max);
+if (_mud && !_dashing) _max = 1.1;          // wading through mud
 if (_dir != 0)
 {
     vx += _dir * (ball ? 0.25 : run_accel) * (on_ground ? 1 : 0.7);
@@ -146,6 +192,17 @@ was_swim = _swim;
 
 // ---------- Jump, coyote time, jump buffer, drop through logs ----------
 if (on_ground) coyote = 6; else if (coyote > 0) coyote--;
+if (_mud)
+{
+    // No jumping out of mud: Jump just wriggles.
+    coyote = 0;
+    // (A wriggle only slows the sinking a little: it doesn't get the snake out.)
+    if (_jump_pressed && wriggle_cd == 0) { vy = -0.8; wriggle_cd = 20; _g.burst(x, y - 4, make_colour_rgb(110, 90, 70), 3); }
+    _jump_pressed = false;
+    jump_buffer = 0;
+    air_jump_ready = false;
+    copter_arm = false;
+}
 if (_jump_pressed) jump_buffer = 6; else if (jump_buffer > 0) jump_buffer--;
 drop_through = false;
 var _jumped = false;
@@ -186,8 +243,10 @@ if (!_jump_held && vy < -3 && !sprung && !(boost_t > 0 && skin.boost == "up")) v
 
 // ---------- Gravity and the tail-spin glide (green snake only) ----------
 vy = min(vy + gravity_pull, fall_max);
-// The red dash flies straight ahead, holding its height.
-if (_dashing) vy = 0;
+// The red dash flies straight ahead, holding its height (out of mud it climbs gently).
+if (_dashing) vy = _mud_lift ? -3.6 : 0;
+// Mud: the snake sinks slowly.
+if (_mud && boost_t == 0) vy = min(vy, 0.3);
 if (_free && boost_t == 0)
 {
     // Deep water: no gravity, the snake swims where it's steered.
@@ -244,8 +303,8 @@ if (ball && hit_wall != 0)
 {
     vx = -hit_wall * 2;
     _g.play_sfx(_g.sfx.ball);
-    // A dash ends when it hits a wall.
-    if (_dashing) { boost_t = 0; boost_cd = 20; }
+    // A dash ends when it hits a wall (but out of mud it keeps pushing up the bank).
+    if (_dashing && !_mud_lift) { boost_t = 0; boost_cd = 20; }
 }
 
 // The level's bottom is a bottomless pit.
@@ -287,6 +346,11 @@ if (tongue_t > 0)
         with (obj_enemy) if (!is_harmless() && point_segment_distance(x, y, _mx, _my, _tip, _my) < hh + 4)
         {
             if (boost_only) clank();    // a skeleton: the tongue just clanks off its bones
+            else if (spiky_now())
+            {
+                // Spikes out (a snail): they prick the tongue.
+                if (other.invuln == 0) with (other) take_hit(sign(x - other.x));
+            }
             else kill(1, other.id);
         }
         with (obj_pickup) if (!grabbed && point_segment_distance(x, y, _mx, _my, _tip, _my) < 16) { grabbed = true; grabber = other.id; _g.play_sfx(_g.sfx.slurp); }
@@ -307,7 +371,14 @@ with (obj_enemy)
     if (!is_harmless() && abs(x - other.x) < hw + other.hw && abs(y - other.y) < hh + other.hh)
     {
         var _is_boss = object_is_ancestor(object_index, obj_boss);
-        if (other.boost_t > 0)
+        if (other.boost_t > 0 && spiky_now())
+        {
+            // Boosting into spikes (a snail): the snake is hurt and bounces off.
+            other.boost_t = 0;
+            other.boost_cd = 20;
+            if (other.invuln == 0) with (other) take_hit(sign(x - other.x));
+        }
+        else if (other.boost_t > 0)
         {
             // Only a boost knocks creatures out. (A boss loses 1 health; SNUG-ATTACK takes a third of its bar.)
             kill(1, other.id);
@@ -332,7 +403,7 @@ with (obj_enemy)
                 clank();
                 other.vy = -8;
             }
-            else if (_is_boss && (spiky_back() || stomp_stings()))
+            else if ((_is_boss && (spiky_back() || stomp_stings())) || spiky_now())
             {
                 // Bristling fur: landing on it hurts, and throws the snake off.
                 other.vy = -8;

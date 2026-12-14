@@ -11,7 +11,6 @@ hh = 26;
 hp_max = 12;
 hp = hp_max;
 points = 50000;
-music = "music_05.ogg";
 facing = 1;
 state = "idle";
 timer = 120;

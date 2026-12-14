@@ -2,6 +2,10 @@
 /// curls into a ball. Its body trails along the path the head has taken.
 
 hw = 10;                // collision box half-width
+was_mud = false;        // the swamps: in sticky mud last step
+mud_free = 0;           // steps left that the mud lets go (just spat out of it)
+dash_mud = false;       // the red dash started in mud: it lifts the snake up and out
+wriggle_cd = 0;         // steps until it can wriggle in the mud again
 hh = 12;                // collision box half-height
 vx = 0;
 vy = 0;
@@ -177,7 +181,7 @@ smash = function(_tx, _ty)
 /// Remembers where it stands now, if that is a safe spot (on the ground or in water, off spikes).
 note_safe_spot = function()
 {
-    if (!hidden && (on_ground || water_at(x, y)) && !touching_spikes() && y < obj_game.lvl_h * TILE)
+    if (!hidden && (on_ground || water_at(x, y)) && !touching_spikes() && !mud_at(x, y + hh - 2) && y < obj_game.lvl_h * TILE)
     {
         safe_x = x;
         safe_y = y;

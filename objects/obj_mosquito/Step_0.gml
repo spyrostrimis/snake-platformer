@@ -8,11 +8,18 @@ timer--;
 var _p = instance_nearest(x, y, obj_player);
 var _seen = _p != noone && !_p.hidden && point_distance(x, y, _p.x, _p.y) < 240;
 var _wings = (_g.frame div 2) mod 2;
+// (In the swamps its spot follows the snake it's after, keeping above it: lead it to a frog!)
+if (follows && _seen)
+{
+    home_x = approach(home_x, _p.x, 1.6);
+    home_y = approach(home_y, _p.y - 80, 1.6);
+}
 
 switch (state)
 {
     case "hover":
         t += 0.05;
+
         x = home_x + sin(t) * 36;
         y = home_y + sin(t * 2.3) * 10;
         image_index = _wings;

@@ -43,6 +43,10 @@ clank = function()
 /// online play shares (image_index), so both PCs agree.
 is_harmless = function() { return false; };
 
+/// True while it bristles with spikes (the swamp snail): then a stomp, a boost or the tongue
+/// hurts the snake instead. Only uses image_index, so both PCs agree.
+spiky_now = function() { return false; };
+
 /// Knocked out by the tongue, a boost or a stomp of snake _by: a puff of stars, points for
 /// that snake and a gem left behind.
 kill = function(_dmg = 1, _by = noone)

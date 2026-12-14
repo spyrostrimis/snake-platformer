@@ -15,7 +15,6 @@ hh = 70;
 hp_max = 14;
 hp = hp_max;
 points = 70000;
-music = "music_09.ogg";
 facing = -1;
 image_speed = 0;
 state = "fly";          // fly | rain | swoop | breath | ring | tail_go | tail | rise | recoil

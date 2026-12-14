@@ -16,7 +16,8 @@ var _flick = 1 + sin(_g.frame * 0.21) * 0.04 + sin(_g.frame * 0.53) * 0.03;
 var _ls = sprite_get_width(spr_light) / 2;     // a light of size 1 reaches this far
 
 surface_set_target(surf);
-draw_clear_alpha(_g.lvl.dark_col, _g.lvl.dark);
+var _dcol = is_undefined(_g.lvl.shift) ? _g.lvl.dark_col : merge_colour(_g.lvl.dark_col, _g.lvl.shift.dark, _g.shift_t);
+draw_clear_alpha(_dcol, _g.lvl.dark);
 // Lights take the shadow away where they are (multiply the shadow by 1 - the light).
 gpu_set_blendmode_ext(bm_zero, bm_inv_src_alpha);
 for (var _i = 0; _i < array_length(_g.lights); _i++)
@@ -32,6 +33,8 @@ with (obj_crate) draw_sprite_ext(spr_light, 0, x - _cx, y - _cy - 30, 1.2, 1.2, 
 with (obj_switch) draw_sprite_ext(spr_light, 0, x - _cx, y - _cy - 20, 0.8, 0.8, 0, c_white, 0.9);
 with (obj_pickup) draw_sprite_ext(spr_light, 0, x - _cx, y - _cy, 0.6, 0.6, 0, c_white, 0.8);
 with (obj_boss) draw_sprite_ext(spr_light, 0, x - _cx, y - _cy - 20, 2.6, 2.6, 0, c_white, 0.9);
+// Fireflies: a pool of light round the flock, and a speck round each one.
+with (obj_fireflies) light_cut(_cx, _cy);
 // Creatures that glow (jellyfish, octopuses) light up a little patch round them.
 with (obj_enemy) if (variable_instance_exists(id, "glow") && glow > 0) draw_sprite_ext(spr_light, 0, x - _cx, y - _cy, glow * (floor(image_index) == 2 ? 1.5 : 1), glow * (floor(image_index) == 2 ? 1.5 : 1), 0, c_white, 1);
 with (obj_hazard) if (sprite_index == spr_spark) draw_sprite_ext(spr_light, 0, x - _cx, y - _cy, 0.5, 0.5, 0, c_white, 0.9);
@@ -49,4 +52,5 @@ for (var _i = 0; _i < array_length(_g.lights); _i++)
     draw_sprite_ext(spr_light, 0, _l.x, _l.y, 1.5 * _flick, 1.5 * _flick, 0, make_colour_rgb(110, 50, 8), 0.55);
 }
 with (obj_hazard) if (sprite_index == spr_venom || sprite_index == spr_puddle) draw_sprite_ext(spr_light, 0, x, y, 0.4, 0.4, 0, make_colour_rgb(40, 110, 10), 0.6);
+with (obj_fireflies) glow();
 gpu_set_blendmode(bm_normal);
