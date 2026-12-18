@@ -1365,11 +1365,9 @@ net_apply_event = function(_e)
             break;
 
         case "bhit":
-            if (_e.by != my_pid)
-            {
-                var _bo = net_find(obj_enemy, _e.i);
-                if (_bo != noone) { play_sfx(sfx.boss_hit); burst(_bo.x, _bo.y - 10, make_colour_rgb(255, 230, 90), 10); }
-            }
+            // A hit the host counted (either snake's: the joiner's own only shows now).
+            var _bo = net_find(obj_enemy, _e.i);
+            if (_bo != noone) { play_sfx(sfx.boss_hit); burst(_bo.x, _bo.y - 10, make_colour_rgb(255, 230, 90), 10); }
             break;
 
         case "spawn":
@@ -1506,6 +1504,7 @@ net_write_world = function(_b)
             buffer_write(_b, buffer_u8, _boss ? clamp(hurt_t, 0, 255) : 0);
             buffer_write(_b, buffer_u8, _boss ? (active ? 1 : 0) : 0);
             buffer_write(_b, buffer_u8, _boss ? clamp(hp, 0, 255) : 0);
+            buffer_write(_b, buffer_u8, (_boss && is_attacking()) ? 1 : 0);
         }
     }
     var _hz = [];
@@ -1583,6 +1582,7 @@ net_read_world = function(_b)
         var _ht = buffer_read(_b, buffer_u8);
         var _ac = buffer_read(_b, buffer_u8) == 1;
         var _hp = buffer_read(_b, buffer_u8);
+        var _atk = buffer_read(_b, buffer_u8) == 1;
         var _en = _map[$ string(_id)];
         if (is_undefined(_en) || !instance_exists(_en))
         {
@@ -1605,6 +1605,7 @@ net_read_world = function(_b)
             {
                 hurt_t = _ht;
                 hp = _hp;
+                net_attacking = _atk;
                 if (_ac != active) other.play_music(_ac ? music : other.lvl.music);
                 active = _ac;
             }

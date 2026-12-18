@@ -10,6 +10,7 @@ hw = 22;
 hh = 26;
 hp_max = 8;
 hp = hp_max;
+attack_states = ["windup", "charge", "bite", "throw"];   // special moves: they hurt even in its safe time
 points = 5000;
 state = "walk";
 timer = 90;

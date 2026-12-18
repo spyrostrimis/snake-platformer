@@ -7,8 +7,7 @@
 /// landing on her stings.
 /// Dive: she rises, then plunges at a snake, and drifts back up.
 /// Brood: she lets out little jellyfish that drift after the snakes.
-/// Stomp her bell from above, boost or lash her with the tongue to hurt her. Right after a hit
-/// she crackles: landing on her then hurts.
+/// Stomp her bell from above, boost or lash her with the tongue to hurt her.
 /// Frames: drifting, pulse, charging, zap, diving, hurt.
 event_inherited();
 boss_name = "QUEEN VOLTELLA";
@@ -16,6 +15,7 @@ hw = 72;
 hh = 48;
 hp_max = 12;
 hp = hp_max;
+attack_states = ["charge", "nova", "rise", "dive", "brood"];   // special moves: they hurt even in its safe time
 points = 30000;
 state = "drift";        // drift | charge | nova | rise | dive | recover | brood | recoil
 timer = 100;
@@ -28,7 +28,7 @@ t = 0;
 
 /// Charged with electricity (charging up or bursting: frames 2 and 3, so both PCs agree).
 charged = function() { var _f = floor(image_index); return _f == 2 || _f == 3; };
-spiky_back = function() { return hurt_t > 0 || charged(); };
+spiky_back = function() { return charged(); };
 
 /// While she's charged, hits crackle off her and do nothing.
 base_kill = kill;

@@ -15,6 +15,7 @@ hw = 60;               // wide enough that a dash into his legs or hips counts
 hh = 48;
 hp_max = 7;
 hp = hp_max;
+attack_states = ["turn", "whip", "crouch", "leap"];   // special moves: they hurt even in its safe time
 points = 20000;
 orb_dy = 124;
 boost_only = true;

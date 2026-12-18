@@ -6,14 +6,14 @@
 /// puddle on the floor for a few seconds.
 /// A snake up on a plank isn't safe: she spits at it, or coils back and lunges along the floor
 /// under it, her raised head striking the plank (and her venom leaves puddles on planks too).
-/// Stomp her head to hurt her. Every hit makes her rear back, her hood spiky for a moment
-/// (land on her again too soon and it's you who gets hurt), and she answers with a quick slam.
+/// Stomp her head to hurt her. Every hit makes her rear back, and she answers with a quick slam.
 event_inherited();
 boss_name = "HISSANDRA";
 hw = 28;
 hh = 60;
 hp_max = 12;
 hp = hp_max;
+attack_states = ["raise", "slam", "rear", "spit", "coil", "lunge"];   // special moves: they hurt even in its safe time
 points = 15000;
 orb_dy = 116;           // her letter bubble floats above her raised head
 state = "sway";
@@ -21,9 +21,6 @@ timer = 90;
 last_hp = hp;
 spits_left = 0;
 slam_hit = false;
-
-// Just after a hit, landing on her hurts the snake instead (it stops stomp after stomp).
-spiky_back = function() { return hurt_t > 0; };
 
 /// Snakes on this PC caught by the slammed tail (the slam frame, in front of her) get hurt.
 /// It only uses x, facing and image_index, so online each PC checks its own snake.

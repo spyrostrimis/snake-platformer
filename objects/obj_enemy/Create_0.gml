@@ -47,11 +47,25 @@ is_harmless = function() { return false; };
 /// hurts the snake instead. Only uses image_index, so both PCs agree.
 spiky_now = function() { return false; };
 
+/// How many hits it takes. Most creatures go down with one; a tougher one sets more. There's
+/// no safe time between hits (that's for bosses): a snake can keep bouncing on its head until
+/// it's out.
+hits = 1;
+
 /// Knocked out by the tongue, a boost or a stomp of snake _by: a puff of stars, points for
-/// that snake and a gem left behind.
+/// that snake and a gem left behind. (A tougher one just takes the hit, until its last.)
 kill = function(_dmg = 1, _by = noone)
 {
     var _g = obj_game;
+    hits -= _dmg;
+    if (hits > 0)
+    {
+        _g.burst(x, y, make_colour_rgb(255, 230, 90), 6);
+        _g.play_sfx(_g.sfx.boss_hit);
+        // Online, the host keeps count too: the joiner's hits go to it.
+        if (_g.net_mode == "client") _g.net_event({ t: "hit", i: net_id, d: _dmg });
+        return;
+    }
     _g.burst(x, y, make_colour_rgb(255, 230, 90), 16);
     _g.play_sfx(_g.sfx.pop);
     if (_g.net_mode == "client")

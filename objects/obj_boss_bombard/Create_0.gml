@@ -10,6 +10,7 @@ hw = 40;
 hh = 26;
 hp_max = 12;
 hp = hp_max;
+attack_states = ["fire"];   // special moves: they hurt even in its safe time
 points = 50000;
 facing = 1;
 state = "idle";

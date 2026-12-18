@@ -13,6 +13,7 @@ hw = 56;
 hh = 38;
 hp_max = 12;
 hp = hp_max;
+attack_states = ["climb", "bomb", "return", "aim", "dash"];   // special moves: they hurt even in its safe time
 points = 45000;
 facing = -1;
 state = "hover";        // hover | climb | bomb | return | aim | dash | dazed | rise | recoil

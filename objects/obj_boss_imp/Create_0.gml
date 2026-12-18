@@ -13,6 +13,7 @@ hw = 34;
 hh = 50;
 hp_max = 10;
 hp = hp_max;
+attack_states = ["cast", "fire"];   // special moves: they hurt even in its safe time
 points = 60000;
 state = "stalk";        // stalk | cast | fire | vanish
 timer = 150;

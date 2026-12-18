@@ -19,6 +19,7 @@ hw = 38;
 hh = 60;
 hp_max = 10;
 hp = hp_max;
+attack_states = ["attack"];   // special moves: they hurt even in its safe time
 points = 35000;
 drop_through = true;
 image_speed = 0;
@@ -30,7 +31,6 @@ prog = 0;               // its progress: 0..1 drawing back, 1..2 swinging, 2..3 
 clang_t = 0;            // the steel shimmering (an attack that clanged off)
 clang_x = 0;
 clang_y = 0;
-spiky_back = function() { return hurt_t > 0; };    // right after a hit he flails: landing on him hurts
 #macro OCTO_REACH 230   // how far an arm stretches when it swings (to the blade's hilt)
 #macro OCTO_GUARD 62    // the radius of his ring of blades on guard
 

@@ -32,6 +32,9 @@ in_arena_snake = function()
 };
 
 /// Each hit takes _dmg health; after the last one the boss bursts and drops its letter.
+/// After a hit it has a safe time (hurt_t; some bosses make it longer when they answer the
+/// hit): nothing hurts it until that's over.
+net_hit_t = -100;     // joiner: when it last told the host of a hit (not every step of a lash)
 kill = function(_dmg = 1, _by = noone)
 {
     if (hurt_t > 0) return;
@@ -42,11 +45,19 @@ kill = function(_dmg = 1, _by = noone)
         if (in_arena_snake() == noone) return;
         if (_g.net_mode != "client") { active = true; _g.boss_start(id); }
     }
+    // Online, the joiner's hit goes to the host, which keeps the boss's health. It only shows
+    // here once the host counts it (its "bhit"), so a hit the host turns down (the other snake
+    // got there first) never shows.
+    if (_g.net_mode == "client")
+    {
+        if (_g.frame - net_hit_t < 20) return;
+        net_hit_t = _g.frame;
+        _g.net_event({ t: "hit", i: net_id, d: _dmg });
+        return;
+    }
     hurt_t = 50;
     _g.play_sfx(_g.sfx.boss_hit);
     _g.burst(x, y - 10, make_colour_rgb(255, 230, 90), 10);
-    // Online, the joiner's hit goes to the host, which keeps the boss's health.
-    if (_g.net_mode == "client") { _g.net_event({ t: "hit", i: net_id, d: _dmg }); return; }
     hp -= _dmg;
     if (_g.net_mode == "host")
     {
@@ -80,21 +91,24 @@ shoot = function(_spr, _x, _y, _vx, _vy, _grav)
     return _h;
 };
 
-/// True while landing on this boss hurts the snake instead of the boss (the wild cat's
-/// bristling fur). Bosses override it; by default a stomp always counts.
+/// True while landing on this boss hurts the snake instead of the boss (spiky, rolling or
+/// charged on top). Bosses override it; by default a stomp always counts.
 spiky_back = function() { return false; };
 
-/// How hard a stomp throws the snake off sideways (0: it just bounces straight up). A boss
-/// hanging in the air sets it, so a snake can't keep bouncing on it.
-stomp_throw = 0;
+/// Its special moves: the states (attacks and their wind-ups) in which touching it hurts even
+/// in its safe time after a hit. Just standing, walking or flying about, or reeling from a
+/// hit, it doesn't. Each boss lists its own.
+attack_states = [];
+net_attacking = false;  // joiner: the host's is_attacking() (state isn't shared online)
+is_attacking = function()
+{
+    if (obj_game.net_mode == "client") return net_attacking;
+    return array_contains(attack_states, state);
+};
 
 /// True while touching this boss doesn't hurt snake _p (Granitor stuck in honey; the dragon
 /// anywhere but his body and head). Bosses override it.
 touch_safe = function(_p = noone) { return false; };
-
-/// True while landing on this boss stings (the snake is thrown off), without making the rest
-/// of it more dangerous to touch. Bosses override it.
-stomp_stings = function() { return false; };
 
 /// The angle to draw the sprite at (the mole spins while it rolls). It may only use what
 /// online play shares (x, y, facing, image_index), so both PCs agree.

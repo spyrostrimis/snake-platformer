@@ -17,6 +17,7 @@ hw = 50;
 hh = 48;
 hp_max = 12;
 hp = hp_max;
+attack_states = ["roll", "slam", "quake", "throw"];   // special moves: they hurt even in its safe time
 points = 60000;
 facing = -1;
 image_speed = 0;
@@ -27,8 +28,8 @@ stuck_t = 0;
 shots = 0;
 told = false;
 
-/// Rolling (frame 3) it's armoured; just after a hit it's bristling.
-spiky_back = function() { return hurt_t > 0 || floor(image_index) == 3; };
+/// Rolling (frame 3) it's armoured: landing on it hurts.
+spiky_back = function() { return floor(image_index) == 3; };
 /// Stuck in honey (frame 4): touching it doesn't hurt.
 touch_safe = function() { return floor(image_index) == 4; };
 

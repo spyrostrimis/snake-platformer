@@ -10,6 +10,7 @@ hw = 28;
 hh = 26;
 hp_max = 12;
 hp = hp_max;
+attack_states = ["curl", "roll", "crouch", "leap", "slam"];   // special moves: they hurt even in its safe time
 points = 12000;
 state = "walk";
 timer = 80;

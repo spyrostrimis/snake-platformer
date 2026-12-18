@@ -4,8 +4,8 @@
 /// and comes back to him (angry: two in a row). The tongue can swat one away.
 /// Claw snap: he lunges sideways at you with his big claw thrust out, snapping.
 /// Claw smash: both claws high, then slammed into the sand; shockwaves run out both ways.
-/// Stomp his shell, boost or lash him with the tongue to hurt him. Right after a hit his
-/// shell is too hot to land on: he reels, then scuttles away.
+/// Stomp his shell, boost or lash him with the tongue to hurt him. Right after a hit he
+/// reels, then scuttles away.
 /// Frames: idle A, idle B, claw up with a note, throw, snap, claws up, smash, dizzy.
 event_inherited();
 boss_name = "BARON CLAWBUCKS";
@@ -13,14 +13,13 @@ hw = 56;
 hh = 56;
 hp_max = 12;
 hp = hp_max;
+attack_states = ["aim", "throw", "snapwind", "snap", "smashwind", "smash"];   // special moves: they hurt even in its safe time
 points = 25000;
 drop_through = true;    // too heavy for the planks
 state = "walk";         // walk | aim | throw | snapwind | snap | smashwind | smash | dizzy | flee
 timer = 90;
 last_hp = hp;
 throws_left = 0;
-
-spiky_back = function() { return hurt_t > 0; };
 
 /// This PC's snakes inside the box (_x1.._x2, _y1.._y2) get hurt, pushed towards _dir.
 claw_zone = function(_x1, _x2, _y1, _y2, _dir)

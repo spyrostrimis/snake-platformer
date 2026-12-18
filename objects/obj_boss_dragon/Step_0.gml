@@ -19,8 +19,15 @@ if (_g.state == "play" && f3_t > 0)
     with (obj_player)
     {
         if (remote || hidden || abs(x - _tp[0]) > hw + 26 || abs(y - _tp[1]) > hh + 26) continue;
-        if (vy > 1.5 && y < _tp[1] - 8) { with (_me) kill(1, other.id); vy = -9; }
-        else if (_me.f3_t < 10 && invuln == 0) take_hit(sign(x - _tp[0]));
+        // (Like any stomp on a boss: not in his safe time, and one bounce at a time. The club
+        // strikes as it lands, a special move, but not a snake bouncing clear of him.)
+        var _passing = boss_safe == _me && boss_pass_t > 0;
+        if (boost_t == 0 && (vy > 1.5 || (copter && vy > 0)) && y < _tp[1] - 8 && _me.hurt_t == 0 && !_passing)
+        {
+            with (_me) kill(1, other.id);
+            stomp_bounce(9, _me);
+        }
+        else if (_me.f3_t < 10 && invuln == 0 && !(boss_safe == _me && boss_safe_t > 0)) take_hit(sign(x - _tp[0]));
     }
 }
 // Online, the joiner's creatures copy the host's instead of thinking.

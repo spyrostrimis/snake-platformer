@@ -11,6 +11,7 @@ hw = 60;
 hh = 64;                // (her body: her eyes and crown stick up above it)
 hp_max = 6;
 hp = hp_max;
+attack_states = ["crouch", "jump", "land"];   // special moves: they hurt even in its safe time
 points = 70000;
 state = "sit";          // sit | crouch | jump | land | lick | hurt
 timer = 80;
@@ -19,7 +20,6 @@ last_hp = hp;
 snack = noone;
 ready = false;
 ground_y = y + hh;
-stomp_throw = 4;        // (a stomp bounces off her, sideways)
 art_scale = 0.8;
 told = false;
 

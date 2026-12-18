@@ -44,8 +44,10 @@ blink = 0;
 gulp_t = 0;             // counts down while a swallowed egg travels down the body
 was_swim = false;       // in water last step (for the splash)
 inked = 0;              // hit by an octopus's ink: its screen is blotted for a while
-boss_safe = noone;      // just boosted (or was flung) into this boss: it can't hurt the snake...
+boss_safe = noone;      // just boosted, flung or bounced off this boss: it can't hurt the snake...
 boss_safe_t = 0;        // ...for this many more frames, while it bounces clear
+boss_pass_t = 0;        // bounced off boss_safe: landing on it again goes through it (no second bounce)
+jump_held = false;      // Jump held this step (a stomp bounces a bit higher)
 honey_t = 0;            // stuck in honey (the monkey's): frames left
 bitten_t = 0;           // Big Cheese bit its tail: no red dash for this many frames
 firehat = false;        // hatched from a scorched egg: it wears a firefighter's helmet...
@@ -147,6 +149,23 @@ take_hit = function(_dir = -facing)
     tongue_t = 0;
     tongue_len = 0;
     obj_game.hurt_player(id);
+};
+
+/// Bounces up off a creature's head with speed _v: always the full bounce (letting go of Jump
+/// doesn't cut it short), a bit higher while Jump is held. Off a boss (_boss) it doesn't pop
+/// straight up: it carries on the way it was going (steer back and it lands on the boss
+/// again). The boss can't touch it while it bounces clear, and if it lands on that boss again
+/// it goes through it: one bounce at a time.
+stomp_bounce = function(_v, _boss = noone)
+{
+    vy = -(_v + (jump_held ? 1.2 : 0));
+    sprung = true;
+    if (_boss == noone) return;
+    var _d = (abs(vx) > 0.3) ? sign(vx) : facing;
+    vx = _d * max(abs(vx), 2.6);
+    boss_safe = _boss;
+    boss_safe_t = max(boss_safe_t, 20);
+    boss_pass_t = 60;
 };
 
 /// Hit by a chunk of honey: stuck where it lands for a while (no heart lost). A flung ball or

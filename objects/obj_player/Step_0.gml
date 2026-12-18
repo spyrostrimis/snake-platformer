@@ -33,6 +33,7 @@ var _right = _in.right;
 var _down  = _in.down;
 var _jump_pressed = _in.jump_pressed;
 var _jump_held    = _in.jump_held;
+jump_held = _jump_held;
 var _tongue = _in.tongue;
 var _roll_held = _in.roll_held;
 var _boost_key = _in.boost;
@@ -43,6 +44,7 @@ if (gulp_t > 0) gulp_t--;
 if (blink > 0) blink--; else if (irandom(180) == 0) blink = 8;
 if (talk_t > 0) talk_t--;
 if (boss_safe_t > 0) boss_safe_t--;
+if (boss_pass_t > 0) boss_pass_t--;
 if (bitten_t > 0) bitten_t--;
 
 // ---------- SNUG-ATTACK (two players): calling, snugging, caught or flung, it runs this step ----------
@@ -365,62 +367,100 @@ if (tongue_t > 0)
 }
 
 // ---------- Creatures ----------
+// A stomp is a landing on a creature's head: falling onto the top of it, even rolled up as a
+// ball or gliding down on the tail-spin. It's worked out once, before any bounce, so landing
+// on two creatures at once stomps them both.
+var _stomping = boost_t == 0 && (vy > 1.5 || (copter && vy > 0));
+var _bounce = 0;            // the bounce off this step's stomps (0: none)
+var _bounce_boss = noone;   // the boss it bounced off, if any
+var _hurt = false;          // hurt this step: the knock-back wins over any bounce
 with (obj_enemy)
 {
     // A little mole under the ground is only a mound: nothing happens.
-    if (!is_harmless() && abs(x - other.x) < hw + other.hw && abs(y - other.y) < hh + other.hh)
+    if (is_harmless() || abs(x - other.x) >= hw + other.hw || abs(y - other.y) >= hh + other.hh) continue;
+    // Only the top of it is its head: the snake's feet no more than a little way into it
+    // (falling against the side of a big boss isn't a stomp).
+    var _on_top = _stomping && other.y + other.hh - (y - hh) < min(hh + 8, 24);
+    if (!object_is_ancestor(object_index, obj_boss))
     {
-        var _is_boss = object_is_ancestor(object_index, obj_boss);
         if (other.boost_t > 0 && spiky_now())
         {
             // Boosting into spikes (a snail): the snake is hurt and bounces off.
             other.boost_t = 0;
             other.boost_cd = 20;
             if (other.invuln == 0) with (other) take_hit(sign(x - other.x));
+            if (other.invuln > 0) _hurt = true;
         }
-        else if (other.boost_t > 0)
-        {
-            // Only a boost knocks creatures out. (A boss loses 1 health; SNUG-ATTACK takes a third of its bar.)
-            kill(1, other.id);
-            // A boss is too big to boost through: the ball bounces off it and the boost ends.
-            if (_is_boss && instance_exists(id))
-            {
-                // (It can't be hurt by the boss while it bounces clear.)
-                other.boss_safe = id;
-                other.boss_safe_t = 45;
-                other.vx = sign(other.x - x) * 5;
-                other.vy = -5;
-                other.boost_t = 0;
-                other.boost_cd = 20;
-            }
-        }
-        // A plain roll can't stomp: rolling into a creature always hurts the snake.
-        else if (!other.ball && other.vy > 1.5 && other.y < y - 4)
+        else if (other.boost_t > 0) kill(1, other.id);     // a boost knocks it out
+        else if (_on_top)
         {
             if (boost_only && !stomp_breaks)
             {
                 // A skeleton: the snake bounces off its skull, and nobody gets hurt.
                 clank();
-                other.vy = -8;
+                _bounce = max(_bounce, 8);
             }
-            else if ((_is_boss && (spiky_back() || stomp_stings())) || spiky_now())
+            else if (spiky_now())
             {
-                // Bristling fur: landing on it hurts, and throws the snake off.
-                other.vy = -8;
-                if (other.invuln == 0) with (other) take_hit(sign(x - other.x));
+                // Spikes out (a snail): landing on them hurts (blinking, it just bounces off).
+                if (other.invuln == 0) { with (other) take_hit(sign(x - other.x)); _hurt = true; }
+                else _bounce = max(_bounce, 8);
             }
             else
             {
-                kill(1, other.id);      // a stomp: a boss loses 1 health (SNUG-ATTACK takes a third of its bar)
-                other.vy = _is_boss ? -10 : -7;
-                if (_is_boss && stomp_throw > 0) other.vx = ((other.x >= x) ? 1 : -1) * stomp_throw;
+                // A stomp. A creature has no safe time between hits: one that takes a few
+                // (hits > 1) can be bounced on again and again until it's out.
+                kill(1, other.id);
+                _bounce = max(_bounce, 7);
             }
         }
-        // Just after a hit a boss can't hurt the snake bouncing off it. The bristling cat stays
-        // dangerous for most of that time, so her Fur Storm pounce still counts.
-        else if (other.invuln == 0 && !(_is_boss && (hurt_t > (spiky_back() ? 78 : 30) || touch_safe(other.id) || (other.boss_safe == id && other.boss_safe_t > 0)))) with (other) take_hit(sign(x - other.x));
+        else if (other.invuln == 0) { with (other) take_hit(sign(x - other.x)); _hurt = true; }
+        continue;
+    }
+
+    // A boss. After each hit it has a safe time (hurt_t, its own length): nothing hurts it, and
+    // it only hurts a snake with a special move (an attack or its wind-up: is_attacking()),
+    // not by standing, walking or flying about. A snake that has just bounced off it goes
+    // through it if it comes down on it again: one bounce at a time.
+    var _safe = hurt_t > 0;
+    var _passing = other.boss_safe == id && other.boss_pass_t > 0;
+    var _guarded = other.boss_safe == id && other.boss_safe_t > 0;
+    if (other.boost_t > 0)
+    {
+        // A boost hits it (1 health; SNUG-ATTACK takes a third of its bar). It's too big to
+        // boost through: the ball bounces off it and the boost ends.
+        kill(1, other.id);
+        if (instance_exists(id))
+        {
+            other.boss_safe = id;
+            other.boss_safe_t = 45;
+            other.vx = sign(other.x - x) * 5;
+            other.vy = -5;
+            other.boost_t = 0;
+            other.boost_cd = 20;
+        }
+    }
+    else if (_on_top && !_safe && !_passing)
+    {
+        if (spiky_back())
+        {
+            // Spiky or charged on top: landing on it hurts (blinking, the snake bounces off).
+            if (other.invuln == 0) { with (other) take_hit(sign(x - other.x)); _hurt = true; continue; }
+        }
+        else if (boost_only && !stomp_breaks) clank();     // Rex Bonejaw: stomps clank off his bones
+        else kill(1, other.id);     // a stomp: 1 health (some bosses turn it away: it clanks or fizzles)
+        _bounce = max(_bounce, 10);
+        _bounce_boss = id;
+    }
+    // Touching it (or coming down on it again): it hurts, unless it's in its safe time and not
+    // doing a special move, or this snake is bouncing clear of it.
+    else if (other.invuln == 0 && !_guarded && !touch_safe(other.id) && (!(_safe || _passing) || is_attacking()))
+    {
+        with (other) take_hit(sign(x - other.x));
+        _hurt = true;
     }
 }
+if (_bounce > 0 && !_hurt) stomp_bounce(_bounce, _bounce_boss);
 
 // ---------- Items, springs, the checkpoint and the door ----------
 with (obj_pickup) if (!grabbed && abs(x - other.x) < 18 && abs(y - other.y) < 20) collect_now(other.id);

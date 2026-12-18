@@ -5,7 +5,7 @@
 ///   Tail slam: turns his back, drops low and slams his spiked tail club down on a snake.
 /// His scales are fireproof: only his tail can be hurt (tongue, stomp or boost the club, or
 /// fling or shoot a snake into it); hits anywhere else just fizzle. After a tail slam the club
-/// lies on the ground for a moment: his most vulnerable state (hits there count double).
+/// lies on the ground for a moment: the easiest time to hit it.
 /// Touching his body or head hurts; his tail and wings don't.
 /// Frames: flying (wings up), flying (wings down), breathing fire, tail slam, hurt.
 event_inherited();
@@ -14,6 +14,7 @@ hw = 150;               // a big box (it has to reach his tail club); see touch_
 hh = 70;
 hp_max = 14;
 hp = hp_max;
+attack_states = ["rain", "swoop", "breath", "ring", "tail_go", "tail"];   // special moves: they hurt even in its safe time
 points = 70000;
 facing = -1;
 image_speed = 0;
@@ -51,7 +52,7 @@ touch_safe = function(_p = noone)
     return !near_body(_p);
 };
 
-/// Only a hit near the tail club counts (double while it lies on the ground). His last hit
+/// Only a hit near the tail club counts (one hit, like any other). His last hit
 /// brings him down to the ground, so the letter he holds lands where the snakes can get it.
 base_kill = kill;
 kill = function(_dmg = 1, _by = noone)
@@ -70,7 +71,6 @@ kill = function(_dmg = 1, _by = noone)
             }
             return;
         }
-        if (floor(image_index) == 3) _dmg *= 2;
     }
     if (active && hurt_t == 0 && hp - _dmg <= 0 && _g.net_mode != "client") y = ground_y - 40;
     base_kill(_dmg, _by);
