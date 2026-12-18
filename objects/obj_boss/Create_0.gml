@@ -91,6 +91,16 @@ shoot = function(_spr, _x, _y, _vx, _vy, _grav)
     return _h;
 };
 
+/// True if a tongue lashing out from (_mx, _my) to (_tip, _my) touches this boss: anywhere on
+/// its body (its box), or near its middle (how far a tall boss always reached). A boss with a
+/// part sticking out of its box (Ignaroth's tail club) adds it.
+tongue_touches = function(_mx, _my, _tip)
+{
+    if (point_segment_distance(x, y, _mx, _my, _tip, _my) < hh + 4) return true;
+    return abs(_my - y) < hh + 4 && min(_mx, _tip) < x + hw + 4 && max(_mx, _tip) > x - hw - 4;
+};
+tongue_hit = undefined;   // while a tongue's hit is dealt: [mouth x, mouth y, tip x] (for kill)
+
 /// True while landing on this boss hurts the snake instead of the boss (spiky, rolling or
 /// charged on top). Bosses override it; by default a stomp always counts.
 spiky_back = function() { return false; };

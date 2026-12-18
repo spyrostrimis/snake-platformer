@@ -52,16 +52,29 @@ touch_safe = function(_p = noone)
     return !near_body(_p);
 };
 
-/// Only a hit near the tail club counts (one hit, like any other). His last hit
-/// brings him down to the ground, so the letter he holds lands where the snakes can get it.
+/// The tongue reaches his tail club too (it sticks out of his box, below him once it's down).
+base_tongue_touches = tongue_touches;
+tongue_touches = function(_mx, _my, _tip)
+{
+    var _tp = tail_point();
+    return base_tongue_touches(_mx, _my, _tip) || point_segment_distance(_tp[0], _tp[1], _mx, _my, _tip, _my) < 40;
+};
+
+/// Only a hit near the tail club counts (one hit, like any other): a lash where the tongue
+/// reaches, anything else where the snake is. His last hit brings him down to the ground,
+/// so the letter he holds lands where the snakes can get it. (Online, the joiner's PC has
+/// already checked its own snake's hit, so the host takes it as it comes.)
 base_kill = kill;
 kill = function(_dmg = 1, _by = noone)
 {
     var _g = obj_game;
-    if (active && instance_exists(_by))
+    if (active && instance_exists(_by) && !(_by.object_index == obj_player && _by.remote))
     {
         var _tp = tail_point();
-        if (point_distance(_by.x, _by.y, _tp[0], _tp[1]) > 74)
+        var _far = is_array(tongue_hit)
+            ? point_segment_distance(_tp[0], _tp[1], tongue_hit[0], tongue_hit[1], tongue_hit[2], tongue_hit[1]) >= 40
+            : point_distance(_by.x, _by.y, _tp[0], _tp[1]) > 74;
+        if (_far)
         {
             if (_g.frame - fizzle_t > 10)
             {

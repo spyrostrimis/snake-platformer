@@ -345,15 +345,24 @@ if (tongue_t > 0)
     if (tongue_t <= 11)
     {
         // Anything the tongue touches: creatures are knocked out, items are pulled in.
-        with (obj_enemy) if (!is_harmless() && point_segment_distance(x, y, _mx, _my, _tip, _my) < hh + 4)
+        // (A boss counts wherever the tongue touches its body: see tongue_touches.)
+        with (obj_enemy)
         {
+            if (is_harmless()) continue;
+            var _tongued_boss = object_is_ancestor(object_index, obj_boss);
+            if (_tongued_boss ? !tongue_touches(_mx, _my, _tip) : point_segment_distance(x, y, _mx, _my, _tip, _my) >= hh + 4) continue;
             if (boost_only) clank();    // a skeleton: the tongue just clanks off its bones
             else if (spiky_now())
             {
                 // Spikes out (a snail): they prick the tongue.
                 if (other.invuln == 0) with (other) take_hit(sign(x - other.x));
             }
-            else kill(1, other.id);
+            else
+            {
+                if (_tongued_boss) tongue_hit = [_mx, _my, _tip];
+                kill(1, other.id);
+                if (_tongued_boss && instance_exists(id)) tongue_hit = undefined;
+            }
         }
         with (obj_pickup) if (!grabbed && point_segment_distance(x, y, _mx, _my, _tip, _my) < 16) { grabbed = true; grabber = other.id; _g.play_sfx(_g.sfx.slurp); }
         // The tongue also swats a boss's cheese and feathers out of the air (not boulders or puddles).
