@@ -148,7 +148,9 @@ function net_write_snake(_b, _inst)
         buffer_write(_b, buffer_f32, vx);
         buffer_write(_b, buffer_f32, vy);
         buffer_write(_b, buffer_s8, facing);
-        buffer_write(_b, buffer_u8, (ball ? 1 : 0) | (copter ? 2 : 0) | (on_ground ? 4 : 0) | (hidden ? 8 : 0));
+        // (Parry: 16 while the tail swings round, 32 while the shield is up, so the other PC shows it.)
+        buffer_write(_b, buffer_u8, (ball ? 1 : 0) | (copter ? 2 : 0) | (on_ground ? 4 : 0) | (hidden ? 8 : 0)
+            | ((parry_t > 0 && !parry_up()) ? 16 : 0) | (parry_up() ? 32 : 0));
         buffer_write(_b, buffer_s16, round(ball_angle) mod 360);
         buffer_write(_b, buffer_u8, clamp(boost_t, 0, 255));
         buffer_write(_b, buffer_u8, clamp(round(tongue_len), 0, 255));
@@ -214,6 +216,7 @@ function net_apply_snake(_inst, _s)
         copter = (_s.flags & 2) != 0;
         on_ground = (_s.flags & 4) != 0;
         hidden = (_s.flags & 8) != 0;
+        parry_t = ((_s.flags & 32) != 0) ? PARRY_WIND + 1 : (((_s.flags & 16) != 0) ? floor(PARRY_WIND / 2) : 0);
         ball_angle = _s.ang;
         boost_t = _s.boost;
         tongue_len = _s.tongue;

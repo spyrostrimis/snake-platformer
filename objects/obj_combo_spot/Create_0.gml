@@ -3,7 +3,8 @@
 ///   dir:  the way the move throws (-1 or 1)
 ///   goal: "gem" (a super gem up on a ledge), "switch" (a switch behind speed blocks), "boss",
 ///         or "spring" (a spring up on a high ledge to kick down for the snake below)
-///   land_x1, land_x2, land_top: for "gem" and "spring", the ledge to land on (pixels)
+///   land_x1, land_x2, land_top: for "gem" and "spring" (and a "switch" up on a ledge), the
+///         ledge to land on (pixels)
 /// y is the top of the floor it's on. Alone, the other snake comes in a crate under a
 /// parachute when this snake gets near (see scr_buddy); with two snakes, a mark on the ground
 /// and a hint say what to do.

@@ -25,8 +25,54 @@ if (honey_t > 0)
 {
     honey_t -= (_in.jump_pressed || _in.tongue || _in.boost) ? 14 : 1;
     if (honey_t <= 0) { honey_t = 0; honey_cd = 120; _g.play_sfx(_g.sfx.pop); _g.burst(x, y - 4, make_colour_rgb(255, 190, 40), 8); }
-    _in = { left: false, right: false, down: false, jump_pressed: false, jump_held: false, tongue: false, tongue_held: false, roll_held: false, boost: false };
+    _in = { left: false, right: false, down: false, jump_pressed: false, jump_held: false, tongue: false, tongue_held: false, roll_held: false, boost: false, parry: false };
     if (on_ground) vx = 0;
+}
+
+// ---------- Parry (Left Ctrl): the tail swings round, then the shield is up ----------
+// (It cuts a tongue lash or a boost short: the parry wins.)
+if (parry_cd > 0) parry_cd--;
+if (parry_ting_t > 0) parry_ting_t--;
+if (parry_flash > 0) parry_flash--;
+if (parry_safe_t > 0) parry_safe_t--;
+if (parry_t > 0)
+{
+    parry_t++;
+    if (parry_t == PARRY_WIND + 1) _g.play_sfx(_g.sfx.guard);      // the shield is up
+    if (parry_t > PARRY_WIND + PARRY_TIME)
+    {
+        // The shield drops. If it blocked anything, a moment's safe time to get clear.
+        parry_t = 0;
+        parry_cd = PARRY_CD;
+        if (parry_blocked) parry_safe_t = PARRY_SAFE;
+        parry_blocked = false;
+    }
+}
+// One parry in the air, then none (and no glide or double jump) until it lands (or swims).
+var _parry_grounded = on_ground || water_at(x, y);
+if (_parry_grounded) parry_air_used = false;
+if (_in.parry && parry_t == 0 && parry_cd == 0 && snug == "" && sling == "" && (_parry_grounded || !parry_air_used))
+{
+    parry_t = 1;
+    parry_count++;
+    if (!_parry_grounded) { parry_air_used = true; air_jump_ready = false; copter_arm = false; }
+    tongue_t = 0;
+    tongue_len = 0;
+    if (boost_t > 0) { boost_t = 0; boost_cd = 20; }
+    parry_blocked = false;
+}
+// Parrying (wind-up and shield), it holds still and can't attack: no moving, jumping, rolling, tongue or boost.
+if (parry_t > 0)
+{
+    _in.left = false;
+    _in.right = false;
+    _in.down = false;
+    _in.jump_pressed = false;
+    _in.jump_held = false;
+    _in.roll_held = false;
+    _in.tongue = false;
+    _in.tongue_held = false;
+    _in.boost = false;
 }
 var _left  = _in.left;
 var _right = _in.right;
@@ -135,7 +181,6 @@ if (_boost_key && tongue_t == 0 && boost_t == 0 && boost_cd == 0 && boost_ready 
 }
 var _was_ball = ball;
 ball = boost_t > 0 || (_roll_held && tongue_t == 0);
-if (ball != _was_ball) _g.play_sfx(_g.sfx.ball);
 if (boost_t > 0)
 {
     if (--boost_t == 0) boost_cd = 20;
@@ -239,6 +284,8 @@ if (on_ground) air_jump_ready = true;
 // that took off isn't enough); after that, holding Jump keeps it going.
 if (on_ground) copter_arm = false;
 else if (_jump_pressed && !_jumped && !skin.double_jump) copter_arm = true;
+// (After a parry in the air: no glide, no double jump, till it lands.)
+if (parry_air_used) { copter_arm = false; air_jump_ready = false; }
 // Let go early for a shorter jump (but never cut a rocket boost or a spring launch short).
 if (vy >= 0) sprung = false;
 if (!_jump_held && vy < -3 && !sprung && !(boost_t > 0 && skin.boost == "up")) vy *= 0.6;
@@ -268,6 +315,9 @@ else if (_swim && !_jumped)
 // (Rolling too: the glide uncurls the ball.)
 copter = !skin.double_jump && boost_t == 0 && !on_ground && !_swim && copter_arm && _jump_held && vy > 0;
 if (copter) ball = false;
+// (Only now, after the glide may have uncurled it: holding Roll while gliding would otherwise
+// curl and uncurl it every step, and the roll sound would rattle on.)
+if (ball != _was_ball) _g.play_sfx(_g.sfx.ball);
 if (copter)
 {
     vy = min(vy, 1.2);
@@ -294,6 +344,15 @@ if (!is_undefined(_cur))
     if (_cur.vy != 0) vy = approach(vy, _cur.vy, 0.8);
 }
 
+// ---------- Parrying: it stops on the ground and hangs still in the air ----------
+if (parry_t > 0)
+{
+    vx = 0;
+    _own_vx = 0;
+    vy = on_ground ? gravity_pull : 0;     // (on the ground, still pressed onto it)
+    jump_buffer = 0;
+}
+
 // ---------- Move ----------
 var _was_air = !on_ground;
 var _fall_speed = vy;
@@ -317,8 +376,8 @@ if (y > _g.lvl_h * TILE + 40)
 }
 if (touching_spikes() && invuln == 0)
 {
-    vy = -7;
-    take_hit();
+    if (parry_t == 0) vy = -7;
+    take_hit(-facing, [x, y + hh + 8]);     // (spikes come from below)
 }
 note_safe_spot();
 
@@ -355,7 +414,7 @@ if (tongue_t > 0)
             else if (spiky_now())
             {
                 // Spikes out (a snail): they prick the tongue.
-                if (other.invuln == 0) with (other) take_hit(sign(x - other.x));
+                if (other.invuln == 0) with (other) take_hit(sign(x - other.x), other.id);
             }
             else
             {
@@ -397,7 +456,7 @@ with (obj_enemy)
             // Boosting into spikes (a snail): the snake is hurt and bounces off.
             other.boost_t = 0;
             other.boost_cd = 20;
-            if (other.invuln == 0) with (other) take_hit(sign(x - other.x));
+            if (other.invuln == 0) with (other) take_hit(sign(x - other.x), other.id);
             if (other.invuln > 0) _hurt = true;
         }
         else if (other.boost_t > 0) kill(1, other.id);     // a boost knocks it out
@@ -412,7 +471,7 @@ with (obj_enemy)
             else if (spiky_now())
             {
                 // Spikes out (a snail): landing on them hurts (blinking, it just bounces off).
-                if (other.invuln == 0) { with (other) take_hit(sign(x - other.x)); _hurt = true; }
+                if (other.invuln == 0) { with (other) take_hit(sign(x - other.x), other.id); _hurt = true; }
                 else _bounce = max(_bounce, 8);
             }
             else
@@ -423,7 +482,7 @@ with (obj_enemy)
                 _bounce = max(_bounce, 7);
             }
         }
-        else if (other.invuln == 0) { with (other) take_hit(sign(x - other.x)); _hurt = true; }
+        else if (other.invuln == 0) { with (other) take_hit(sign(x - other.x), other.id); _hurt = true; }
         continue;
     }
 
@@ -454,7 +513,7 @@ with (obj_enemy)
         if (spiky_back())
         {
             // Spiky or charged on top: landing on it hurts (blinking, the snake bounces off).
-            if (other.invuln == 0) { with (other) take_hit(sign(x - other.x)); _hurt = true; continue; }
+            if (other.invuln == 0) { with (other) take_hit(sign(x - other.x), other.id); _hurt = true; continue; }
         }
         else if (boost_only && !stomp_breaks) clank();     // Rex Bonejaw: stomps clank off his bones
         else kill(1, other.id);     // a stomp: 1 health (some bosses turn it away: it clanks or fizzles)
@@ -465,7 +524,7 @@ with (obj_enemy)
     // doing a special move, or this snake is bouncing clear of it.
     else if (other.invuln == 0 && !_guarded && !touch_safe(other.id) && (!(_safe || _passing) || is_attacking()))
     {
-        with (other) take_hit(sign(x - other.x));
+        with (other) take_hit(sign(x - other.x), other.id);
         _hurt = true;
     }
 }
@@ -517,8 +576,7 @@ with (obj_flag)
     var _deep = _g.lvl.swim == "free" && other.y > 2 * TILE && other.y < _g.lvl_h * TILE;
     if (!reached[other.pid] && abs(x - other.x) < 20 && (abs((y - 24) - other.y) < 30 || _deep))
     {
-        reached[other.pid] = true;
-        image_index = 1;
+        reached[other.pid] = true;     // (it turns green in this snake's view only: see obj_flag's Draw)
         other.stats.checkpoint_x = x;
         other.stats.checkpoint_y = y - 12;
         _g.play_sfx(_g.sfx.flag);

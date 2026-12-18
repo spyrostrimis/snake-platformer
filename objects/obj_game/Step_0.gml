@@ -1,6 +1,7 @@
 /// The run's state machine; the snake and creatures update themselves only during play.
 
 frame++;
+music_loop_step();
 for (var _k = 0; _k < array_length(pl); _k++)
 {
     var _msgs = pl[_k].messages;
@@ -172,35 +173,44 @@ switch (state)
                 break;
 
             case "keys":
-                // The Controls page: row 0 picks the key set, then one row per action
-                // (Left / Right picks the slot, Enter waits for a new key, Delete clears it),
-                // then Reset and Back.
+                // The Controls page: row 0 picks the key set (a player), row 1 whether that player
+                // plays with the keyboard or a controller, then one row per action (Left / Right
+                // picks the slot, Enter waits for a new key or button, Delete clears it), then
+                // Reset and Back.
                 var _acts = key_actions();
                 var _sets = key_sets();
                 var _set_name = _sets[keys_set].name;
-                var _keys = settings.keys[$ _set_name];
-                var _reset_row = array_length(_acts) + 1;
+                var _on_pad = set_uses_pad(_set_name);
+                var _binds = _on_pad ? settings.pads[$ _set_name] : settings.keys[$ _set_name];
+                var _first_act = 2;
+                var _reset_row = _first_act + array_length(_acts);
                 var _back_row = _reset_row + 1;
                 if (keys_note_t > 0) keys_note_t--;
                 if (keys_wait)
                 {
-                    var _act = _acts[keys_row - 1].name;
-                    if (keyboard_check_pressed(vk_escape)) { keys_wait = false; play_sfx(sfx.select); break; }
-                    var _k = key_capture();
-                    if (_k == -1) break;
-                    if (key_reserved(_k))
+                    var _act = _acts[keys_row - _first_act].name;
+                    if (keyboard_check_pressed(vk_escape) || any_pad_pressed(gp_start)) { keys_wait = false; play_sfx(sfx.select); break; }
+                    var _k = -1;
+                    if (_on_pad) _k = pad_capture();
+                    else
                     {
-                        keys_note = key_name(_k) + " is kept for the game (Esc, P, M, F1, F2). Press another key.";
-                        keys_note_t = 150;
-                        break;
+                        _k = key_capture();
+                        if (_k != -1 && key_reserved(_k))
+                        {
+                            keys_note = key_name(_k) + " is kept for the game (Esc, P, M, F1, F2). Press another key.";
+                            keys_note_t = 150;
+                            break;
+                        }
                     }
+                    if (_k == -1) break;
                     // The same key twice in one action's slots would be pointless: move it here.
-                    var _list = _keys[$ _act];
+                    var _list = _binds[$ _act];
                     for (var _i = 0; _i < KEY_SLOTS; _i++) if (_list[_i] == _k) _list[_i] = -1;
                     _list[keys_col] = _k;
                     keys_wait = false;
                     play_sfx(sfx.select);
-                    if (key_clashes(settings.keys, _set_name, _act, _k)) { keys_note = key_name(_k) + " is used for something else too (shown in red)."; keys_note_t = 180; }
+                    var _clash = _on_pad ? pad_clashes(settings.pads, _set_name, _act, _k) : key_clashes(settings.keys, _set_name, _act, _k);
+                    if (_clash) { keys_note = (_on_pad ? pad_name(_k) : key_name(_k)) + " is used for something else too (shown in red)."; keys_note_t = 180; }
                     settings_save(settings);
                     break;
                 }
@@ -217,13 +227,24 @@ switch (state)
                 {
                     if (_left || _right) { keys_set = (keys_set + (_left ? -1 : 1) + array_length(_sets)) mod array_length(_sets); play_sfx(sfx.select); }
                 }
-                else if (keys_row <= array_length(_acts))
+                else if (keys_row == 1)
+                {
+                    // Keyboard or controller.
+                    if (_left || _right || _ok)
+                    {
+                        settings.devices[$ _set_name] = _on_pad ? "keyboard" : "pad";
+                        play_sfx(sfx.select);
+                        settings_save(settings);
+                        if (!_on_pad && array_length(gamepads_connected()) == 0) { keys_note = "No controller is plugged in yet: plug one in to play with it."; keys_note_t = 200; }
+                    }
+                }
+                else if (keys_row < _reset_row)
                 {
                     if (_left || _right) { keys_col = (keys_col + (_left ? -1 : 1) + KEY_SLOTS) mod KEY_SLOTS; play_sfx(sfx.select); }
                     else if (_ok) { keys_wait = true; keys_note = ""; play_sfx(sfx.select); }
-                    else if (keyboard_check_pressed(vk_delete) || keyboard_check_pressed(vk_backspace))
+                    else if (keyboard_check_pressed(vk_delete) || keyboard_check_pressed(vk_backspace) || any_pad_pressed(gp_face3))
                     {
-                        var _clear = _keys[$ _acts[keys_row - 1].name];
+                        var _clear = _binds[$ _acts[keys_row - _first_act].name];
                         _clear[keys_col] = -1;
                         play_sfx(sfx.select);
                         settings_save(settings);
@@ -231,8 +252,9 @@ switch (state)
                 }
                 else if (keys_row == _reset_row && _ok)
                 {
-                    settings.keys[$ _set_name] = key_defaults(_set_name);
-                    keys_note = _sets[keys_set].label + " keys are back to the defaults.";
+                    if (_on_pad) settings.pads[$ _set_name] = pad_defaults();
+                    else settings.keys[$ _set_name] = key_defaults(_set_name);
+                    keys_note = _sets[keys_set].label + (_on_pad ? " controller buttons" : " keys") + " are back to the defaults.";
                     keys_note_t = 150;
                     play_sfx(sfx.select);
                     settings_save(settings);

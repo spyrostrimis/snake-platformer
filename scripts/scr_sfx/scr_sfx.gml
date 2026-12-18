@@ -87,7 +87,9 @@ function sfx_init()
         chat:    sfx_notes([1319, 1760], "sine", 0.12, 0.25),
         squelch: sfx_sweep(190, 60, "saw", 0.22, 0.16),
         croak:   sfx_notes([196, 147, 196], "square", 0.3, 0.13),
-        whip:    sfx_sweep(1900, 300, "triangle", 0.1, 0.28)
+        whip:    sfx_sweep(1900, 300, "triangle", 0.1, 0.28),
+        guard:   sfx_sweep(500, 1100, "triangle", 0.09, 0.18),
+        parry:   sfx_notes([2349, 3136], "triangle", 0.16, 0.3)
     };
 }
 

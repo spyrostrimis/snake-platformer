@@ -33,6 +33,6 @@ for (var _k = 0; _k < array_length(_g.pl); _k++)
     var _q = _g.pl[_k].inst;
     if (!instance_exists(_q) || _q.remote || abs(_q.x - x) > 200 || abs(_q.y - y) > 160 || _g.frame < hint_frame) continue;
     hint_frame = _g.frame + 900;
-    if (type == "sling") _g.say("SLINGSHOT SPOT! PETO: HOLD ROLL + TONGUE (THE BOW). SOCKEE: ROLL + BOOST IN", 240, _g.pl[_k]);
+    if (type == "sling") _g.say("SLINGSHOT SPOT! PETO: HOLD ROLL + TONGUE (THE BOW). SOCKEE: ROLL IN", 240, _g.pl[_k]);
     else _g.say("SNUG-ATTACK SPOT! SOCKEE: HOLD ROLL + TONGUE (THE C). PETO: ROLL INTO HIM", 240, _g.pl[_k]);
 }

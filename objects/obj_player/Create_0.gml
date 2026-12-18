@@ -57,6 +57,121 @@ talk = "";              // something the snake says, in a bubble over its head (
 talk_t = 0;             // frames the bubble still shows
 image_speed = 0;
 
+// ---------- PARRY (Left Ctrl): the tail swings round as a shield, for a moment ----------
+// The tail takes PARRY_WIND frames to swing round (not safe yet), then the shield is up for
+// PARRY_TIME frames: it's for meeting an attack just as it lands, not for hiding behind. If it
+// blocked anything, the snake stays safe PARRY_SAFE frames more after it drops, to get clear. The tail curls round the head on the side
+// the snake faces; the longer the snake (each right letter eaten adds a piece), the further
+// round it reaches (see parry_arc), and only hits from where it covers are turned away.
+// While parrying (wind-up and shield) the snake holds still: on the ground it stops, in the air
+// it hangs there.
+// It can't attack (no tongue, no boost), and a parried creature is pushed back a little.
+// A parried projectile flies back the way it came, just as fast, and hits creatures instead.
+parry_t = 0;            // frames since Parry was pressed (0: not parrying); the shield is up after PARRY_WIND
+parry_blocked = false;  // the shield has blocked something in this parry
+parry_safe_t = 0;       // frames of safe time left after the shield dropped
+parry_air_used = false; // parried in the air: no more parries, glides or double jumps till it lands
+parry_count = 0;        // parries so far (tells one parry's reflected projectiles from the next's)
+parry_cd = 0;           // frames until it can parry again
+parry_ting_t = 0;       // frames until a block rings and sparks again
+parry_flash = 0;        // frames the shield still glows from a block
+
+#macro PARRY_RADIUS 24  // how far from the head the tail shield curls
+
+/// The degrees the tail shield covers, centred on the way the snake faces: as far round as
+/// the tail reaches (each piece of body is seg_gap long), all the way round when it's long enough.
+parry_arc = function()
+{
+    return min(360, radtodeg(body_len * seg_gap / PARRY_RADIUS));
+};
+
+/// True while the tail shield is up (past the wind-up).
+parry_up = function() { return parry_t > PARRY_WIND; };
+
+/// True while nothing can hurt the snake from where the shield covers, or from anywhere in the
+/// safe time after a block (for ink and honey, which don't go through take_hit).
+parry_safe = function() { return parry_up() || parry_safe_t > 0; };
+
+/// True if the tail shield is up and covers a hit coming from (_sx, _sy).
+parry_covers = function(_sx, _sy)
+{
+    if (!parry_up()) return false;
+    var _arc = parry_arc();
+    if (_arc >= 360) return true;
+    var _a = point_direction(x, y - 4, _sx, _sy);
+    var _front = (facing > 0) ? 0 : 180;
+    // (A little slack: the tail's pieces are round, so they reach a bit past the ends of the arc.)
+    return abs(angle_difference(_a, _front)) <= _arc / 2 + 14;
+};
+
+/// The tail shield took a hit coming from (_sx, _sy): a ring and sparks where it struck.
+parry_block = function(_sx, _sy)
+{
+    var _g = obj_game;
+    parry_flash = 8;
+    parry_blocked = true;
+    if (parry_ting_t > 0) return;
+    parry_ting_t = 10;
+    var _a = point_direction(x, y - 4, _sx, _sy);
+    var _px = x + lengthdir_x(PARRY_RADIUS, _a);
+    var _py = y - 4 + lengthdir_y(PARRY_RADIUS, _a);
+    _g.play_sfx(_g.sfx.parry);
+    _g.burst(_px, _py, make_colour_rgb(200, 240, 255), 8);
+    _g.burst(_px, _py, c_white, 4);
+};
+
+/// Knocks the creature _inst back, away from the snake (see parry_knock in obj_enemy).
+parry_push = function(_inst)
+{
+    with (_inst) parry_knock((x >= other.x) ? 1 : -1);
+};
+
+/// Where the tail lies while it's a shield: piece _i (0 = the neck) on the arc round the head.
+parry_seg_pos = function(_i)
+{
+    var _arc = parry_arc();
+    var _front = (facing > 0) ? 0 : 180;
+    // The neck starts at the bottom end of the arc and the tail ends at the top end, the arc
+    // centred on the front (a full circle starts behind the head).
+    var _step = _arc / max(1, body_len - 1);
+    if (_arc >= 360) _step = 360 / body_len;
+    var _a = _front - facing * (_arc / 2 - _step * _i);
+    if (_arc >= 360) _a = _front + 180 - facing * _step * (_i + 0.5);
+    return [x + lengthdir_x(PARRY_RADIUS, _a), y - 4 + lengthdir_y(PARRY_RADIUS, _a)];
+};
+
+/// The shield's glow along the tail (brighter just after a block).
+parry_draw_glow = function()
+{
+    if (parry_safe_t > 0)
+    {
+        // The safe time after a block: a faint ring that flickers.
+        if ((obj_game.frame div 3) mod 2 == 0) return;
+        draw_set_colour(make_colour_rgb(170, 230, 255));
+        draw_set_alpha(0.45);
+        draw_circle(x, y - 4, PARRY_RADIUS + 4, true);
+        draw_set_alpha(1);
+        draw_set_colour(c_white);
+        return;
+    }
+    if (!parry_up()) return;
+    var _g = obj_game;
+    var _arc = parry_arc();
+    var _front = (facing > 0) ? 0 : 180;
+    var _a1 = (_arc >= 360) ? 0 : _front - _arc / 2;
+    var _a2 = (_arc >= 360) ? 360 : _front + _arc / 2;
+    draw_set_colour((parry_flash > 0) ? c_white : make_colour_rgb(170, 230, 255));
+    draw_set_alpha((parry_flash > 0) ? 0.9 : 0.55);
+    var _r = PARRY_RADIUS + 9;
+    for (var _a = _a1; _a < _a2; _a += 10)
+    {
+        var _b = min(_a + 10, _a2);
+        draw_line_width(x + lengthdir_x(_r, _a), y - 4 + lengthdir_y(_r, _a), x + lengthdir_x(_r, _b), y - 4 + lengthdir_y(_r, _b), 2);
+    }
+    draw_set_alpha(1);
+    draw_set_colour(c_white);
+};
+
 // ---------- SNUG-ATTACK (two players): Sockee catches, Peto is the ball ----------
 // See scr_snug.
 snug = "";              // "" | call | snug | hold | fling (Sockee) | caught | fired (Peto)
@@ -102,6 +217,21 @@ reset_body();
 
 update_body = function()
 {
+    // Parrying: the tail lies curled round the head as a shield (afterwards it trails off again
+    // from there, like a rope).
+    // (In the wind-up it swings round, reaching its place just as the shield goes up.)
+    if (parry_t > 0)
+    {
+        var _k = parry_up() ? 1 : 1 / max(1, PARRY_WIND + 1 - parry_t);
+        for (var _i = 0; _i < body_len; _i++)
+        {
+            var _sp = parry_seg_pos(_i);
+            var _s = segs[_i];
+            _s[@ 0] = lerp(_s[0], _sp[0], _k);
+            _s[@ 1] = lerp(_s[1], _sp[1], _k);
+        }
+        return;
+    }
     var _px = x - facing * 9;
     var _py = y + 5;
     for (var _i = 0; _i < body_len; _i++)
@@ -133,11 +263,29 @@ mouth_x = function() { return x + facing * 17; };
 mouth_y = function() { return y + 6; };
 
 /// Hurt by a creature or spikes: knocked back, blinking and safe for a moment.
-take_hit = function(_dir = -facing)
+/// _from is where the hit comes from, for the parry: the creature or hazard that hit it, or
+/// [x, y]; left out, it's beside the snake, on the side away from _dir. Returns true if it hurt.
+take_hit = function(_dir = -facing, _from = noone)
 {
     // (One player: while the partner is thrown, the snake can't move, so it can't be hurt.)
-    if (instance_exists(obj_game.buddy_focus)) return;
-    if (invuln > 0 || snug == "fired" || sling == "flying") return;    // the flung ball and the arrow can't be hurt
+    if (instance_exists(obj_game.buddy_focus)) return false;
+    if (invuln > 0 || snug == "fired" || sling == "flying") return false;    // the flung ball and the arrow can't be hurt
+    if (parry_safe_t > 0) return false;                   // the safe time after a parry that blocked
+    if (parry_up())
+    {
+        // The tail shield: it turns the hit away if it covers the side it comes from.
+        var _sx = x - _dir * 20;
+        var _sy = y - 4;
+        var _src = noone;
+        if (is_array(_from)) { _sx = _from[0]; _sy = _from[1]; }
+        else if (_from != noone && instance_exists(_from)) { _src = _from; _sx = _from.x; _sy = _from.y; }
+        if (parry_covers(_sx, _sy))
+        {
+            parry_block(_sx, _sy);
+            if (_src != noone && object_is_ancestor(_src.object_index, obj_enemy)) parry_push(_src);
+            return false;
+        }
+    }
     if (sling != "" && sling != "call") sling_end();                    // a hit breaks the bow (or drops the arrow)
     if (snug != "" && snug != "call") snug_end();   // a hit breaks SNUG-ATTACK
     invuln = 110;
@@ -149,6 +297,7 @@ take_hit = function(_dir = -facing)
     tongue_t = 0;
     tongue_len = 0;
     obj_game.hurt_player(id);
+    return true;
 };
 
 /// Bounces up off a creature's head with speed _v: always the full bounce (letting go of Jump
@@ -172,7 +321,7 @@ stomp_bounce = function(_v, _boss = noone)
 /// arrow flies through it.
 honey_stick = function()
 {
-    if (snug == "fired" || sling == "flying" || honey_cd > 0) return;
+    if (snug == "fired" || sling == "flying" || honey_cd > 0 || parry_safe_t > 0) return;
     var _g = obj_game;
     if (sling != "") sling_end();
     if (snug != "") snug_end();

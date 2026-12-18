@@ -9,6 +9,11 @@
 #macro T_CRACK 4
 #macro T_SPEED 5        // a speed block: only a snake flung by SNUG-ATTACK is fast enough to smash it
 
+#macro PARRY_WIND 6      // Parry: frames of wind-up while the tail swings round (0.1 s, not safe yet)...
+#macro PARRY_TIME 18     // ...frames the tail shield then stays up (0.3 s: it's about timing)...
+#macro PARRY_SAFE 12     // ...frames it stays safe after the shield drops, if the shield blocked a hit (0.2 s)...
+#macro PARRY_CD 30       // ...and the wait after the shield drops before the next parry
+
 /// Tile type at grid cell (_tx, _ty). The level's sides are walls; above and below are open.
 function grid_type(_tx, _ty)
 {
@@ -246,29 +251,66 @@ function gamepads_connected()
     return _pads;
 }
 
-/// The gamepad slot player _pid uses, or -1. Alone, any gamepad plays. With two players,
-/// one gamepad goes to player 2 (a friend on Parsec shows up as a gamepad); two give one each.
-function player_pad(_pid, _players)
+/// The key set player _pid plays with: "p1" alone (and online, whichever snake this PC plays),
+/// "p1" / "p2" with two on one PC.
+function control_set(_pid, _players)
 {
-    var _pads = gamepads_connected();
-    var _n = array_length(_pads);
-    if (_n == 0) return -1;
-    if (_players == 1) return _pads[0];
-    if (_pid == 1) return _pads[_n - 1];
-    return (_n >= 2) ? _pads[0] : -1;
+    return (_players == 1 || _pid == 0) ? "p1" : "p2";
 }
 
-/// Player _pid's controls this step, as a struct. The keys come from the Options (see
-/// key_defaults in scr_settings for the defaults): one key set when playing alone, and one
-/// each for players 1 and 2 when two share the keyboard.
-///   gamepad    : stick / D-pad, A jump, X tongue, RB / LB / Y roll (hold), B boost
+/// The controllers player _pid reads (an array; empty if it plays with the keyboard). Alone,
+/// or with only one of two players on a controller, every controller plugged in plays for it.
+/// With both players on controllers, player 1 gets the first and player 2 the second.
+function player_pads(_pid, _players)
+{
+    if (!set_uses_pad(control_set(_pid, _players))) return [];
+    var _pads = gamepads_connected();
+    var _dev = obj_game.settings.devices;
+    if (_players == 2 && _dev.p1 == "pad" && _dev.p2 == "pad")
+    {
+        var _k = (_pid == 0) ? 0 : 1;
+        return (_k < array_length(_pads)) ? [_pads[_k]] : [];
+    }
+    return _pads;
+}
+
+/// Player _pid's controls this step, as a struct. Each key set plays with the keyboard or with
+/// a controller (Options > Change keys), never both: a controller player's buttons don't move a
+/// keyboard player's snake, and the other way round. The keys and buttons come from the Options
+/// (see key_defaults and pad_defaults in scr_settings); on a controller the left stick moves too.
 function read_controls(_pid, _players)
 {
-    var _c = { left: false, right: false, down: false, jump_pressed: false, jump_held: false, tongue: false, tongue_held: false, roll_held: false, boost: false };
+    var _c = { left: false, right: false, down: false, jump_pressed: false, jump_held: false, tongue: false, tongue_held: false, roll_held: false, boost: false, parry: false };
     // While the chat or note box is up, keys are letters, not moves: the snake stands still.
     // So it does while the partner (one player) is thrown and does its job (see scr_buddy).
     if (obj_game.chat_open || obj_game.note_open || instance_exists(obj_game.buddy_focus)) return _c;
-    var _k = obj_game.settings.keys[$ (_players == 1) ? "solo" : ((_pid == 0) ? "p1" : "p2")];
+    var _set = control_set(_pid, _players);
+    if (set_uses_pad(_set))
+    {
+        var _pads = player_pads(_pid, _players);
+        var _b = obj_game.settings.pads[$ _set];
+        var _ax = 0;
+        var _ay = 0;
+        for (var _i = 0; _i < array_length(_pads); _i++)
+        {
+            var _sx = gamepad_axis_value(_pads[_i], gp_axislh);
+            var _sy = gamepad_axis_value(_pads[_i], gp_axislv);
+            if (abs(_sx) > abs(_ax)) _ax = _sx;
+            if (abs(_sy) > abs(_ay)) _ay = _sy;
+        }
+        _c.left  = pad_held(_pads, _b.left) || _ax < -0.4;
+        _c.right = pad_held(_pads, _b.right) || _ax > 0.4;
+        _c.down  = pad_held(_pads, _b.down) || _ay > 0.5;
+        _c.jump_pressed = pad_pressed(_pads, _b.jump);
+        _c.jump_held    = pad_held(_pads, _b.jump);
+        _c.tongue      = pad_pressed(_pads, _b.tongue);
+        _c.tongue_held = pad_held(_pads, _b.tongue);
+        _c.roll_held = pad_held(_pads, _b.roll);
+        _c.boost     = pad_pressed(_pads, _b.boost);
+        _c.parry     = pad_pressed(_pads, _b.parry);
+        return _c;
+    }
+    var _k = obj_game.settings.keys[$ _set];
     _c.left  = keys_held(_k.left);
     _c.right = keys_held(_k.right);
     _c.down  = keys_held(_k.down);
@@ -278,22 +320,7 @@ function read_controls(_pid, _players)
     _c.tongue_held = keys_held(_k.tongue);
     _c.roll_held = keys_held(_k.roll);
     _c.boost     = keys_pressed(_k.boost);
-
-    var _pad = player_pad(_pid, _players);
-    if (_pad >= 0)
-    {
-        var _ax = gamepad_axis_value(_pad, gp_axislh);
-        var _ay = gamepad_axis_value(_pad, gp_axislv);
-        _c.left  |= gamepad_button_check(_pad, gp_padl) || _ax < -0.4;
-        _c.right |= gamepad_button_check(_pad, gp_padr) || _ax > 0.4;
-        _c.down  |= gamepad_button_check(_pad, gp_padd) || _ay > 0.5;
-        _c.jump_pressed |= gamepad_button_check_pressed(_pad, gp_face1);
-        _c.jump_held    |= gamepad_button_check(_pad, gp_face1);
-        _c.tongue    |= gamepad_button_check_pressed(_pad, gp_face3);
-        _c.tongue_held |= gamepad_button_check(_pad, gp_face3);
-        _c.roll_held |= gamepad_button_check(_pad, gp_shoulderr) || gamepad_button_check(_pad, gp_shoulderl) || gamepad_button_check(_pad, gp_face4);
-        _c.boost     |= gamepad_button_check_pressed(_pad, gp_face2);
-    }
+    _c.parry     = keys_pressed(_k.parry);
     return _c;
 }
 

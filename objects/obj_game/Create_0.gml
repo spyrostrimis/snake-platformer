@@ -49,8 +49,47 @@ play_music = function(_file)
     // Muted, the music still plays (silently), so unmuting carries on where it is.
     if (_file == "" || !file_exists(_file)) return;
     music_stream = audio_create_stream(_file);
+    // Each tune loops seamlessly before its ending: from its loop end back to its loop start
+    // (the files have a crossfade into the loop start baked in just before the loop end).
+    var _loop = music_loops[$ _file];
+    if (!is_undefined(_loop))
+    {
+        audio_sound_loop_start(music_stream, _loop[0]);
+        audio_sound_loop_end(music_stream, _loop[1]);
+    }
     music_id = audio_play_sound(music_stream, 10, true);
+    if (!is_undefined(_loop))
+    {
+        audio_sound_loop_start(music_id, _loop[0]);
+        audio_sound_loop_end(music_id, _loop[1]);
+    }
     audio_sound_gain(music_id, music_gain(), 0);
+};
+
+/// Each tune's loop [start, end] in seconds: where it jumps back to, and from (before the
+/// fade-out at its end). After the loop end, each file goes on with 3 seconds of the loop start,
+/// so a late jump back (see music_loop_step) still sounds the same.
+music_loops =
+{
+    "mus_beach.ogg":   [12.055021, 166.058667],
+    "mus_boss.ogg":    [19.061125, 169.920000],
+    "mus_caverns.ogg": [72.662042, 177.664000],
+    "mus_clear.ogg":   [68.128000, 128.128000],
+    "mus_forest.ogg":  [84.778667, 147.733333],
+    "mus_menu.ogg":    [23.560146, 59.114667],
+    "mus_swamps.ogg":  [114.038333, 157.674667],
+    "mus_volcano.ogg": [79.598229, 150.186667],
+};
+
+/// Every step: if the tune got past its loop end anyway (the loop points didn't hold), it
+/// jumps back to the same place in the loop.
+music_loop_step = function()
+{
+    if (music_id == -1 || !audio_is_playing(music_id)) return;
+    var _loop = music_loops[$ music_file];
+    if (is_undefined(_loop)) return;
+    var _pos = audio_sound_get_track_position(music_id);
+    if (_pos > _loop[1] + 0.02) audio_sound_set_track_position(music_id, _loop[0] + (_pos - _loop[1]));
 };
 
 /// The tune of level _i's area: every three levels share one (the forest, the caverns, the
@@ -184,6 +223,8 @@ make_player = function(_pid, _snake)
         gems: 0,
         misses: 0,
         miss_letters: "",
+        found_n: 0,         // letters of the word this snake found this level (each counts for its bonus)
+        wrong_n: 0,         // wrong letters this snake picked this level (each costs its bonus)
         checkpoint_x: 0,
         checkpoint_y: 0,
         out: false,         // out of lives: watches the other snake until the next level
@@ -789,6 +830,8 @@ load_level = function(_i, _with_player)
             _p.hearts = 5;
             _p.misses = 0;
             _p.miss_letters = "";
+            _p.found_n = 0;
+            _p.wrong_n = 0;
             _p.checkpoint_x = start_x - _k * 26;
             _p.checkpoint_y = start_y;
             // Online, the other PC's snake is a "remote" copy that only shows where it is.
@@ -860,6 +903,7 @@ on_letter = function(_ch, _x, _y, _by)
     if (word_has_letter(word, _ch))
     {
         add_score(500 * word_count_letter(word, _ch), _x, _y - 20, _p);
+        _p.found_n += word_count_letter(word, _ch);
         burst(_x, _y, make_colour_rgb(80, 255, 120), 18);
         play_sfx(sfx.right);
         if (instance_exists(_by)) with (_by) body_len = min(14, body_len + 1);
@@ -873,7 +917,9 @@ on_letter = function(_ch, _x, _y, _by)
     }
     else
     {
-        // One shared miss bar: the miss counts for every snake.
+        // One shared miss bar: the miss counts for every snake (but only costs the bonus of
+        // the snake that picked it).
+        _p.wrong_n++;
         var _was_full = _p.misses >= max_misses;
         for (var _k = 0; _k < array_length(pl); _k++)
         {
@@ -1081,6 +1127,29 @@ smash_tile = function(_tx, _ty, _p = undefined)
     if (net_mode == "host") net_event({ t: "smash", x: _tx, y: _ty });
 };
 
+/// A switch was pulled: the level's switch logs (lvl.switch_logs, [x1, x2, row] each), if it
+/// has any, drop into place as one-way logs, a way up for the other snake.
+drop_switch_logs = function()
+{
+    if (!variable_struct_exists(lvl, "switch_logs")) return;
+    var _logs = lvl.switch_logs;
+    for (var _i = 0; _i < array_length(_logs); _i++)
+    {
+        var _l = _logs[_i];
+        for (var _tx = _l[0]; _tx <= _l[1]; _tx++)
+        {
+            if (grid[_tx][_l[2]] != T_EMPTY) continue;
+            grid[_tx][_l[2]] = T_ONEWAY;
+            burst(_tx * TILE + 16, _l[2] * TILE + 8, make_colour_rgb(200, 150, 90), 3);
+        }
+        for (var _tx = _l[0] - 1; _tx <= _l[1] + 1; _tx++)
+            for (var _ty = _l[2] - 1; _ty <= _l[2] + 1; _ty++)
+                if (_tx >= 0 && _ty >= 0 && _tx < lvl_w && _ty < lvl_h) tilemap_set(tilemap, auto_tile(_tx, _ty), _tx, _ty);
+    }
+    shake(6);
+    say("LOGS DROPPED DOWN: CLIMB UP TO THE LEDGE!", 200);
+};
+
 /// A boss has noticed a snake: its own music and a warning.
 boss_start = function(_b)
 {
@@ -1109,11 +1178,14 @@ level_complete = function()
         return;
     }
     state = "clear";
-    var _base = 1000 * string_length(word) + max(0, 300 - floor(level_time / 60)) * 10;
+    // Each snake's own bonus: 1000 for every letter of the word it found, the time bonus, and
+    // 500 for every miss left on the bar, less its own wrong letters. (Alone it's all one
+    // snake's; with two, the one that did more gets more.)
+    var _time = max(0, 300 - floor(level_time / 60)) * 10;
     for (var _k = 0; _k < array_length(pl); _k++)
     {
         var _p = pl[_k];
-        _p.bonus = _p.out ? 0 : _base + (max_misses - _p.misses) * 500;
+        _p.bonus = _p.out ? 0 : 1000 * _p.found_n + _time + max(0, max_misses - _p.wrong_n) * 500;
         _p.shown = 0;
     }
     play_music("mus_clear.ogg");

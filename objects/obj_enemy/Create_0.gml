@@ -17,6 +17,54 @@ net_seen = 0;           // joiner: the last world update that had it
 net_tx = x;             // joiner: where the host says it is
 net_ty = y;
 
+// Parried by a snake's tail shield: knocked back, easing off (see parry_knock_step, run by
+// obj_game's End Step, after every creature's own moves, so walking on can't undo it).
+knock_v = 0;            // pixels a step it's being knocked along (0: not knocked)
+knock_t = 0;            // steps of knock-back left
+knock_last_x = x;       // where the knock-back left it last step
+reflect_last = "";      // the parry whose reflected projectile last hit it (see obj_hazard's reflect_strike)
+
+/// Its attack was turned away by a snake's tail shield (bosses with a charge or a bite stop it).
+on_parried = function() {};
+
+/// Knocked back towards side _dir (-1 or 1) off a parry: a creature hops back and turns away
+/// (so it doesn't walk straight back in), a boss only gives a little.
+parry_knock = function(_dir)
+{
+    if (knock_t > 0) return;
+    var _boss = object_is_ancestor(object_index, obj_boss);
+    knock_v = _dir * (_boss ? 3 : 6);
+    knock_t = 14;
+    knock_last_x = x;
+    on_parried();
+    if (_boss) return;
+    facing = _dir;
+    if (on_ground) vy = -3;
+};
+
+/// One step of the knock-back. While it lasts the creature can't come on towards the snake
+/// (its own step towards it is undone), so a charge can't run on through the shield. Creatures
+/// that sit around a spot of their own (a bee's base_x, a home_x, an anchor_x) have that spot
+/// moved too, so they don't snap back. A boss stays in its arena.
+parry_knock_step = function()
+{
+    knock_t--;
+    if (sign(x - knock_last_x) == -sign(knock_v)) x = knock_last_x;
+    var _nx = x + knock_v;
+    if (!is_blocking(tile_at(_nx + sign(knock_v) * hw, y)))
+    {
+        x = _nx;
+        if (variable_instance_exists(id, "base_x")) base_x += knock_v;
+        if (variable_instance_exists(id, "home_x")) home_x += knock_v;
+        if (variable_instance_exists(id, "anchor_x")) anchor_x += knock_v;
+    }
+    else knock_t = 0;
+    if (object_is_ancestor(object_index, obj_boss)) x = clamp(x, arena_x1, arena_x2);
+    knock_last_x = x;
+    knock_v *= 0.8;
+    if (knock_t <= 0) { knock_t = 0; knock_v = 0; }
+};
+
 /// Online, on the joiner's PC: creatures don't think, they glide to where the host's are.
 mirror_step = function()
 {

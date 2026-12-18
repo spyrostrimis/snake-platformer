@@ -11,7 +11,9 @@ if (net_mirror())
     // (The monkey's big honey is for the boss only: it passes snakes by.)
     if (sprite_index != spr_honeybig && instance_exists(_me) && !_me.hidden && touches(_me))
     {
-        if (lasts())
+        // (A parry here can't turn the host's projectile round: the tail shield just stops it.)
+        if (!lasts() && _me.parry_covers(x, y)) _me.parry_block(x, y);
+        else if (lasts())
         {
             // A boulder or puddle stays; only a boosting snake smashes a boulder.
             if (!lasting_hit(_me)) exit;
@@ -19,7 +21,7 @@ if (net_mirror())
         else if (sprite_index == spr_honey) with (_me) honey_stick();
         else if (_me.ball) _g.burst(x, y, c_white, 6);
         else with (_me) take_hit(sign(x - other.x));
-        if (sprite_index == spr_ink && !_me.ball) _me.inked = 170;
+        if (sprite_index == spr_ink && !_me.ball && !_me.parry_safe()) _me.inked = 170;
         _g.net_gone[$ string(net_id)] = true;
         _g.net_event({ t: "hazard", i: net_id });
         instance_destroy();
@@ -84,6 +86,7 @@ if (boomer != 0)
     }
     var _hb = noone;
     with (obj_player) if (!remote && !hidden && _hb == noone && other.touches(id)) _hb = id;
+    if (_hb != noone && parry_reflect(_hb)) exit;
     if (_hb != noone)
     {
         if (_hb.ball) _g.burst(x, y, c_white, 6);
@@ -121,6 +124,9 @@ x += vx + (sway ? sin(t) * 1.2 : 0);
 y += vy;
 image_angle += sway ? sin(t) * 3 : (spin ? vx * 5 : 0);
 life--;
+// Parried, it hits creatures and bosses instead of snakes (before the ground can stop it, so
+// one coming down at a boss's feet still counts).
+if (reflected && reflect_strike()) exit;
 
 var _t = tile_at(x, y + 6);
 var _still = sprite_index == spr_puddle;     // a puddle lies on the floor: only time ends it
@@ -148,7 +154,7 @@ if (life <= 0 || (!_still && (is_blocking(_t) || _on_log || y > _g.lvl_h * TILE)
         _g.play_sfx(_g.sfx.smash);
         var _bx = x;
         var _by = y;
-        with (obj_player) if (!remote && !hidden && point_distance(x, y, _bx, _by) < 46) take_hit(sign(x - _bx));
+        if (!reflected) with (obj_player) if (!remote && !hidden && point_distance(x, y, _bx, _by) < 46) take_hit(sign(x - _bx), [_bx, _by]);
     }
     // Venom splashes into a poison puddle on the floor.
     if (sprite_index == spr_venom && life > 0 && (is_blocking(_t) || _on_log))
@@ -166,9 +172,11 @@ if (life <= 0 || (!_still && (is_blocking(_t) || _on_log || y > _g.lvl_h * TILE)
     instance_destroy();
     exit;
 }
+if (reflected) exit;
 // The first snake it touches.
 var _hit = noone;
 with (obj_player) if (!remote && !hidden && _hit == noone && other.touches(id)) _hit = id;
+if (_hit != noone && !lasts() && parry_reflect(_hit)) exit;
 if (_hit != noone)
 {
     if (lasts()) lasting_hit(_hit);
@@ -176,9 +184,9 @@ if (_hit != noone)
     else
     {
         if (_hit.ball) _g.burst(x, y, c_white, 6);
-        else with (_hit) take_hit(sign(x - other.x));
+        else with (_hit) take_hit(sign(x - other.x), other.id);
         // Octopus ink blots the snake's screen for a while.
-        if (sprite_index == spr_ink && !_hit.ball) _hit.inked = 170;
+        if (sprite_index == spr_ink && !_hit.ball && !_hit.parry_safe()) _hit.inked = 170;
         if (sprite_index == spr_ink) _g.burst(x, y, make_colour_rgb(40, 20, 60), 14);
         instance_destroy();
     }

@@ -36,6 +36,7 @@ switch (state)
         image_index = 4;
         x += irandom_range(-1, 1);
         if (timer <= 0 && on_ground) { state = "crouch"; timer = 12; pounces = 1; }
+        else if (timer < -120) { state = "prowl"; timer = 40; }     // (never left hanging in the air)
         break;
 
     case "prowl":
@@ -70,6 +71,7 @@ switch (state)
             was_airborne = false;
             _g.play_sfx(_g.sfx.growl);
         }
+        else if (timer < -120) { state = "prowl"; timer = 40; }     // (never left hanging in the air)
         break;
 
     case "pounce":

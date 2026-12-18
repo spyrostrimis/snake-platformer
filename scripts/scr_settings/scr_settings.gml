@@ -1,4 +1,6 @@
 /// Options: key bindings, volumes, display and developer settings, saved in settings.ini.
+/// Each key set (player 1, who is also the one player alone and online, and player 2) plays with the keyboard or with a controller
+/// (settings.devices), and has its own keys (settings.keys) and controller buttons (settings.pads).
 
 #macro KEY_SLOTS 4              // keys each action can have
 #macro SETTINGS_FILE "settings.ini"
@@ -14,35 +16,35 @@ function key_actions()
         { name: "tongue", label: "Tongue" },
         { name: "roll",   label: "Roll (hold)" },
         { name: "boost",  label: "Boost" },
+        { name: "parry",  label: "Parry" },
     ];
 }
 
-/// The three key sets, as the Controls page shows them.
+/// The two key sets, as the Controls page shows them. Player 1's keys are also the ones for
+/// playing alone and online.
 function key_sets()
 {
     return [
-        { name: "solo", label: "ONE PLAYER" },
         { name: "p1",   label: "PLAYER 1" },
         { name: "p2",   label: "PLAYER 2" },
     ];
 }
 
-/// The default keys of set _set: "solo" (one player), "p1" / "p2" (two players, one keyboard).
-/// Every action gets KEY_SLOTS slots; -1 is an empty slot.
+/// The default keys of set _set: "p1" (also alone and online) or "p2" (the number pad, so two
+/// can share one keyboard). Every action gets KEY_SLOTS slots; -1 is an empty slot.
 function key_defaults(_set)
 {
     var _k;
     switch (_set)
     {
-        case "solo":
-            _k = { left: [vk_left, ord("A")], right: [vk_right, ord("D")], down: [vk_down, ord("S")],
-                   jump: [ord("Z"), vk_space, vk_up, ord("W")], tongue: [ord("X"), ord("J")], roll: [vk_shift], boost: [ord("C")] };
-            break;
         case "p1":
-            _k = { left: [ord("A")], right: [ord("D")], down: [ord("S")], jump: [ord("W")], tongue: [ord("F")], roll: [ord("G")], boost: [ord("H")] };
+            _k = { left: [vk_left, ord("A")], right: [vk_right, ord("D")], down: [vk_down, ord("S")],
+                   jump: [ord("Z"), vk_space, vk_up, ord("W")], tongue: [ord("X"), ord("J")], roll: [vk_shift], boost: [ord("C")],
+                   parry: [vk_lcontrol] };
             break;
         default:
-            _k = { left: [vk_left], right: [vk_right], down: [vk_down], jump: [vk_up], tongue: [ord("J")], roll: [ord("K")], boost: [ord("L")] };
+            _k = { left: [vk_numpad4], right: [vk_numpad6], down: [vk_numpad5], jump: [vk_numpad8], tongue: [vk_numpad1],
+                   roll: [vk_numpad2], boost: [vk_numpad3], parry: [vk_numpad0] };
             break;
     }
     var _acts = key_actions();
@@ -54,6 +56,124 @@ function key_defaults(_set)
     return _k;
 }
 
+/// The default controller buttons of a key set (the same for all three): every action gets
+/// KEY_SLOTS slots; -1 is an empty slot. (The left stick always moves too.)
+function pad_defaults()
+{
+    var _b = { left: [gp_padl], right: [gp_padr], down: [gp_padd], jump: [gp_face1], tongue: [gp_face3],
+               roll: [gp_shoulderr, gp_shoulderl, gp_face4], boost: [gp_face2], parry: [gp_shoulderrb, gp_shoulderlb] };
+    var _acts = key_actions();
+    for (var _i = 0; _i < array_length(_acts); _i++)
+    {
+        var _list = _b[$ _acts[_i].name];
+        while (array_length(_list) < KEY_SLOTS) array_push(_list, -1);
+    }
+    return _b;
+}
+
+/// The controller buttons a player can be given, in the order pad_capture looks at them.
+/// (Start is kept for pausing.)
+function pad_buttons()
+{
+    return [gp_face1, gp_face2, gp_face3, gp_face4, gp_shoulderl, gp_shoulderr, gp_shoulderlb, gp_shoulderrb,
+            gp_select, gp_stickl, gp_stickr, gp_padu, gp_padd, gp_padl, gp_padr];
+}
+
+/// A short name for controller button _b.
+function pad_name(_b)
+{
+    if (_b < 0) return "-";
+    switch (_b)
+    {
+        case gp_face1: return "A";
+        case gp_face2: return "B";
+        case gp_face3: return "X";
+        case gp_face4: return "Y";
+        case gp_shoulderl: return "LB";
+        case gp_shoulderr: return "RB";
+        case gp_shoulderlb: return "LT";
+        case gp_shoulderrb: return "RT";
+        case gp_select: return "Back";
+        case gp_start: return "Start";
+        case gp_stickl: return "L-Stick";
+        case gp_stickr: return "R-Stick";
+        case gp_padu: return "D-Up";
+        case gp_padd: return "D-Down";
+        case gp_padl: return "D-Left";
+        case gp_padr: return "D-Right";
+    }
+    return "Button " + string(_b);
+}
+
+/// The controller button pressed this step on any controller (for the Controls page), or -1.
+function pad_capture()
+{
+    var _pads = gamepads_connected();
+    var _bs = pad_buttons();
+    for (var _p = 0; _p < array_length(_pads); _p++)
+    {
+        for (var _i = 0; _i < array_length(_bs); _i++) if (gamepad_button_check_pressed(_pads[_p], _bs[_i])) return _bs[_i];
+    }
+    return -1;
+}
+
+/// True while any button in _list is held on any of the controllers _pads.
+function pad_held(_pads, _list)
+{
+    for (var _p = 0; _p < array_length(_pads); _p++)
+    {
+        for (var _i = 0; _i < array_length(_list); _i++) if (_list[_i] >= 0 && gamepad_button_check(_pads[_p], _list[_i])) return true;
+    }
+    return false;
+}
+
+/// True if any button in _list was pressed this step on any of the controllers _pads.
+function pad_pressed(_pads, _list)
+{
+    for (var _p = 0; _p < array_length(_pads); _p++)
+    {
+        for (var _i = 0; _i < array_length(_list); _i++) if (_list[_i] >= 0 && gamepad_button_check_pressed(_pads[_p], _list[_i])) return true;
+    }
+    return false;
+}
+
+/// The buttons of _list as "RB / LB", for the hints.
+function pads_text(_list)
+{
+    var _t = "";
+    for (var _i = 0; _i < array_length(_list); _i++)
+    {
+        if (_list[_i] < 0) continue;
+        _t += ((_t != "") ? " / " : "") + pad_name(_list[_i]);
+    }
+    return (_t == "") ? "-" : _t;
+}
+
+/// True if button _b (in set _set, action _act) is also used by another action of that set.
+/// (Each player has a controller of their own, so the sets can't clash with each other.)
+function pad_clashes(_pads, _set, _act, _b)
+{
+    if (_b < 0) return false;
+    var _acts = key_actions();
+    var _mine = _pads[$ _set];
+    for (var _i = 0; _i < array_length(_acts); _i++)
+    {
+        if (_acts[_i].name != _act && array_contains(_mine[$ _acts[_i].name], _b)) return true;
+    }
+    return false;
+}
+
+/// True if key set _set plays with a controller (otherwise the keyboard).
+function set_uses_pad(_set) { return obj_game.settings.devices[$ _set] == "pad"; }
+
+/// What to press for action _act in key set _set, as the menus and hints show it: its keys, or
+/// its controller buttons if that set plays with a controller.
+function act_text(_set, _act)
+{
+    var _s = obj_game.settings;
+    return set_uses_pad(_set) ? pads_text(_s.pads[$ _set][$ _act]) : keys_text(_s.keys[$ _set][$ _act]);
+}
+
 /// Every option at its default.
 function settings_defaults()
 {
@@ -62,7 +182,9 @@ function settings_defaults()
         music: 8,           // music volume, 0-10
         sfx: 10,            // sound effects volume, 0-10
         fullscreen: false,
-        keys: { solo: key_defaults("solo"), p1: key_defaults("p1"), p2: key_defaults("p2") },
+        keys: { p1: key_defaults("p1"), p2: key_defaults("p2") },
+        devices: { p1: "keyboard", p2: "keyboard" },     // "keyboard" or "pad"
+        pads: { p1: pad_defaults(), p2: pad_defaults() },
         // Developer options (offline games only).
         dev_level: 0,       // the level a new game starts at
         dev_lives: 3,       // lives each snake starts with
@@ -90,18 +212,49 @@ function settings_load()
     _s.notes_key = ini_read_real("dev", "notes_key", _s.notes_key) != 0;
     var _sets = key_sets();
     var _acts = key_actions();
+    // There used to be a third key set, "solo" (one player), apart from player 1: an older
+    // settings.ini has player 1's settings under it.
+    var _merged = ini_read_real("keys", "merged", 0) != 0;
     for (var _j = 0; _j < array_length(_sets); _j++)
     {
         var _set = _s.keys[$ _sets[_j].name];
+        var _from = (_sets[_j].name == "p1" && !_merged) ? "solo" : _sets[_j].name;
         for (var _i = 0; _i < array_length(_acts); _i++)
         {
-            var _saved = ini_read_string("keys", _sets[_j].name + "_" + _acts[_i].name, "");
+            var _saved = ini_read_string("keys", _from + "_" + _acts[_i].name, "");
             if (_saved == "") continue;
             var _parts = string_split(_saved, ",");
             var _list = [];
             for (var _n = 0; _n < KEY_SLOTS; _n++) array_push(_list, (_n < array_length(_parts)) ? real(_parts[_n]) : -1);
             _set[$ _acts[_i].name] = _list;
         }
+        var _dev = ini_read_string("devices", _from, "keyboard");
+        _s.devices[$ _sets[_j].name] = (_dev == "pad") ? "pad" : "keyboard";
+        var _pset = _s.pads[$ _sets[_j].name];
+        for (var _i = 0; _i < array_length(_acts); _i++)
+        {
+            var _saved = ini_read_string("pad", _from + "_" + _acts[_i].name, "");
+            if (_saved == "") continue;
+            var _parts = string_split(_saved, ",");
+            var _list = [];
+            for (var _n = 0; _n < KEY_SLOTS; _n++) array_push(_list, (_n < array_length(_parts)) ? real(_parts[_n]) : -1);
+            _pset[$ _acts[_i].name] = _list;
+        }
+    }
+    // (Player 2's old keys shared the arrows with what is now player 1's: if any key clashes,
+    // player 2 starts again from its new defaults.)
+    if (!_merged)
+    {
+        var _clash = false;
+        for (var _i = 0; _i < array_length(_acts); _i++)
+        {
+            var _l2 = _s.keys.p2[$ _acts[_i].name];
+            for (var _n = 0; _n < array_length(_l2); _n++)
+            {
+                for (var _a = 0; _a < array_length(_acts); _a++) if (_l2[_n] > 0 && array_contains(_s.keys.p1[$ _acts[_a].name], _l2[_n])) _clash = true;
+            }
+        }
+        if (_clash) _s.keys.p2 = key_defaults("p2");
     }
     ini_close();
     return _s;
@@ -131,7 +284,24 @@ function settings_save(_s)
             for (var _n = 0; _n < array_length(_list); _n++) _txt += ((_n > 0) ? "," : "") + string(_list[_n]);
             ini_write_string("keys", _sets[_j].name + "_" + _acts[_i].name, _txt);
         }
+        ini_write_string("devices", _sets[_j].name, _s.devices[$ _sets[_j].name]);
+        var _pset = _s.pads[$ _sets[_j].name];
+        for (var _i = 0; _i < array_length(_acts); _i++)
+        {
+            var _list = _pset[$ _acts[_i].name];
+            var _txt = "";
+            for (var _n = 0; _n < array_length(_list); _n++) _txt += ((_n > 0) ? "," : "") + string(_list[_n]);
+            ini_write_string("pad", _sets[_j].name + "_" + _acts[_i].name, _txt);
+        }
     }
+    // (The old one-player set lives on as player 1: its entries go.)
+    ini_write_real("keys", "merged", 1);
+    for (var _i = 0; _i < array_length(_acts); _i++)
+    {
+        ini_key_delete("keys", "solo_" + _acts[_i].name);
+        ini_key_delete("pad", "solo_" + _acts[_i].name);
+    }
+    ini_key_delete("devices", "solo");
     ini_close();
 }
 
@@ -152,6 +322,10 @@ function keys_pressed(_list)
 /// The key pressed this step (for "press a key" on the Controls page), or -1.
 function key_capture()
 {
+    // (Left and right Ctrl are told apart: Parry is Left Ctrl for one player and player 1,
+    // Right Ctrl for player 2.)
+    if (keyboard_check_pressed(vk_lcontrol)) return vk_lcontrol;
+    if (keyboard_check_pressed(vk_rcontrol)) return vk_rcontrol;
     for (var _k = 8; _k < 256; _k++)
     {
         // Left / right Shift, Ctrl and Alt also show up as plain Shift, Ctrl and Alt (16-18).
@@ -183,6 +357,8 @@ function key_name(_k)
         case vk_space: return "Space";
         case vk_shift: return "Shift";
         case vk_control: return "Ctrl";
+        case vk_lcontrol: return "Left Ctrl";
+        case vk_rcontrol: return "Right Ctrl";
         case vk_alt: return "Alt";
         case vk_enter: return "Enter";
         case vk_backspace: return "Backspace";
@@ -225,7 +401,8 @@ function key_clashes(_keys, _set, _act, _k)
         if (_acts[_i].name == _act) continue;
         if (array_contains(_mine[$ _acts[_i].name], _k)) return true;
     }
-    if (_set == "solo") return false;
+    // (Only if the other player is on the keyboard too.)
+    if (set_uses_pad((_set == "p1") ? "p2" : "p1")) return false;
     var _other = _keys[$ (_set == "p1") ? "p2" : "p1"];
     for (var _i = 0; _i < array_length(_acts); _i++) if (array_contains(_other[$ _acts[_i].name], _k)) return true;
     return false;

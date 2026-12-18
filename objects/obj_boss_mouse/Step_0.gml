@@ -46,7 +46,16 @@ switch (state)
     case "charge":
         vx = facing * (_angry ? 7 : 5.8);
         image_index = 2;
-        if (hit_wall != 0 || x <= arena_x1 || x >= arena_x2)
+        if ((x <= arena_x1 && facing < 0) || (x >= arena_x2 && facing > 0))
+        {
+            // The edge of his ground, with no wall there: he skids to a stop and turns round.
+            state = "walk";
+            timer = 40;
+            vx = 0;
+            facing = -facing;
+            part_particles_create(obj_game.ps, x, y + hh, obj_game.pt_dust, 6);
+        }
+        else if (hit_wall != 0)
         {
             // Bonk! Dizzy for a moment: the best time to strike.
             state = "dizzy";

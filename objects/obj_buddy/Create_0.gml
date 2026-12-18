@@ -149,14 +149,14 @@ speak = function(_bubble, _hud)
 /// What the player has to do for this move.
 explain = function()
 {
-    var _k = obj_game.settings.keys.solo;
-    var _roll = keys_text(_k.roll), _tongue = keys_text(_k.tongue), _boost = keys_text(_k.boost);
+    var _roll = act_text("p1", "roll"), _tongue = act_text("p1", "tongue");
     var _what = (spot.goal == "gem") ? "A SUPER GEM'S IN THERE!" : ((spot.goal == "switch") ? "THE SWITCH IS IN THERE!" : "LET'S TAKE THAT BOSS DOWN!");
     if (spot.goal == "gem" && spot.type == "sling") _what = "A SUPER GEM'S UP THERE!";
+    if (spot.goal == "switch" && spot.type == "sling") _what = "THERE'S A SWITCH UP THERE!";
     if (spot.goal == "spring") _what = "THERE'S A SPRING UP THERE TO KICK DOWN!";
     switch (role)
     {
-        case "bow":   speak("RUN THROUGH ME WITH BOOST!", [_what, "I'M THE BOW: DASH INTO MY STRING!", "HOLD " + _roll + " AND PRESS " + _boost + " TO DASH"]); break;
+        case "bow":   speak("ROLL INTO ME!", [_what, "I'M THE BOW: ROLL INTO MY STRING!", "HOLD " + _roll + " TO ROLL. LET'S SHOOT YOU!"]); break;
         case "arrow": speak("BE MY BOW!", [_what, "BE MY BOW: HOLD " + _roll + " + " + _tongue, "I'LL JUMP IN. LET GO TO SHOOT ME!"]); break;
         case "catch": speak("ROLL INTO ME!", [_what, "I'LL CURL UP: ROLL INTO ME FROM THAT SIDE", "HOLD " + _roll + " TO ROLL. I'LL FLING YOU!"]); break;
         case "ball":  speak("HOLD RUN AND WAIT FOR ME!", [_what, "STAND ON THE MARK AND HOLD " + _roll + " + " + _tongue, "WAIT FOR ME: I'LL ROLL INTO YOU!"]); break;

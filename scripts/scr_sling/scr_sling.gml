@@ -6,9 +6,9 @@
 ///     the time left). It first aims back towards Sockee's side (the arrow is shot back the
 ///     way it came in); Up (Jump) / Down raise and lower the aim, Left / Right flip the bow
 ///     round to shoot that way.
-///  2. Sockee holds Roll and presses Boost (Shift + C) towards Peto: his dashing ball shoots
-///     into the string (from either side) and sits there as the arrow. (Just rolling in isn't
-///     enough.)
+///  2. Sockee rolls (holds Roll) into Peto: his ball rolls into the string (from either side)
+///     and sits there as the arrow. (The same keys as SNUG-ATTACK: the one who holds still
+///     holds Roll + Tongue, the one who's thrown just rolls in. A dash in counts too.)
 ///  3. The longer Peto keeps holding, the further the string is drawn: the SLINGSHOT meter at
 ///     the bottom of the screen fills through three levels. When Peto lets go (or the 5
 ///     seconds run out), Sockee flies like an arrow: level 1 is one hit, level 2 two hits
@@ -134,8 +134,8 @@ function sling_step(_in)
             }
             if (sling == "call" && sling_call == 0) sling = "";
 
-            // Sockee: a dashing ball (Roll + Boost) that reaches the middle of Peto's string.
-            if (!_green && ball && boost_t > 0 && instance_exists(_mate) && _mate.sling == "bow"
+            // Sockee: a rolling (or dashing) ball that reaches the middle of Peto's string.
+            if (!_green && ball && abs(vx) > 1.5 && instance_exists(_mate) && _mate.sling == "bow"
                 && point_distance(x, y, sling_nock_x(_mate), sling_nock_y(_mate)) < SLING_NOCK)
             {
                 sling = "nocked";

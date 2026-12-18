@@ -68,12 +68,11 @@ switch (state)
                 title_arrow(130, 140, -1, _blink ? c_white : _hint_col);
                 title_arrow(510, 140, 1, _blink ? c_white : _hint_col);
                 // The power text names the default boost key, C: show the one set in the Options.
-                body_text(320, 204, string_replace(snakes[character].power, "C:", keys_text(settings.keys.solo.boost) + ":"), c_white, fa_center);
+                body_text(320, 204, string_replace(snakes[character].power, "C:", act_text("p1", "boost") + ":"), c_white, fa_center);
                 if (_blink) hud_text(320, 230, "PRESS ENTER TO START", 0.45, fa_center);
                 if (settings.dev_level > 0) body_text(320, 254, "Starting at level " + string(settings.dev_level + 1) + " (Developer option)", make_colour_rgb(255, 170, 90), fa_center);
-                var _k = settings.keys.solo;
-                body_text(320, 274, "Move: " + keys_text(_k.left) + ", " + keys_text(_k.right) + "    Jump: " + keys_text(_k.jump), c_white, fa_center);
-                body_text(320, 290, "Tongue: " + keys_text(_k.tongue) + "    Roll (hold): " + keys_text(_k.roll) + "    Boost: " + keys_text(_k.boost), c_white, fa_center);
+                body_text(320, 274, "Move: " + act_text("p1", "left") + ", " + act_text("p1", "right") + "    Jump: " + act_text("p1", "jump"), c_white, fa_center);
+                body_text(320, 290, "Tongue: " + act_text("p1", "tongue") + "    Roll (hold): " + act_text("p1", "roll") + "    Boost: " + act_text("p1", "boost") + "    Parry: " + act_text("p1", "parry"), c_white, fa_center);
                 body_text(320, 306, "In a level:  P pause    F1 back to the checkpoint    F2 restart.  Keys: Options > Controls", _hint_col, fa_center);
                 body_text(320, 330, "Left / Right: choose    Enter: start    Esc: back", _hint_col, fa_center);
                 break;
@@ -95,18 +94,19 @@ switch (state)
                 {
                     var _sn = snakes[(_i == 0) ? character : 1 - character];
                     var _cx = 180 + _i * 280;
-                    var _k = settings.keys[$ (_i == 0) ? "p1" : "p2"];
+                    var _ks = (_i == 0) ? "p1" : "p2";
                     draw_sprite_ext(_sn.head, 0, _cx, 112 + sin(frame * 0.1 + _i * 3) * 3, 1.8, 1.8, 0, c_white, 1);
                     hud_text(_cx, 144, "P" + string(_i + 1) + " " + _sn.name, 0.48, fa_center, _sn.colour);
-                    body_text(_cx, 174, "Move: " + keys_text(_k.left) + ", " + keys_text(_k.right) + "    Down: " + keys_text(_k.down), c_white, fa_center);
-                    body_text(_cx, 190, "Jump: " + keys_text(_k.jump) + "    Tongue: " + keys_text(_k.tongue), c_white, fa_center);
-                    body_text(_cx, 206, "Roll (hold): " + keys_text(_k.roll) + "    Boost: " + keys_text(_k.boost), c_white, fa_center);
+                    body_text(_cx, 158, set_uses_pad(_ks) ? "CONTROLLER" : "KEYBOARD", c_white, fa_center);
+                    body_text(_cx, 174, "Move: " + act_text(_ks, "left") + ", " + act_text(_ks, "right") + "    Down: " + act_text(_ks, "down"), c_white, fa_center);
+                    body_text(_cx, 190, "Jump: " + act_text(_ks, "jump") + "    Tongue: " + act_text(_ks, "tongue") + "    Parry: " + act_text(_ks, "parry"), c_white, fa_center);
+                    body_text(_cx, 206, "Roll (hold): " + act_text(_ks, "roll") + "    Boost: " + act_text(_ks, "boost"), c_white, fa_center);
                 }
                 title_arrow(320, 120, -1, _blink ? c_white : _hint_col);
                 title_arrow(340, 120, 1, _blink ? c_white : _hint_col);
                 if (_blink) hud_text(320, 240, "PRESS ENTER TO START", 0.45, fa_center);
                 if (settings.dev_level > 0) body_text(320, 264, "Starting at level " + string(settings.dev_level + 1) + " (Developer option)", make_colour_rgb(255, 170, 90), fa_center);
-                body_text(320, 286, "One gamepad plays as player 2; two gamepads give one each.  Keys: Options > Controls", _hint_col, fa_center);
+                body_text(320, 286, "Keyboard or controller, and the keys: Options > Change keys (both on controllers: one each)", _hint_col, fa_center);
                 body_text(320, 330, "Left / Right: swap snakes    Enter: start    Esc: back", _hint_col, fa_center);
                 break;
 
@@ -135,7 +135,7 @@ switch (state)
                     {
                         case "music":      _label = "Music volume"; break;
                         case "sfx":        _label = "Sound effects volume"; break;
-                        case "controls":   _label = "Change keys"; _value = "Enter >"; break;
+                        case "controls":   _label = "Keyboard / controller, keys"; _value = "Enter >"; break;
                         case "fullscreen": _label = "Full screen"; _value = settings.fullscreen ? "ON" : "OFF"; break;
                         case "dev_level":  _label = "Start at level"; _value = "< " + string(settings.dev_level + 1) + ": " + level_names[settings.dev_level] + " >"; break;
                         case "dev_lives":  _label = "Lives at the start"; _value = "< " + string(settings.dev_lives) + " >"; break;
@@ -173,12 +173,14 @@ switch (state)
                 var _sets = key_sets();
                 var _acts = key_actions();
                 var _set_name = _sets[keys_set].name;
-                var _keys = settings.keys[$ _set_name];
-                menu_panel(96, 36, 584, 274);
+                var _on_pad = set_uses_pad(_set_name);
+                var _binds = _on_pad ? settings.pads[$ _set_name] : settings.keys[$ _set_name];
+                var _first_act = 2;
+                menu_panel(96, 36, 584, 286);
                 // The key sets, as tabs.
                 for (var _i = 0; _i < array_length(_sets); _i++)
                 {
-                    var _tx = 200 + _i * 120;
+                    var _tx = 320 + (_i - (array_length(_sets) - 1) / 2) * 140;
                     var _on = _i == keys_set;
                     hud_text(_tx, 44, _sets[_i].label, 0.34, fa_center, _on ? _gold : _dim_col);
                     if (_on)
@@ -188,19 +190,32 @@ switch (state)
                         draw_set_colour(c_white);
                     }
                 }
-                var _set_about = ["Playing alone", "Two players on one keyboard: player 1 (top screen)", "Two players on one keyboard: player 2 (bottom screen)"];
-                body_text(320, 64, _set_about[keys_set], _hint_col, fa_center);
+                var _set_about = ["Playing alone, online, or player 1 (top screen) of two on one PC", "Two players on one PC: player 2 (bottom screen)"];
+                body_text(320, 62, _set_about[keys_set], _hint_col, fa_center);
 
-                // The table: one row per action, one column per key slot.
-                var _ty = 86;
+                // Keyboard or controller.
+                var _dev_on = keys_row == 1;
+                if (_dev_on)
+                {
+                    draw_set_colour(make_colour_rgb(60, 80, 160));
+                    draw_set_alpha(0.55);
+                    draw_roundrect(104, 79, 576, 97, false);
+                    draw_set_alpha(1);
+                    draw_set_colour(c_white);
+                }
+                body_text(110, 80, "Plays with", _dev_on ? _gold : c_white, fa_left);
+                body_text(450, 80, "< " + (_on_pad ? "CONTROLLER" : "KEYBOARD") + " >", _dev_on ? _gold : make_colour_rgb(140, 255, 140), fa_center);
+
+                // The table: one row per action, one column per key (or button) slot.
+                var _ty = 102;
                 body_text(110, _ty, "Action", _dim_col, fa_left);
-                for (var _c = 0; _c < KEY_SLOTS; _c++) body_text(290 + _c * 80, _ty, "Key " + string(_c + 1), _dim_col, fa_center);
+                for (var _c = 0; _c < KEY_SLOTS; _c++) body_text(290 + _c * 80, _ty, (_on_pad ? "Button " : "Key ") + string(_c + 1), _dim_col, fa_center);
                 for (var _i = 0; _i < array_length(_acts); _i++)
                 {
-                    var _ry = _ty + 18 + _i * 18;
-                    var _row_on = keys_row == _i + 1;
+                    var _ry = _ty + 16 + _i * 16;
+                    var _row_on = keys_row == _i + _first_act;
                     body_text(110, _ry, _acts[_i].label, _row_on ? _gold : c_white, fa_left);
-                    var _list = _keys[$ _acts[_i].name];
+                    var _list = _binds[$ _acts[_i].name];
                     for (var _c = 0; _c < KEY_SLOTS; _c++)
                     {
                         var _cx = 290 + _c * 80;
@@ -209,25 +224,27 @@ switch (state)
                         {
                             draw_set_colour(make_colour_rgb(60, 80, 160));
                             draw_set_alpha(0.6);
-                            draw_roundrect(_cx - 36, _ry - 1, _cx + 36, _ry + 16, false);
+                            draw_roundrect(_cx - 36, _ry - 1, _cx + 36, _ry + 15, false);
                             draw_set_alpha(1);
                             draw_set_colour(keys_wait ? _gold : make_colour_rgb(190, 150, 60));
-                            draw_roundrect(_cx - 36, _ry - 1, _cx + 36, _ry + 16, true);
+                            draw_roundrect(_cx - 36, _ry - 1, _cx + 36, _ry + 15, true);
                             draw_set_colour(c_white);
                         }
-                        var _txt = key_name(_list[_c]);
+                        var _txt = _on_pad ? pad_name(_list[_c]) : key_name(_list[_c]);
                         var _col = (_list[_c] < 0) ? make_colour_rgb(90, 100, 140) : c_white;
-                        if (key_clashes(settings.keys, _set_name, _acts[_i].name, _list[_c])) _col = make_colour_rgb(255, 110, 110);
-                        if (_cell_on && keys_wait) { _txt = _blink ? "press a key" : ""; _col = _gold; }
+                        var _clash = _on_pad ? pad_clashes(settings.pads, _set_name, _acts[_i].name, _list[_c]) : key_clashes(settings.keys, _set_name, _acts[_i].name, _list[_c]);
+                        if (_clash) _col = make_colour_rgb(255, 110, 110);
+                        if (_cell_on && keys_wait) { _txt = _blink ? (_on_pad ? "press a button" : "press a key") : ""; _col = _gold; }
                         body_text(_cx, _ry, _txt, _col, fa_center);
                     }
                 }
-                var _reset_row = array_length(_acts) + 1;
-                menu_list(320, 236, ["RESET TO DEFAULTS", "BACK"], keys_row - _reset_row, 20, 0.36);
-                if (keys_wait) body_text(320, 284, "Press the new key for " + string_lower(_acts[keys_row - 1].label) + "    (Esc: cancel)", _gold, fa_center);
-                else if (keys_note_t > 0) body_text(320, 284, keys_note, make_colour_rgb(255, 200, 120), fa_center);
-                body_text(320, 308, "Gamepads: stick / D-pad move, A jump, X tongue, hold RB / LB / Y roll, B boost.", _dim_col, fa_center);
-                body_text(320, 330, "Up / Down: choose    Left / Right: key slot    Enter: change    Delete: clear    Esc: back", _hint_col, fa_center);
+                var _reset_row = _first_act + array_length(_acts);
+                menu_list(320, 248, ["RESET TO DEFAULTS", "BACK"], keys_row - _reset_row, 20, 0.36);
+                if (keys_wait) body_text(320, 292, (_on_pad ? "Press the new button for " : "Press the new key for ") + string_lower(_acts[keys_row - _first_act].label) + (_on_pad ? "    (Start / Esc: cancel)" : "    (Esc: cancel)"), _gold, fa_center);
+                else if (keys_note_t > 0) body_text(320, 292, keys_note, make_colour_rgb(255, 200, 120), fa_center);
+                if (_on_pad) body_text(320, 310, "On a controller the left stick always moves too. Start pauses. Keys don't move this snake.", _dim_col, fa_center);
+                else body_text(320, 310, "Controllers don't move this snake: switch \"Plays with\" to use one.", _dim_col, fa_center);
+                body_text(320, 330, "Up / Down: choose    Left / Right: change    Enter / A: set    Delete / X: clear    Esc / B: back", _hint_col, fa_center);
                 break;
         }
         break;
@@ -298,7 +315,7 @@ switch (state)
                         title_arrow(500, 178, 1, _blink ? c_white : _hint_col);
                     }
                     var _mine = snakes[_my_c];
-                    body_text(320, 240, _mine.nice + ": " + string_replace(_mine.power, "C:", keys_text(settings.keys.solo.boost) + ":"), c_white, fa_center);
+                    body_text(320, 240, _mine.nice + ": " + string_replace(_mine.power, "C:", act_text("p1", "boost") + ":"), c_white, fa_center);
                     if (_n.role == "host")
                     {
                         if (_blink) hud_text(320, 258, "ENTER: START THE GAME", 0.45, fa_center, make_colour_rgb(160, 255, 140));
@@ -392,21 +409,26 @@ switch (state)
                 hud_text(_wx + _i * 26, _oy + 13, _found ? _ch : "?", 0.42, fa_center, _found ? c_white : make_colour_rgb(160, 170, 210));
             }
 
-            // A boss's name and health bar, under the word: only on the screen of a snake that
-            // is in the boss area (the other snake may still be far behind).
+            // A boss's name and health bar, at the bottom in the middle (between the lives and the
+            // misses, out of the way of the fight up top): only on the screen of a snake that is
+            // in the boss area (the other snake may still be far behind). While the SLINGSHOT
+            // meter is up there, the bar sits just above it.
             var _sees_boss = instance_exists(boss) && boss.active;
             if (_sees_boss && instance_exists(_p.inst)) _sees_boss = _p.inst.x > boss.arena_x1 - 200 && _p.inst.x < boss.arena_x2 + 200;
             if (_sees_boss)
             {
-                var _bw = 220;
+                var _meter = false;
+                with (obj_player) if (sling == "bow") { var _m = snug_partner(); if (instance_exists(_m) && _m.sling == "nocked") _meter = true; }
+                var _bw = 200;
                 var _bx = 320 - _bw / 2;
-                hud_text(320, _oy + 42, boss.boss_name, 0.36, fa_center, make_colour_rgb(255, 160, 120));
+                var _bt = _oy + _vh - (_meter ? 62 : 18);     // the bar's top
+                hud_text(320, _bt - 16, boss.boss_name, 0.32, fa_center, make_colour_rgb(255, 160, 120));
                 draw_set_colour(make_colour_rgb(20, 16, 40));
-                draw_roundrect(_bx - 3, _oy + 60, _bx + _bw + 3, _oy + 72, false);
+                draw_roundrect(_bx - 3, _bt, _bx + _bw + 3, _bt + 10, false);
                 var _f = max(0, boss.hp / boss.hp_max);
-                draw_rectangle_colour(_bx, _oy + 63, _bx + _bw * _f, _oy + 69, c_red, make_colour_rgb(255, 200, 60), make_colour_rgb(255, 200, 60), c_red, false);
+                draw_rectangle_colour(_bx, _bt + 3, _bx + _bw * _f, _bt + 7, c_red, make_colour_rgb(255, 200, 60), make_colour_rgb(255, 200, 60), c_red, false);
                 draw_set_colour(c_white);
-                draw_roundrect(_bx - 3, _oy + 60, _bx + _bw + 3, _oy + 72, true);
+                draw_roundrect(_bx - 3, _bt, _bx + _bw + 3, _bt + 10, true);
             }
 
             // Lives, bottom left: this snake's own head.
@@ -548,7 +570,7 @@ switch (state)
             draw_set_alpha(1);
             hud_text(320, 96, "LEVEL COMPLETE!", 0.8, fa_center, make_colour_rgb(160, 255, 140));
             hud_text(320, 140, word, 0.7, fa_center, make_colour_rgb(255, 220, 90));
-            body_text(320, 178, "Letters x1000, time bonus, and 500 for every miss you saved", c_white, fa_center);
+            body_text(320, 178, (array_length(pl) == 1) ? "Letters x1000, time bonus, and 500 for every miss you saved" : "Letters each found x1000, time bonus, and 500 for every miss you didn't make", c_white, fa_center);
             var _done = true;
             for (var _k = 0; _k < array_length(pl); _k++)
             {

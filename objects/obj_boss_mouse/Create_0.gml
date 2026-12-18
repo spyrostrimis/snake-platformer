@@ -19,19 +19,38 @@ bite_cd = 60;
 chomp_t = 0;            // (every PC) frames he's shown biting: the first few bite
 
 /// Bites snake _p (a snake of this PC): it's hurt, and its tail too sore to dash for a while.
+/// (A tail shield that covers it turns the bite away: no hurt, no sore tail.)
 bite_snake = function(_p)
 {
     var _g = obj_game;
     if (_p.invuln > 0) return;
+    var _hurt = false;
     with (_p)
     {
-        take_hit(sign(x - other.x));
-        bitten_t = 360;
+        _hurt = take_hit(sign(x - other.x), other.id);
+        if (_hurt) bitten_t = 360;
     }
+    if (!_hurt) return;
     _g.play_sfx(_g.sfx.bonk);
     _g.burst(_p.x, _p.y, c_white, 8);
     if (_p.skin.boost == "dash") _g.say("CHOMP! YOUR TAIL'S TOO SORE TO DASH NOW", 160, _p.stats);
     else _g.say("CHOMP!", 90, _p.stats);
+};
+
+/// A snake's tail shield turned him away: a charge bonks off it (dizzy, as off a wall, the time
+/// to strike), and a bite is cut short.
+on_parried = function()
+{
+    if (obj_game.net_mode == "client") return;
+    if (state == "charge")
+    {
+        state = "dizzy";
+        timer = 70;
+        vx = 0;
+        obj_game.play_sfx(obj_game.sfx.smash);
+        obj_game.shake(4);
+    }
+    else if (state == "bite") { state = "walk"; timer = 40; bite_cd = 60; vx = 0; }
 };
 
 /// Facing a snake, in his guard (walking, throwing, biting), he catches a red dash at his face

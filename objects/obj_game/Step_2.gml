@@ -3,6 +3,9 @@
 /// The parallax layers are placed per view by the sky layer's begin script.
 
 var _playing = (state == "play" || state == "paused" || state == "clear") && array_length(pl) > 0;
+
+// Creatures parried by a snake's tail shield are knocked back: here, after their own moves.
+if (state == "play") with (obj_enemy) if (knock_t > 0) parry_knock_step();
 set_split(_playing && array_length(pl) == 2 && net_mode == "");
 
 if (_playing)
@@ -39,9 +42,13 @@ if (_playing)
         {
             var _tx = _who.x - _vw / 2 + _who.facing * 70;
             var _ty = _who.y - _vh / 2 - 20;
-            // A boss up high (the bombard on its ship): the view rises to show it and the shore.
-            if (_boss_lock && !_wide && _who.x > boss.arena_x1 - 160) _ty = min(_ty, boss.cam_lock_y);
-            if (_wide && _who.x > boss.arena_x1 - 160)
+            // A boss up high (the bombard on its ship): the view rises to show it and the shore,
+            // once this snake is near it (the bombard: down at its shore, not as soon as the
+            // other snake wakes it).
+            var _rise_x = 0;
+            if (_boss_lock) _rise_x = variable_instance_exists(boss, "shore_x") ? boss.shore_x - 200 : boss.arena_x1 - 160;
+            if (_boss_lock && !_wide && _who.x > _rise_x) _ty = min(_ty, boss.cam_lock_y);
+            if (_wide && _who.x > _rise_x)
             {
                 _ty = min(_ty, split_on ? boss.shore_y + 30 - _vh : boss.cam_lock_y);
                 _tx = max(_tx, min(boss.x + 80 - _vw, _who.x - 80));
@@ -55,7 +62,10 @@ if (_playing)
             }
             // Near a combo spot for a super gem up high: the view rises to show the ledge.
             // (A spring up on a high ledge: the view rises just enough to show the ledge.)
-            with (obj_combo_spot) if (!done && (goal == "gem" || goal == "spring") && abs(_who.x - x) < 360 && abs(_who.y - y) < 200) _ty = min(_ty, land_top - ((goal == "gem") ? 50 : 16));
+            // It never rises so far that the snake drops out of the bottom of the view (a split-screen
+            // half is short: it can't always show both).
+            var _keep_ty = _who.y + 56 - _vh;
+            with (obj_combo_spot) if (!done && (goal == "gem" || goal == "spring" || (goal == "switch" && land_top > 0)) && abs(_who.x - x) < 360 && abs(_who.y - y) < 200) _ty = min(_ty, max(land_top - ((goal == "gem") ? 50 : 16), _keep_ty));
             _p.cam_x = cam_snap ? _tx : lerp(_p.cam_x, _tx, 0.1);
             _p.cam_y = cam_snap ? _ty : lerp(_p.cam_y, _ty, 0.12);
         }

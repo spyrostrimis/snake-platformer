@@ -27,6 +27,7 @@ if (ball)
         draw_set_alpha(1);
     }
     draw_sprite_ext(skin.ball, 0, x, y - 4, 1, 1, ball_angle, c_white, 1);
+    parry_draw_glow();
     exit;
 }
 
@@ -35,6 +36,10 @@ var _moving = abs(vx) > 0.3 && on_ground;
 var _n = body_len;
 // Out of a scorched egg: sooty for a while.
 var _soot = (smoke_t > 0) ? merge_colour(c_white, make_colour_rgb(90, 84, 80), min(1, smoke_t / 90) * 0.7) : c_white;
+var _bob = (on_ground && abs(vx) > 0.5) ? sin(_g.frame * 0.4) : 0;
+// Parrying: the tail curls round the head as a shield, so the head goes under it.
+var _shield = parry_t > 0;
+if (_shield) draw_sprite_ext(skin.head, image_index, x, y - 3, facing, 1, 0, _soot, 1);
 for (var _k = _n; _k >= 1; _k--)
 {
     var _p = segs[_k - 1];
@@ -68,8 +73,9 @@ for (var _k = _n; _k >= 1; _k--)
 }
 
 // Head (facing left or right), with a little bob while running.
-var _bob = (on_ground && abs(vx) > 0.5) ? sin(_g.frame * 0.4) : 0;
-draw_sprite_ext(skin.head, image_index, x, y - 3 + _bob, facing, 1, 0, _soot, 1);
+if (!_shield) draw_sprite_ext(skin.head, image_index, x, y - 3 + _bob, facing, 1, 0, _soot, 1);
+// The tail shield's glow (or the safe time's ring after a block).
+parry_draw_glow();
 // Out of a scorched egg: a firefighter's helmet.
 if (firehat) draw_sprite_ext(spr_firehat, 0, x - facing * 4, y - 14 + _bob, facing, 1, 0, c_white, 1);
 // With two players, a small P1 / P2 tag above the head.

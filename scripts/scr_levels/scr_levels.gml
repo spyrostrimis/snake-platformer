@@ -557,12 +557,10 @@ function level_shadowrock()
     lvl_put(L, "flag", 131, 10);
     lvl_put(L, "egg", 132, 10);
 
-    // ---- Hissandra's lair: two planks to wait on while her tail and venom land ----
+    // ---- Hissandra's lair: open floor, no planks (from a plank she was too easy to tongue) ----
     L.arena = [134, 162];
     lvl_put(L, "torch", 136, 5);
-    lvl_rect(L, 138, 8, 141, 8, T_ONEWAY);
     lvl_put(L, "torch", 145, 5);
-    lvl_rect(L, 148, 8, 151, 8, T_ONEWAY);
     lvl_put(L, "torch", 154, 5);
     lvl_put(L, "boss_cobra", 157, 10);
     lvl_put(L, "torch", 163, 6);
@@ -1430,17 +1428,19 @@ function level_volcano()
 
     // ---- The slab: a floor of rock right across, with a hole on the right to jump up through.
     //      The way on is the ledge 10 rows up on the left: Peto slingshots Sockee up there, and
-    //      Sockee kicks its spring down onto the slab for Peto. ----
+    //      Sockee pulls the switch on it, which drops a zigzag of logs from the slab up to the
+    //      ledge for Peto to climb (L.switch_logs: [x1, x2, row] each, see obj_switch). ----
     lvl_rect(L, 2, 66, 29, 66, T_SOLID);
     lvl_rect(L, 33, 66, 33, 66, T_SOLID);
     lvl_rect(L, 2, 56, 11, 56, T_SOLID);
-    lvl_put(L, "spring_up", 11, 55);
-    lvl_combo(L, "sling", 20, 65, -1, "spring", [2, 10, 56]);
+    lvl_put(L, "switch", 5, 55);
+    L.switch_logs = [[17, 20, 64], [13, 15, 62], [17, 19, 60], [13, 15, 58]];
+    lvl_combo(L, "sling", 20, 65, -1, "switch", [2, 10, 56]);
     lvl_put(L, "flag", 24, 65);
     lvl_put(L, "super_egg", 26, 65);   // two players only
 
     // ---- On up from the high ledge to the summit ----
-    lvl_rect(L, 14, 54, 17, 54, T_ONEWAY);      // (a log: the big spring throws a snake up through it)
+    lvl_rect(L, 14, 54, 17, 54, T_ONEWAY);
     lvl_rect(L, 20, 52, 23, 52, T_ONEWAY);
     lvl_rect(L, 25, 50, 29, 50, T_SOLID);
     lvl_rect(L, 30, 48, 33, 48, T_SOLID);
