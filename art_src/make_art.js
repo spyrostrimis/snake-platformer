@@ -2236,53 +2236,222 @@ function flameJet(f) {
 save("flame_0", 48, 30, flameJet(0));
 save("flame_1", 48, 30, flameJet(1));
 
-// ---------- The dragon: a great red-black dragon. 300 x 200, origin (150, 100), facing right;
-// its long tail streams out behind it, ending in a spiked club. Frames: flying (wings up),
-// flying (wings down), breathing fire (jaws open), tail slam (the tail swung down to the
-// ground behind it), hurt. ----------
-function canyonDragon(f) {
-  const sc = "#8a1a1a", scD = "#4a0a0a", scL = "#c8402a", belly = "#e8a05a", line = "#1a0404";
+// ---------- The dragon, Ignaroth: a great crimson fire dragon. 300 x 200, origin (150, 100),
+// facing right. Bat wings, a golden belly with embers glowing between its plates, swept-back
+// ivory horns and a long spiked tail ending in a bony club (his weak spot, so it's the
+// palest thing on him). Frames: flying (wings up), flying (wings down), breathing fire (jaws
+// open, his chest aglow), tail slam (the tail swung down to the ground behind him), hurt.
+// The game's hit spots are tied to these places: body (146, 108), head (260, 55), mouth
+// (280, 60), tail club (8, 90), or (18, 190) after a slam; the tail stays left of x 88. ----------
+const dragonPts = (p0, p1, p2, p3, n = 40) => {
+  // A cubic Bezier sampled into n + 1 points.
+  const a = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, u = 1 - t;
+    a.push([u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+            u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]);
+  }
+  return a;
+};
+const dragonFrame = (pts, i) => {
+  // The tangent and normal at point i (the normal is on the left of the way the points run).
+  const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  const tx = (b[0] - a[0]) / l, ty = (b[1] - a[1]) / l;
+  return [tx, ty, ty, -tx];
+};
+const dragonRibbon = (pts, w, off = () => 0) => {
+  // A band along pts, w(t) wide, its middle off(t) away along the normal.
+  const L = [], R = [];
+  pts.forEach((p, i) => {
+    const t = i / (pts.length - 1), [, , nx, ny] = dragonFrame(pts, i), o = off(t), h = w(t) / 2;
+    L.push([p[0] + nx * (o + h), p[1] + ny * (o + h)]);
+    R.push([p[0] + nx * (o - h), p[1] + ny * (o - h)]);
+  });
+  return "M" + L.concat(R.reverse()).map(([x, y]) => x.toFixed(1) + " " + y.toFixed(1)).join(" L") + " Z";
+};
+const dragonSpikes = (pts, t0, t1, n, edge, h, side, fill, line) => {
+  // n spikes from t0 to t1 along pts, on the side the normal points to (side 1) or away (-1),
+  // raked towards the end of pts; edge(t) is how far that side's edge is from the middle.
   let s = "";
-  // The tail: from the hip out behind (to the left), ending in a spiked club.
-  const tail = f === 3 ? `M96 112 Q60 140 40 170 Q30 186 20 192` : `M96 108 Q60 112 40 96 Q24 84 8 90`;
-  const tip = f === 3 ? [18, 190] : [8, 90];
-  s += `<path d="${tail}" stroke="${line}" stroke-width="22" fill="none" stroke-linecap="round"/>
-        <path d="${tail}" stroke="${sc}" stroke-width="17" fill="none" stroke-linecap="round"/>
-        <path d="${tail}" stroke="${scL}" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.6"/>
-        <circle cx="${tip[0]}" cy="${tip[1]}" r="14" fill="#e8d0a0" stroke="${line}" stroke-width="2.4"/>
-        ${[[-14, -6], [-4, -16], [10, -12], [12, 4], [-10, 10]].map(([dx, dy]) => `<path d="M${tip[0]} ${tip[1]} L${tip[0] + dx * 1.4} ${tip[1] + dy * 1.4}" stroke="#e8d0a0" stroke-width="4" stroke-linecap="round"/>`).join("")}`;
-  // The far wing.
-  const up = f === 0 || f === 2;
-  const wing = (ox, oy, dir) => up
-    ? `<path d="M${ox} ${oy} L${ox + dir * 10} ${oy - 70} L${ox + dir * 40} ${oy - 90} L${ox + dir * 60} ${oy - 60} L${ox + dir * 50} ${oy - 30} L${ox + dir * 60} ${oy - 10} Z" fill="${scD}" stroke="${line}" stroke-width="2"/>
-       <path d="M${ox} ${oy} L${ox + dir * 40} ${oy - 90} M${ox} ${oy} L${ox + dir * 60} ${oy - 60} M${ox} ${oy} L${ox + dir * 60} ${oy - 10}" stroke="${line}" stroke-width="2"/>`
-    : `<path d="M${ox} ${oy} L${ox + dir * 20} ${oy + 60} L${ox + dir * 50} ${oy + 76} L${ox + dir * 64} ${oy + 44} L${ox + dir * 60} ${oy + 20} Z" fill="${scD}" stroke="${line}" stroke-width="2"/>
-       <path d="M${ox} ${oy} L${ox + dir * 50} ${oy + 76} M${ox} ${oy} L${ox + dir * 64} ${oy + 44}" stroke="${line}" stroke-width="2"/>`;
-  s += wing(150, 82, -1);
-  // Body.
-  s += `<ellipse cx="146" cy="108" rx="58" ry="34" fill="${sc}" stroke="${line}" stroke-width="3"/>
-        <path d="M100 118 Q146 146 194 118 Q146 132 100 118 Z" fill="${belly}"/>
-        <path d="M104 86 L112 74 L120 84 L130 70 L140 82 L152 68 L162 82 L174 72 L180 86" fill="${scL}" stroke="${line}" stroke-width="1.6"/>`;
-  // Legs.
-  s += `<path d="M120 134 L114 156 L128 156 M170 134 L176 156 L188 156" stroke="${line}" stroke-width="8" stroke-linecap="round" fill="none"/>`;
-  // Neck and head.
-  const jaw = f === 2 ? 16 : 4;
-  s += `<path d="M188 100 Q210 70 228 64" stroke="${line}" stroke-width="26" fill="none" stroke-linecap="round"/>
-        <path d="M188 100 Q210 70 228 64" stroke="${sc}" stroke-width="21" fill="none" stroke-linecap="round"/>
-        <path d="M220 48 Q246 40 270 52 L284 58 Q276 64 262 64 L232 70 Z" fill="${sc}" stroke="${line}" stroke-width="2.4"/>
-        <path d="M232 70 L262 66 Q276 ${66 + jaw} 282 ${64 + jaw} Q258 ${76 + jaw} 236 ${76 + jaw * 0.4} Z" fill="${scD}" stroke="${line}" stroke-width="2.2"/>
-        <path d="M228 50 L218 30 L236 46 M240 46 L236 26 L250 44" fill="#e8d0a0" stroke="${line}" stroke-width="1.6"/>
-        <ellipse cx="248" cy="54" rx="6" ry="4" fill="#ffe24a" stroke="${line}" stroke-width="1.4"/><ellipse cx="249" cy="54" rx="1.6" ry="3.4" fill="#111"/>
-        <path d="M240 46 L256 52" stroke="${line}" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="276" cy="56" r="2" fill="${line}"/>`;
-  if (f === 2) s += `<path d="M282 ${64 + jaw / 2} L300 ${58 + jaw / 2} L296 ${66 + jaw / 2} L300 ${74 + jaw / 2} Z" fill="#ffa020"/>`;
-  if (f === 4) s += `<path d="M244 50 l8 4 l-8 4" stroke="${line}" stroke-width="2.6" fill="none"/>`;
-  // The near wing.
-  s += wing(140, 86, 1);
+  for (let k = 0; k < n; k++) {
+    const t = t0 + (t1 - t0) * k / Math.max(1, n - 1), i = Math.round(t * (pts.length - 1));
+    const [tx, ty, nx0, ny0] = dragonFrame(pts, i), nx = nx0 * side, ny = ny0 * side;
+    const e = edge(t) - 1, hh = h(t), p = pts[i];
+    const bx = p[0] + nx * e, by = p[1] + ny * e;
+    s += `<path d="M${(bx - tx * hh * 0.55).toFixed(1)} ${(by - ty * hh * 0.55).toFixed(1)} Q${(bx + nx * hh * 0.7 - tx * hh * 0.1).toFixed(1)} ${(by + ny * hh * 0.7 - ty * hh * 0.1).toFixed(1)} ${(bx + nx * hh + tx * hh * 0.6).toFixed(1)} ${(by + ny * hh + ty * hh * 0.6).toFixed(1)} Q${(bx + nx * hh * 0.25 + tx * hh * 0.35).toFixed(1)} ${(by + ny * hh * 0.25 + ty * hh * 0.35).toFixed(1)} ${(bx + tx * hh * 0.45).toFixed(1)} ${(by + ty * hh * 0.45).toFixed(1)} Z" fill="${fill}" stroke="${line}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  }
+  return s;
+};
+function canyonDragon(f) {
+  const line = "#1e0406", sc = "#b3221e", scD = "#6a0e10", scL = "#ff7a52", gold = "#ffd46a", seam = f === 2 ? "#ffe680" : "#b85a1c";
+  const lerp = (a, b) => (t) => a + (b - a) * t;
+  let s = "";
+  const up = f === 0 || f === 2 || f === 4;
+  // A bat wing: shoulder S, elbow E, wrist W, finger tips F (in order, outermost first), its
+  // trailing edge back to the body at B. Arm and finger bones over a glowing membrane.
+  const wing = (S, E, W, F, B, grad, bone) => {
+    const pts = [W].concat(F);
+    let m = `M${S} L${E} L${W} L${F[0]}`;
+    for (let i = 1; i < F.length; i++) {
+      const a = F[i - 1], b = F[i];
+      m += ` Q${(a[0] + b[0]) / 2 * 0.72 + W[0] * 0.28} ${(a[1] + b[1]) / 2 * 0.72 + W[1] * 0.28} ${b}`;
+    }
+    const a = F[F.length - 1];
+    m += ` Q${(a[0] + B[0]) / 2 * 0.7 + W[0] * 0.3} ${(a[1] + B[1]) / 2 * 0.7 + W[1] * 0.3} ${B} Q${(B[0] + S[0]) / 2} ${(B[1] + S[1]) / 2 - 4} ${S} Z`;
+    let w = `<path d="${m}" fill="url(#${grad})" stroke="${line}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    w += F.map((p) => `<path d="M${W} L${p}" stroke="${line}" stroke-width="4.4" stroke-linecap="round"/><path d="M${W} L${p}" stroke="${bone}" stroke-width="2" stroke-linecap="round"/>`).join("");
+    w += `<path d="M${S} L${E} L${W}" stroke="${line}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <path d="M${S} L${E} L${W}" stroke="${bone}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <circle cx="${E[0]}" cy="${E[1]}" r="4" fill="${bone}" stroke="${line}" stroke-width="1.6"/>`;
+    // The thumb claw at the wrist, and a little claw at each finger tip.
+    const tx = W[0] - E[0], ty = W[1] - E[1], tl = Math.hypot(tx, ty);
+    w += `<path d="M${W[0] - 3} ${W[1] + 2} Q${W[0] + tx / tl * 10} ${W[1] + ty / tl * 10 - 2} ${W[0] + tx / tl * 14 + 4} ${W[1] + ty / tl * 14 + 3} Q${W[0] + tx / tl * 6 + 2} ${W[1] + ty / tl * 6 + 2} ${W[0] + 3} ${W[1] + 3} Z" fill="#f4e4c0" stroke="${line}" stroke-width="1.4"/>`;
+    w += `<circle cx="${W[0]}" cy="${W[1]}" r="4.6" fill="${bone}" stroke="${line}" stroke-width="1.6"/>`;
+    return w;
+  };
+  const wingUp = (grad, bone) => wing([166, 86], [140, 50], [164, 12], [[124, 2], [96, 14], [88, 42]], [122, 86], grad, bone);
+  const wingDown = (grad, bone) => wing([176, 92], [150, 124], [166, 160], [[128, 188], [102, 172], [96, 140]], [122, 112], grad, bone);
+  // The far wing, behind everything.
+  s += `<g transform="${up ? "translate(-10 0) rotate(-5 166 86) translate(166 86) scale(0.9) translate(-166 -86)" : "translate(6 -4) rotate(-10 178 90)"}">${up ? wingUp("dgWingFar", "#7a1416") : wingDown("dgWingFar", "#7a1416")}</g>`;
+  // The far legs, in shadow.
+  const leg = (fill, dx, dy) => {
+    const claw = (x, y, a) => `<path d="M${x} ${y} q${4 * Math.cos(a)} ${-1 + 4 * Math.sin(a)} ${7 * Math.cos(a)} ${6 * Math.sin(a) + 2} q${-3} ${-1} ${-6} ${-3} Z" fill="#f4e4c0" stroke="${line}" stroke-width="1.2"/>`;
+    return `<g transform="translate(${dx} ${dy})">
+      <path d="M112 132 Q106 150 100 160" stroke="${line}" stroke-width="14" stroke-linecap="round" fill="none"/>
+      <path d="M112 132 Q106 150 100 160" stroke="${fill}" stroke-width="9.5" stroke-linecap="round" fill="none"/>
+      <path d="M100 124 Q108 104 132 110 Q146 120 136 136 Q122 146 108 142 Q98 136 100 124 Z" fill="${fill}" stroke="${line}" stroke-width="2.2"/>
+      <path d="M106 120 Q116 110 130 114" stroke="#ff8a62" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="${dx ? 0 : 0.5}"/>
+      <path d="M92 162 Q100 156 110 160 Q108 166 100 166 Z" fill="${fill}" stroke="${line}" stroke-width="2"/>
+      ${claw(104, 164, 1.2)}${claw(97, 164, 1.6)}${claw(110, 162, 0.8)}
+      <path d="M190 126 Q196 140 204 148" stroke="${line}" stroke-width="12" stroke-linecap="round" fill="none"/>
+      <path d="M190 126 Q196 140 204 148" stroke="${fill}" stroke-width="8" stroke-linecap="round" fill="none"/>
+      <circle cx="205" cy="149" r="5.5" fill="${fill}" stroke="${line}" stroke-width="1.8"/>
+      ${claw(206, 152, 1.0)}${claw(210, 150, 0.4)}</g>`;
+  };
+  s += leg("#6a1012", 10, -4);
+  // The tail: from the hip out behind (to the left), tapering, spiked along the top, its
+  // golden underside running on from the belly, ending in the club.
+  const tp = f === 3 ? dragonPts([104, 118], [70, 130], [38, 146], [24, 182]) : dragonPts([104, 114], [66, 132], [44, 76], [16, 90]);
+  const club = f === 3 ? [18, 190] : [8, 90];
+  const tw = lerp(30, 9);
+  s += dragonSpikes(tp, 0.12, 0.86, 7, (t) => tw(t) / 2, lerp(13, 6), -1, "#3a0a0c", line);
+  s += `<path d="${dragonRibbon(tp, tw)}" fill="url(#dgBody)" stroke="${line}" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="${dragonRibbon(tp, lerp(11, 3), (t) => tw(t) / 2 - lerp(11, 3)(t) / 2 - 1.5)}" fill="url(#dgBelly)"/>
+        <path d="${dragonRibbon(tp, lerp(4, 1.5), (t) => 5 - tw(t) / 2)}" fill="${scL}" opacity="0.55"/>`;
+  // The club: a knob of bone bristling with spikes (none on the side the tail joins it).
+  const last = tp[tp.length - 4], ta = Math.atan2(last[1] - club[1], last[0] - club[0]);
+  let spikes = "";
+  for (let k = 0; k < 8; k++) {
+    const a = ta + Math.PI / 4 + k * (Math.PI * 1.5) / 7;
+    const c = Math.cos(a), sn = Math.sin(a), px = -sn, py = c;
+    spikes += `<path d="M${club[0] + c * 11 + px * 5} ${club[1] + sn * 11 + py * 5} L${club[0] + c * 26} ${club[1] + sn * 26} L${club[0] + c * 11 - px * 5} ${club[1] + sn * 11 - py * 5} Z" fill="url(#dgHorn)" stroke="${line}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  }
+  s += spikes + `<circle cx="${club[0]}" cy="${club[1]}" r="15" fill="url(#dgClub)" stroke="${line}" stroke-width="2.6"/>
+        <path d="M${club[0] - 8} ${club[1] - 6} Q${club[0] - 2} ${club[1] - 12} ${club[0] + 6} ${club[1] - 9}" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.8"/>
+        <path d="M${club[0] - 4} ${club[1] + 3} l4 -3 l3 5 M${club[0] + 5} ${club[1] + 4} l3 -4" stroke="#8a6a3a" stroke-width="1.6" fill="none"/>
+        <circle cx="${club[0] + Math.cos(ta) * 14}" cy="${club[1] + Math.sin(ta) * 14}" r="6" fill="${scD}" stroke="${line}" stroke-width="2"/>`;
+  // The body: a deep chest, the back curving down to the hips.
+  const body = "M92 112 C98 84 128 74 158 78 C182 80 200 86 208 100 C216 116 208 136 188 144 C162 154 124 152 104 140 C92 132 88 122 92 112 Z";
+  const back = dragonPts([204, 96], [190, 82], [130, 70], [96, 104]);
+  s += dragonSpikes(back, 0.05, 0.9, 7, () => 1, (t) => 17 - 8 * Math.abs(t - 0.4), -1, "#3a0a0c", line);
+  s += `<clipPath id="dgClip"><path d="${body}"/></clipPath>
+        <path d="${body}" fill="url(#dgBody)" stroke="${line}" stroke-width="3"/>
+        <g clip-path="url(#dgClip)">`;
+  // The belly, in golden plates; the seams glow with the fire inside him.
+  const bc = dragonPts([90, 118], [122, 146], [178, 142], [214, 102]);
+  s += `<path d="M${bc.map(([x, y]) => x.toFixed(1) + " " + y.toFixed(1)).join(" L")} L214 170 L90 170 Z" fill="url(#dgBelly)" stroke="${line}" stroke-width="2.4"/>`;
+  for (let k = 4; k < bc.length - 2; k += 4) {
+    const [, , nx, ny] = dragonFrame(bc, k), p = bc[k];
+    s += `<path d="M${p[0].toFixed(1)} ${p[1].toFixed(1)} l${(-nx * 34).toFixed(1)} ${(-ny * 34).toFixed(1)}" stroke="${seam}" stroke-width="${f === 2 ? 2.6 : 1.8}" ${f === 2 ? 'filter="url(#dgBlur)"' : ""}/>`;
+  }
+  // Scales and a sheen along his back.
+  [[118, 100], [134, 92], [150, 100], [166, 92], [182, 102], [128, 112], [146, 116], [164, 112], [196, 108]].forEach(([x, y]) =>
+    s += `<path d="M${x - 5} ${y} q5 6 10 0" stroke="${scD}" stroke-width="1.8" fill="none" opacity="0.7"/>`);
+  s += `<path d="M104 102 Q128 82 168 84 Q192 86 202 98" stroke="${scL}" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.5"/></g>`;
+  // The neck, golden down the throat, spiked down the back, up to the head.
+  const np = dragonPts([188, 104], [208, 96], [214, 70], [242, 58], 30);
+  const nw = lerp(38, 26);
+  s += dragonSpikes(np, 0.1, 0.8, 4, (t) => nw(t) / 2, lerp(13, 9), 1, "#3a0a0c", line);
+  s += `<path d="${dragonRibbon(np, nw)}" fill="url(#dgBody)" stroke="${line}" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="${dragonRibbon(np, lerp(15, 10), (t) => -(nw(t) / 2 - lerp(15, 10)(t) / 2 - 1.5))}" fill="url(#dgBelly)"/>`;
+  for (let k = 5; k < np.length - 3; k += 5) {
+    const [, , nx, ny] = dragonFrame(np, k), p = np[k], e = nw(k / (np.length - 1)) / 2;
+    s += `<path d="M${(p[0] - nx * (e - 14)).toFixed(1)} ${(p[1] - ny * (e - 14)).toFixed(1)} l${(-nx * 13).toFixed(1)} ${(-ny * 13).toFixed(1)}" stroke="${seam}" stroke-width="1.6"/>`;
+  }
+  if (f === 2) {
+    // Breathing fire: his chest and throat glow.
+    s += `<ellipse cx="200" cy="108" rx="30" ry="24" fill="url(#dgGlow)"/><ellipse cx="222" cy="80" rx="16" ry="20" fill="url(#dgGlow)"/>`;
+  }
+  // The head. Jaw open wide to breathe fire, a little to roar when hurt.
+  const ja = f === 2 ? 26 : f === 4 ? 18 : 4;
+  const horn = (pts, w, fill) => `<path d="${dragonRibbon(pts, w)}" fill="${fill}" stroke="${line}" stroke-width="2" stroke-linejoin="round"/>`;
+  const farHorn = dragonPts([240, 44], [228, 32], [214, 30], [198, 34], 20);
+  const nearHorn = dragonPts([246, 40], [236, 22], [222, 12], [202, 12], 24);
+  s += horn(farHorn, lerp(10, 1.5), "#b89868");
+  // Frills behind the jaw.
+  s += `<path d="M236 58 L214 56 L232 50 Z M238 66 L216 74 L236 60 Z" fill="url(#dgHorn)" stroke="${line}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  // Inside the mouth (only seen when it opens), then the lower jaw with its teeth.
+  const jr = (x, y) => {
+    const a = ja * Math.PI / 180, dx = x - 244, dy = y - 63;
+    return [244 + dx * Math.cos(a) - dy * Math.sin(a), 63 + dx * Math.sin(a) + dy * Math.cos(a)];
+  };
+  const jt = jr(288, 62);
+  s += `<path d="M244 62 L292 60 L${jt[0].toFixed(1)} ${jt[1].toFixed(1)} Z" fill="#4a0408" stroke="${line}" stroke-width="2"/>`;
+  if (ja > 10) s += `<path d="M250 66 Q${(jt[0] - 14).toFixed(1)} ${(jt[1] - 6).toFixed(1)} ${(jt[0] - 6).toFixed(1)} ${(jt[1] - 10).toFixed(1)}" stroke="#d8405a" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+  s += `<g transform="rotate(${ja} 244 63)">
+        ${[258, 268, 278].map((x) => `<path d="M${x} 62 l3 -6 l3 6 Z" fill="#fff8e8" stroke="${line}" stroke-width="1"/>`).join("")}
+        <path d="M240 62 L290 61 Q292 68 284 70 L254 75 Q242 74 240 62 Z" fill="url(#dgBody)" stroke="${line}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M252 72 L282 68" stroke="${gold}" stroke-width="2.4" opacity="0.8"/>
+        <path d="M262 74 l-2 6 l6 -5 M274 72 l0 6 l5 -6" fill="#f4e4c0" stroke="${line}" stroke-width="1.2"/></g>`;
+  // The skull: a long snout, a heavy brow.
+  s += `<path d="M230 52 C232 36 250 30 266 37 L288 45 Q298 48 298 56 L293 61 L252 64 Q236 66 230 52 Z" fill="url(#dgBody)" stroke="${line}" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M244 38 Q262 34 286 46" stroke="${scL}" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.6"/>
+        ${[256, 264, 272, 281].map((x) => `<path d="M${x} 61.5 l2.5 ${x === 281 ? 9 : 5} l2.5 ${x === 281 ? -9 : -5} Z" fill="#fff8e8" stroke="${line}" stroke-width="1"/>`).join("")}
+        <path d="M286 49 q4 -1 6 2" stroke="${line}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M244 56 q4 3 8 0 M240 48 q4 3 7 0" stroke="${scD}" stroke-width="1.6" fill="none" opacity="0.8"/>`;
+  s += horn(nearHorn, lerp(13, 1.5), "url(#dgHorn)");
+  s += [0.25, 0.45, 0.65].map((t) => {
+    const i = Math.round(t * 24), [, , nx, ny] = dragonFrame(nearHorn, i), p = nearHorn[i], h = (13 - 11.5 * t) / 2;
+    return `<path d="M${(p[0] + nx * h).toFixed(1)} ${(p[1] + ny * h).toFixed(1)} L${(p[0] - nx * h).toFixed(1)} ${(p[1] - ny * h).toFixed(1)}" stroke="#8a6a3a" stroke-width="1.4"/>`;
+  }).join("");
+  // The eye: a glowing slit under a scowling brow (screwed shut when hurt).
+  if (f === 4) {
+    s += `<path d="M250 41 L264 47 L251 51" stroke="${line}" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M268 34 l4 -6 M274 38 l6 -3 M262 32 l0 -6" stroke="#ffd040" stroke-width="2.4" stroke-linecap="round"/>`;
+  } else {
+    s += `<circle cx="259" cy="46" r="${f === 2 ? 13 : 10}" fill="url(#dgGlow)"/>
+          <path d="M249 46 Q257 39 268 46 Q259 52 249 46 Z" fill="url(#dgEye)" stroke="${line}" stroke-width="1.6"/>
+          <ellipse cx="260" cy="46" rx="1.6" ry="4" fill="#3a0404"/><circle cx="256" cy="44" r="1.2" fill="#fff"/>`;
+  }
+  s += `<path d="M244 41 Q256 31 274 44 L270 46 Q257 38 246 45 Z" fill="${line}"/>`;
+  if (f === 0 || f === 1) {
+    // Smoke curling up from his nostril.
+    const o = f * 3;
+    s += `<g fill="#6a5a58" opacity="0.55"><circle cx="${294 + o}" cy="${42 - o}" r="3.4"/><circle cx="${297 - o}" cy="${33 - o}" r="4.4"/><circle cx="${293 + o}" cy="${23 - o}" r="5"/></g>`;
+  }
+  if (f === 2) {
+    // A gout of flame from his jaws.
+    s += `<path d="M286 62 Q298 50 304 46 L304 92 Q296 86 284 70 Z" fill="#ff4a14" opacity="0.9"/>
+          <path d="M286 63 Q298 56 304 55 L304 83 Q296 78 286 68 Z" fill="#ffa020"/>
+          <path d="M287 64 Q298 62 304 62 L304 74 Q296 72 287 67 Z" fill="#fff4b0"/>`;
+  }
+  // The near legs, then the near wing over everything.
+  s += leg("url(#dgBody)", 0, 0);
+  s += up ? wingUp("dgWing", sc) : wingDown("dgWing", sc);
   return s;
 }
+const dragonDefs = `<radialGradient id="dgBody" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#f0503c"/><stop offset="0.55" stop-color="#b3221e"/><stop offset="1" stop-color="#5e0c10"/></radialGradient>
+<linearGradient id="dgBelly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="0.5" stop-color="#f0a040"/><stop offset="1" stop-color="#b8601e"/></linearGradient>
+<radialGradient id="dgWing" gradientUnits="userSpaceOnUse" cx="170" cy="90" r="105"><stop offset="0" stop-color="#4a080c"/><stop offset="0.55" stop-color="#8e1a1a"/><stop offset="1" stop-color="#e8603a"/></radialGradient>
+<radialGradient id="dgWingFar" gradientUnits="userSpaceOnUse" cx="170" cy="90" r="105"><stop offset="0" stop-color="#2e0406"/><stop offset="0.6" stop-color="#5a0e10"/><stop offset="1" stop-color="#9a2e20"/></radialGradient>
+<linearGradient id="dgHorn" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff6dc"/><stop offset="0.6" stop-color="#e0c08a"/><stop offset="1" stop-color="#8a6a3a"/></linearGradient>
+<radialGradient id="dgClub" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#fffaf0"/><stop offset="0.55" stop-color="#ead0a0"/><stop offset="1" stop-color="#a07a44"/></radialGradient>
+<radialGradient id="dgEye" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#fffbd0"/><stop offset="0.5" stop-color="#ffd02a"/><stop offset="1" stop-color="#ff7a10"/></radialGradient>
+<radialGradient id="dgGlow"><stop offset="0" stop-color="#ffe060" stop-opacity="0.85"/><stop offset="0.45" stop-color="#ff9a20" stop-opacity="0.5"/><stop offset="1" stop-color="#ff5a10" stop-opacity="0"/></radialGradient>
+<filter id="dgBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="0.8"/></filter>`;
 // (Saved 20 px wider, everything 16 px right, so the tail club fits: 320 x 200, origin (166, 100).)
-for (let f = 0; f < 5; f++) save("dragon_" + f, 320, 200, `<g transform="translate(16 0)">${canyonDragon(f)}</g>`);
+for (let f = 0; f < 5; f++) save("dragon_" + f, 320, 200, `<g transform="translate(16 0)">${canyonDragon(f)}</g>`, dragonDefs);
 
 // ---------- A firefighter's helmet: what a snake wears after hatching from a scorched egg.
 // 44 x 30, origin (22, 22) (the brim), facing right.
