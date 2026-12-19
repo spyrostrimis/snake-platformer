@@ -20,7 +20,7 @@ timer--;
 if (hp < last_hp)
 {
     last_hp = hp;
-    hurt_t = max(hurt_t, 60);
+    safe_for(60);
     state = "roar";
     timer = 32;
     vx = 0;

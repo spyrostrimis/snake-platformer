@@ -20,7 +20,7 @@ timer--;
 if (hp < last_hp)
 {
     last_hp = hp;
-    hurt_t = max(hurt_t, 70);
+    safe_for(70);
     state = "recoil";
     timer = 34;
     vx = 0;

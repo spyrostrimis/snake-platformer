@@ -17,7 +17,7 @@ if (hp < last_hp)
     timer = 34;
     vx = 0;
     vy = -5;                    // springs up, shaking anyone off her back
-    hurt_t = max(hurt_t, 90);   // bristling (and safe) for 1.5 seconds
+    safe_for(90);   // bristling (and safe) for 1.5 seconds
     _g.play_sfx(_g.sfx.hiss);
     var _n = _angry ? 9 : 7;
     for (var _k = 0; _k < _n; _k++)

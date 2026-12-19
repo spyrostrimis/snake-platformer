@@ -1451,7 +1451,7 @@ net_apply_event = function(_e)
         case "bhit":
             // A hit the host counted (either snake's: the joiner's own only shows now).
             var _bo = net_find(obj_enemy, _e.i);
-            if (_bo != noone) { play_sfx(sfx.boss_hit); _bo.hit_flash_t = _bo.hit_flash_time; burst(_bo.x, _bo.y - 10, make_colour_rgb(255, 230, 90), 10); }
+            if (_bo != noone) { play_sfx(sfx.boss_hit); _bo.hit_flash_at = frame; burst(_bo.x, _bo.y - 10, make_colour_rgb(255, 230, 90), 10); }
             break;
 
         case "spawn":
@@ -1499,7 +1499,14 @@ net_apply_event = function(_e)
         case "hit":
             var _en = net_find(obj_enemy, _e.i);
             var _by = (array_length(pl) == 2) ? pl[1].inst : noone;
-            if (_en != noone && instance_exists(_by)) with (_en) kill(_e.d, _by);
+            if (_en != noone && instance_exists(_by)) with (_en)
+            {
+                // (A boss's safe time after a tongue lash is hardly any: it needs to know.)
+                var _boss = object_is_ancestor(object_index, obj_boss);
+                if (_boss) tongue_blow = variable_struct_exists(_e, "tg") && _e.tg == 1;
+                kill(_e.d, _by);
+                if (_boss && instance_exists(id)) tongue_blow = false;
+            }
             break;
 
         case "dsfx":

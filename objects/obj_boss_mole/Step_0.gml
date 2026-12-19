@@ -12,7 +12,7 @@ timer--;
 if (hp < last_hp)
 {
     last_hp = hp;
-    hurt_t = max(hurt_t, 90);
+    safe_for(90);
     state = "curl";
     timer = 14;
     vx = 0;

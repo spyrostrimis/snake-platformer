@@ -1,5 +1,5 @@
 /// The frog queen (art 0.8 scale, her feet at the bottom of the sprite). Licking, her tongue
-/// shoots out to the nearest mosquito; flashing white when hit.
+/// shoots out to the nearest mosquito; white when hit, then fading in and out while safe.
 var _f = floor(image_index);
 if (_f == 4)
 {
@@ -14,5 +14,5 @@ if (_f == 4)
 }
 var _flash = flash_white();
 if (_flash) gpu_set_fog(true, c_white, 0, 0);
-draw_sprite_ext(sprite_index, _f, x, y + hh, facing * art_scale, art_scale, 0, c_white, 1);
+draw_sprite_ext(sprite_index, _f, x, y + hh, facing * art_scale, art_scale, 0, c_white, safe_alpha());
 if (_flash) gpu_set_fog(false, c_white, 0, 0);
