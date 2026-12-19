@@ -38,6 +38,11 @@ boss_safe_t = 0;
 bitten_t = 0;
 firehat = false;
 smoke_t = 0;
+// The tail shield: the partner never parries, but the snake's Draw reads these.
+parry_t = 0;
+parry_safe_t = 0;
+parry_flash = 0;
+parry_draw_glow = function() {};
 
 // SNUG-ATTACK and THE SLINGSHOT (the same variables as the snake's; see scr_snug, scr_sling).
 snug = "";
