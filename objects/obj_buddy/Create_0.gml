@@ -43,6 +43,8 @@ parry_t = 0;
 parry_safe_t = 0;
 parry_flash = 0;
 parry_draw_glow = function() {};
+// A boss's blow's red star: bosses never hit the partner, but the snake's Draw calls this.
+pow_draw = function() {};
 
 // SNUG-ATTACK and THE SLINGSHOT (the same variables as the snake's; see scr_snug, scr_sling).
 snug = "";
