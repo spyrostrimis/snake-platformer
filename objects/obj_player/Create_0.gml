@@ -36,7 +36,7 @@ boost_speed = 9;        // red dash speed (pixels per frame)
 sprung = false;         // rising from a spring: letting go of jump must not cut it short
 invuln = 0;
 // Hit by a boss: a red comic star pops up where the blow landed and goes along with the
-// snake as it's knocked back, then fades (take_hit sets it, the Draw End event draws it).
+// snake as it's knocked back, then fades (take_hit sets it, pow_draw draws it, behind the snake).
 // pow_spikes holds each spike's length, so every star is jagged in its own way.
 pow_time = 18;          // how long a star lasts
 pow_t = 0;
@@ -356,6 +356,44 @@ boost_into_boss = function(_boss)
     boost_t = 0;
     boost_cd = 20;
     return false;
+};
+
+/// Draws the red comic star of a boss's blow (see pow_at), just behind the snake (its Draw
+/// event draws it first, even while the snake blinks): it's there at once, big, on the spot of
+/// the snake that was hit (it goes along as the snake is knocked back), settles, then fades.
+pow_draw = function()
+{
+    if (pow_t <= 0 || hidden) return;
+    var _age = pow_time - pow_t;
+    var _scale = (_age < 5) ? lerp(1.3, 1, _age / 5) : 1;
+    var _alpha = min(1, pow_t / 6);
+    var _px = x + pow_dx;
+    var _py = y + pow_dy;
+    var _r = 20 * _scale;
+    var _n = array_length(pow_spikes);
+
+    // Three layers of the same jagged star: a yellow burst, the red star, a white-hot middle.
+    var _layers = [
+        [1.3, 0.62, make_colour_rgb(255, 220, 60)],
+        [1.0, 0.5, make_colour_rgb(230, 30, 30)],
+        [0.38, 0.5, make_colour_rgb(255, 245, 200)],
+    ];
+    for (var _l = 0; _l < array_length(_layers); _l++)
+    {
+        var _out = _r * _layers[_l][0];
+        var _in = _out * _layers[_l][1];
+        var _col = _layers[_l][2];
+        draw_primitive_begin(pr_trianglefan);
+        draw_vertex_colour(_px, _py, _col, _alpha);
+        for (var _i = 0; _i <= _n * 2; _i++)
+        {
+            var _k = _i mod (_n * 2);
+            var _len = (_k mod 2 == 0) ? _out * pow_spikes[_k div 2] : _in;
+            var _a = pow_angle + _k * 180 / _n;
+            draw_vertex_colour(_px + lengthdir_x(_len, _a), _py + lengthdir_y(_len, _a), _col, _alpha);
+        }
+        draw_primitive_end();
+    }
 };
 
 /// Pops up the red star of a boss's blow where it landed: the edge of the snake facing what
