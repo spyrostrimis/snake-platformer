@@ -35,13 +35,13 @@ boost_dir = 1;          // red dash direction
 boost_speed = 9;        // red dash speed (pixels per frame)
 sprung = false;         // rising from a spring: letting go of jump must not cut it short
 invuln = 0;
-// Hit by a boss: a red comic star pops up where the blow landed, then fades (take_hit sets it,
-// the Draw End event draws it). pow_spikes holds each spike's length, so every star is jagged
-// in its own way.
-pow_time = 28;          // how long a star lasts
+// Hit by a boss: a red comic star pops up where the blow landed and goes along with the
+// snake as it's knocked back, then fades (take_hit sets it, the Draw End event draws it).
+// pow_spikes holds each spike's length, so every star is jagged in its own way.
+pow_time = 18;          // how long a star lasts
 pow_t = 0;
-pow_x = 0;
-pow_y = 0;
+pow_dx = 0;             // where it is, from the snake's x, y
+pow_dy = 0;
 pow_angle = 0;
 pow_spikes = [];
 ball = false;
@@ -359,7 +359,8 @@ boost_into_boss = function(_boss)
 };
 
 /// Pops up the red star of a boss's blow where it landed: the edge of the snake facing what
-/// hit it (_from, as for take_hit), or, with nothing given, the side the blow came from.
+/// hit it (_from, as for take_hit), or, with nothing given, the side the blow came from. It
+/// stays on that spot of the snake while the snake flies back.
 pow_at = function(_dir, _from = noone)
 {
     var _px = x - _dir * hw;
@@ -372,8 +373,8 @@ pow_at = function(_dir, _from = noone)
         _px = clamp(_sx, x - hw, x + hw);
         _py = clamp(_sy, y - hh, y + hh);
     }
-    pow_x = _px;
-    pow_y = _py;
+    pow_dx = _px - x;
+    pow_dy = _py - y;
     pow_t = pow_time;
     pow_angle = random(360);
     pow_spikes = [];
