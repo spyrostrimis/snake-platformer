@@ -78,8 +78,9 @@ parry_reflect = function(_p)
     return true;
 };
 
-/// A parried projectile ran into a creature or a boss: it hits it (a skeleton's bones just
-/// clank). It counts wherever it touches (the body's box or its picture), and a boss's safe
+/// A parried projectile ran into a creature or a boss: it hits it, even one only a boost can
+/// hurt (a skeleton, Rex Bonejaw: his own rocks and shockwaves sent back crack his bones). It
+/// counts wherever it touches (the body's box or its picture), and a boss's safe
 /// time after a hit doesn't turn it away, once per parry: if one parry sent back several (a
 /// fan of hairballs), only the first to land skips the safe time, so a volley can't hit a boss
 /// again and again. Returns true if it struck something (and is gone).
@@ -101,16 +102,43 @@ reflect_strike = function()
     var _key = reflect_key;
     with (_struck)
     {
-        if (boost_only && !stomp_breaks) clank();
-        else
-        {
-            if (object_is_ancestor(object_index, obj_boss) && reflect_last != _key) { hurt_t = 0; reflect_last = _key; }
-            kill(1, _by);
-        }
+        if (object_is_ancestor(object_index, obj_boss) && reflect_last != _key) { hurt_t = 0; reflect_last = _key; }
+        kill(1, _by);
     }
     _g.burst(x, y, c_white, 8);
     instance_destroy();
     return true;
+};
+
+/// A parried boulder rolling back: it flattens every creature it rolls into, skeletons too,
+/// and keeps rolling. A boss it rolls into takes one hit (once per boulder, even in its safe
+/// time).
+rolled = [];            // what this boulder already ran over
+reflect_sweep = function()
+{
+    var _hx = x;
+    var _hy = y;
+    var _hit = [];
+    var _done = rolled;
+    with (obj_enemy)
+    {
+        if (is_harmless() || array_contains(_done, id)) continue;
+        var _in_box = abs(x - _hx) < hw + 14 && abs(y - _hy) < hh + 14;
+        var _in_pic = sprite_index != -1 && _hx > bbox_left - 12 && _hx < bbox_right + 12 && _hy > bbox_top - 12 && _hy < bbox_bottom + 12;
+        if (_in_box || _in_pic) array_push(_hit, id);
+    }
+    var _by = reflect_by;
+    for (var _i = 0; _i < array_length(_hit); _i++)
+    {
+        var _e = _hit[_i];
+        array_push(rolled, _e);
+        obj_game.burst(x, y, c_white, 8);
+        with (_e)
+        {
+            if (object_is_ancestor(object_index, obj_boss)) { hurt_t = 0; kill(1, _by); }
+            else kill(max(1, hits), _by);
+        }
+    }
 };
 
 /// Snake _p ran into a boulder or a puddle: a boosting snake smashes a boulder (returns
@@ -124,6 +152,7 @@ lasting_hit = function(_p)
         _p.parry_block(x, y);
         reflected = true;
         reflect_by = _p.id;
+        reflect_key = string(_p.id) + ":" + string(_p.parry_count);
         vx = -vx;
         return false;
     }

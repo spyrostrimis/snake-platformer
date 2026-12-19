@@ -19,8 +19,11 @@ if (_playing)
     // (A boss up high with cam_lock_y keeps the view up there; with cam_zoom, it zooms out too.)
     var _boss_lock = instance_exists(boss) && boss.active && variable_instance_exists(boss, "cam_lock_y");
     var _wide = _boss_lock && variable_instance_exists(boss, "cam_zoom") && boss.cam_zoom;
+    // A boss whose lock is made for a full 360-high view (the dragon over his canyon): with the
+    // window split, each half zooms out to that height too, so the floor and the boss both fit.
+    var _split_zoom = split_on && _boss_lock && variable_instance_exists(boss, "split_zoom") && boss.split_zoom;
     if (_wide && !split_on) { _vw = 800; _vh = 450; }
-    else if (_wide) { _vw = 1280; _vh = 360; }
+    else if (_wide || _split_zoom) { _vw = 1280; _vh = 360; }
     camera_set_view_size(view_camera[0], _vw, _vh);
     if (split_on) camera_set_view_size(split_cam, _vw, _vh);
     for (var _k = 0; _k < array_length(pl); _k++)

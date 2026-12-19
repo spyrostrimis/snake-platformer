@@ -398,6 +398,7 @@ clear_level = function()
     with (obj_flag) instance_destroy();
     with (obj_sky) instance_destroy();
     with (obj_rockfall) instance_destroy();
+    with (obj_hide_rock) instance_destroy();
     with (obj_nest) instance_destroy();
     with (obj_boulder_drop) instance_destroy();
     with (obj_darkness) instance_destroy();
@@ -748,7 +749,12 @@ load_level = function(_i, _with_player)
             case "crab":   _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 13, "Instances", obj_crab); break;
             // The volcano: scorpions on the ledges, and Mango the monkey (his perches are in lvl.perches).
             case "scorpion": _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 12, "Instances", obj_scorpion); break;
-            case "monkey":   _inst = instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_monkey); break;
+            case "monkey":
+                _inst = instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_monkey);
+                // His rocks: already on every perch and at his hiding place (scenery only).
+                for (var _r = 0; _r < array_length(lvl.perches); _r++) instance_create_layer(lvl.perches[_r][0], lvl.perches[_r][1] + 2, "Instances", obj_hide_rock);
+                instance_create_layer(lvl.monkey_hide[0], lvl.monkey_hide[1] + 2, "Instances", obj_hide_rock);
+                break;
             // Cinder Canyon: imps, fire pipes in the rock, cracks dripping lava.
             case "imp":      _inst = instance_create_layer(_px, _py, "Instances", obj_imp); break;
             case "firepipe": instance_create_layer(_px, _py, "Instances", obj_firepipe, { dir: _s.dir, len: _s.len, phase: _s.phase }); break;

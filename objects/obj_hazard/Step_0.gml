@@ -62,7 +62,9 @@ if (roll)
     }
     vx = _vx;
     if (on_ground && _g.frame mod 6 == 0) part_particles_create(_g.ps, x, y + hh, _g.pt_dust, 1);
-    if (y > _g.lvl_h * TILE + 48 || x < -48) { instance_destroy(); exit; }
+    if (y > _g.lvl_h * TILE + 48 || x < -48 || x > _g.lvl_w * TILE + 48) { instance_destroy(); exit; }
+    // Parried, it rolls back flattening the creatures in its way.
+    if (reflected) { reflect_sweep(); exit; }
     var _gone = false;
     with (obj_player) if (!_gone && !remote && !hidden && other.touches(id)) _gone = other.lasting_hit(id);
     if (_gone) instance_destroy();

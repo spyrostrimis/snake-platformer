@@ -72,6 +72,7 @@
     {"id":{"name":"obj_gate","path":"objects/obj_gate/obj_gate.yy",},},
     {"id":{"name":"obj_gem","path":"objects/obj_gem/obj_gem.yy",},},
     {"id":{"name":"obj_hazard","path":"objects/obj_hazard/obj_hazard.yy",},},
+    {"id":{"name":"obj_hide_rock","path":"objects/obj_hide_rock/obj_hide_rock.yy",},},
     {"id":{"name":"obj_imp","path":"objects/obj_imp/obj_imp.yy",},},
     {"id":{"name":"obj_ivy","path":"objects/obj_ivy/obj_ivy.yy",},},
     {"id":{"name":"obj_jelly","path":"objects/obj_jelly/obj_jelly.yy",},},

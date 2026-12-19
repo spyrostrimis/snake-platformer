@@ -27,6 +27,7 @@ ready = false;
 ground_y = y + 200;
 hover_y = y;
 cam_lock_y = 0;         // the view stays high enough to keep him in sight (no zoom)
+split_zoom = true;      // with the window split, each half zooms out to a full view's height (see obj_game's End Step)
 tail_go_x = x;
 f3_t = 0;               // steps his tail has been down (on each PC, for the club's strike)
 fizzle_t = 0;

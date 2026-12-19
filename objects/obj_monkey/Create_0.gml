@@ -1,5 +1,6 @@
 /// Mango, the volcano's orange monkey. All the way up the mountain he stays a few ledges above
-/// the snakes, crouched behind a rock on one of the level's perches (lvl.perches): now and
+/// the snakes, crouched behind the rock on one of the level's perches (lvl.perches; the rocks
+/// are already there, see obj_hide_rock, he doesn't carry one): now and
 /// then he peeks out and throws a chunk of honey at a snake below (stuck for a while; see the
 /// snake's honey_stick). The higher the snakes climb, the higher he leaps to escape them.
 /// At the summit he hides behind his rock (lvl.monkey_hide), scared of the rock monster, and
@@ -10,6 +11,7 @@
 /// host runs him, the joiner copies his place and pose.
 /// Frames: crouched behind the rock, peeking, throwing, leaping, scared, happy (the kiss).
 event_inherited();
+depth = layer_get_depth(layer) + 6;     // behind the rocks he hides behind (obj_hide_rock)
 hw = 14;
 hh = 22;
 no_gem = true;
