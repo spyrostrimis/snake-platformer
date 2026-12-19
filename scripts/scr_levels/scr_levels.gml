@@ -193,6 +193,7 @@ function level_greenleaf()
     lvl_rect(L, 132, 6, 137, 6, T_ONEWAY);
     lvl_put(L, "letter", 134, 5);
     lvl_put(L, "bee", 140, 7);
+    lvl_put(L, "flag", 143, 10);        // a checkpoint just before the boss
     lvl_put(L, "letter", 145, 10);
 
     // Boss arena: Big Cheese guards the exit and one letter of the word.
