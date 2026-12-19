@@ -18,6 +18,32 @@ throws = 0;
 bite_cd = 60;
 chomp_t = 0;            // (every PC) frames he's shown biting: the first few bite
 
+/// The speed across of a cheese lobbed at the nearest snake (straight ahead if there's none).
+cheese_vx = function()
+{
+    var _target = instance_nearest(x, y, obj_player);
+    var _d = (_target != noone) ? _target.x - x : facing * 200;
+    return clamp(_d / 45, -5, 5);
+};
+
+/// True if a cheese thrown now lands inside the level: one that would fly past its edge (a
+/// snake out by the door at the end of the level) isn't thrown.
+cheese_lands_inside = function()
+{
+    var _vx = cheese_vx();
+    var _cx = x + facing * 20;
+    var _cy = y - 30;
+    var _cvy = -7;
+    // Its arc (as obj_hazard moves it), down to the floor he stands on.
+    for (var _k = 0; _k < 200 && _cy + 6 < y + hh; _k++)
+    {
+        _cvy += 0.32;
+        _cx += _vx;
+        _cy += _cvy;
+    }
+    return _cx > 12 && _cx < obj_game.lvl_w * TILE - 12;
+};
+
 /// Bites snake _p (a snake of this PC): it's hurt, and its tail too sore to dash for a while.
 /// (A tail shield that covers it turns the bite away: no hurt, no sore tail.)
 bite_snake = function(_p)

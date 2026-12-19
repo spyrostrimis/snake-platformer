@@ -197,7 +197,7 @@ function level_greenleaf()
     lvl_put(L, "letter", 145, 10);
 
     // Boss arena: Big Cheese guards the exit and one letter of the word.
-    L.arena = [146, 163];
+    L.arena = [146, 169];   // he roams right up to the end of the level, past the door
     lvl_rect(L, 151, 8, 155, 8, T_ONEWAY);
     lvl_put(L, "boss_mouse", 158, 10);
     lvl_put(L, "door", 165, 10);

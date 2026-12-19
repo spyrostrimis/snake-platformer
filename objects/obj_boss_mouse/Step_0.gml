@@ -30,7 +30,8 @@ switch (state)
         }
         if (timer <= 0)
         {
-            if (_dist > 140 && irandom(1) == 0) { state = "throw"; timer = 24; throws = _angry ? 4 : 3; }
+            // (No throwing at a snake out by the end of the level: the cheese would fly off it.)
+            if (_dist > 140 && irandom(1) == 0 && cheese_lands_inside()) { state = "throw"; timer = 24; throws = _angry ? 4 : 3; }
             else { state = "windup"; timer = _angry ? 28 : 40; }
         }
         break;
@@ -85,11 +86,11 @@ switch (state)
         vx = 0;
         face_player();
         image_index = 2;
-        if (timer <= 0)
+        // The snake moved out by the end of the level: the rest of the cheese stays in his hands.
+        if (timer <= 0 && !cheese_lands_inside()) { state = "walk"; timer = 40; }
+        else if (timer <= 0)
         {
-            var _target = instance_nearest(x, y, obj_player);
-            var _d = (_target != noone) ? _target.x - x : facing * 200;
-            shoot(spr_cheese, x + facing * 20, y - 30, clamp(_d / 45, -5, 5), -7, 0.32);
+            shoot(spr_cheese, x + facing * 20, y - 30, cheese_vx(), -7, 0.32);
             obj_game.play_sfx(obj_game.sfx.throw_);
             throws--;
             timer = 22;
