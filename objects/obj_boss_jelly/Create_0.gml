@@ -26,6 +26,14 @@ floor_y = -1;           // the sea floor under her arena (found on her first ste
 home_y = y;             // where she floats while asleep (set on her first step)
 t = 0;
 
+/// Her arena is the whole sea under her, down to the sea floor: a snake swimming along the
+/// floor (more than 240 below her, too far for the usual check) wakes her too.
+snake_in_arena = function(_p)
+{
+    var _floor = (floor_y >= 0) ? floor_y : obj_game.lvl_h * TILE;
+    return instance_exists(_p) && !_p.hidden && _p.x > arena_x1 - 16 && _p.x < arena_x2 + 16 && _p.y < _floor + 16;
+};
+
 /// Charged with electricity (charging up or bursting: frames 2 and 3, so both PCs agree).
 charged = function() { var _f = floor(image_index); return _f == 2 || _f == 3; };
 spiky_back = function() { return charged(); };
