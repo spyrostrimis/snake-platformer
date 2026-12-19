@@ -20,7 +20,7 @@ if (net_mirror())
         }
         else if (sprite_index == spr_honey) with (_me) honey_stick();
         else if (_me.ball) _g.burst(x, y, c_white, 6);
-        else with (_me) take_hit(sign(x - other.x));
+        else with (_me) take_hit(sign(x - other.x), noone, other.from_boss());
         if (sprite_index == spr_ink && !_me.ball && !_me.parry_safe()) _me.inked = 170;
         _g.net_gone[$ string(net_id)] = true;
         _g.net_event({ t: "hazard", i: net_id });
@@ -92,7 +92,7 @@ if (boomer != 0)
     if (_hb != noone)
     {
         if (_hb.ball) _g.burst(x, y, c_white, 6);
-        else with (_hb) take_hit(sign(x - other.x));
+        else with (_hb) take_hit(sign(x - other.x), noone, other.from_boss());
         instance_destroy();
     }
     exit;
@@ -156,7 +156,8 @@ if (life <= 0 || (!_still && (is_blocking(_t) || _on_log || y > _g.lvl_h * TILE)
         _g.play_sfx(_g.sfx.smash);
         var _bx = x;
         var _by = y;
-        if (!reflected) with (obj_player) if (!remote && !hidden && point_distance(x, y, _bx, _by) < 46) take_hit(sign(x - _bx), [_bx, _by]);
+        var _bs = from_boss();
+        if (!reflected) with (obj_player) if (!remote && !hidden && point_distance(x, y, _bx, _by) < 46) take_hit(sign(x - _bx), [_bx, _by], _bs);
     }
     // Venom splashes into a poison puddle on the floor.
     if (sprite_index == spr_venom && life > 0 && (is_blocking(_t) || _on_log))
@@ -169,6 +170,7 @@ if (life <= 0 || (!_still && (is_blocking(_t) || _on_log || y > _g.lvl_h * TILE)
         _p.spin = false;
         _p.image_angle = 0;
         _p.life = 220;
+        _p.boss_shot = boss_shot;
         _p.net_id = _g.net_next_id++;
     }
     instance_destroy();
@@ -186,7 +188,7 @@ if (_hit != noone)
     else
     {
         if (_hit.ball) _g.burst(x, y, c_white, 6);
-        else with (_hit) take_hit(sign(x - other.x), other.id);
+        else with (_hit) take_hit(sign(x - other.x), other.id, other.from_boss());
         // Octopus ink blots the snake's screen for a while.
         if (sprite_index == spr_ink && !_hit.ball && !_hit.parry_safe()) _hit.inked = 170;
         if (sprite_index == spr_ink) _g.burst(x, y, make_colour_rgb(40, 20, 60), 14);

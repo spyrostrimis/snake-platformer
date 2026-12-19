@@ -183,7 +183,7 @@ function sling_step(_in)
             }
             // Creatures still hurt a bow (and that breaks it).
             var _me = id;
-            with (obj_enemy) if (!is_harmless() && abs(x - _me.x) < hw + _me.hw && abs(y - _me.y) < hh + _me.hh && _me.invuln == 0) with (_me) take_hit(sign(x - other.x));
+            with (obj_enemy) if (!is_harmless() && abs(x - _me.x) < hw + _me.hw && abs(y - _me.y) < hh + _me.hh && _me.invuln == 0) with (_me) take_hit(sign(x - other.x), noone, object_is_ancestor(other.object_index, obj_boss));
             return true;
 
         case "loose":

@@ -6,7 +6,9 @@ boss_name = "BOSS";
 hp_max = 8;
 hp = hp_max;
 active = false;       // wakes up when the snake comes close
-hurt_t = 0;           // flashing and safe after each hit
+hurt_t = 0;           // safe after each hit (blinking white)
+hit_flash_t = 0;      // just hit: solid white for this many more frames, then it blinks
+hit_flash_time = 12;   // how long that solid white lasts
 state = "idle";
 timer = 0;
 ch = "?";             // the letter it drops (obj_game sets it)
@@ -56,6 +58,7 @@ kill = function(_dmg = 1, _by = noone)
         return;
     }
     hurt_t = 50;
+    hit_flash_t = hit_flash_time;
     _g.play_sfx(_g.sfx.boss_hit);
     _g.burst(x, y - 10, make_colour_rgb(255, 230, 90), 10);
     hp -= _dmg;
@@ -79,6 +82,13 @@ kill = function(_dmg = 1, _by = noone)
     }
 };
 
+/// True while the boss is drawn white this frame: solid white just after a hit, then blinking
+/// for the rest of its safe time (hurt_t, however long this boss makes it).
+flash_white = function()
+{
+    return hit_flash_t > 0 || (hurt_t > 0 && (hurt_t div 4) mod 2 == 0);
+};
+
 /// Throws a projectile (sprite _spr) with velocity (_vx, _vy) and gravity _grav.
 shoot = function(_spr, _x, _y, _vx, _vy, _grav)
 {
@@ -87,6 +97,7 @@ shoot = function(_spr, _x, _y, _vx, _vy, _grav)
     _h.vx = _vx;
     _h.vy = _vy;
     _h.grav = _grav;
+    _h.boss_shot = true;
     _h.net_id = obj_game.net_next_id++;
     return _h;
 };

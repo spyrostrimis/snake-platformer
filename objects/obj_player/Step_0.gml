@@ -9,6 +9,8 @@ if (smoke_t > 0)
     smoke_t--;
     if (smoke_t mod 4 == 0) part_particles_create(_g.ps, x + random_range(-8, 8), y - 10, _g.pt_smoke, 1);
 }
+// The red star of a boss's blow fades (see take_hit and the Draw End event).
+if (pow_t > 0) pow_t--;
 // Online: the other PC's snake only follows what that PC reports.
 if (remote) { mirror_step(); exit; }
 if (_g.state != "play") exit;

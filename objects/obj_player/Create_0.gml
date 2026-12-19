@@ -35,6 +35,15 @@ boost_dir = 1;          // red dash direction
 boost_speed = 9;        // red dash speed (pixels per frame)
 sprung = false;         // rising from a spring: letting go of jump must not cut it short
 invuln = 0;
+// Hit by a boss: a red comic star pops up where the blow landed, then fades (take_hit sets it,
+// the Draw End event draws it). pow_spikes holds each spike's length, so every star is jagged
+// in its own way.
+pow_time = 28;          // how long a star lasts
+pow_t = 0;
+pow_x = 0;
+pow_y = 0;
+pow_angle = 0;
+pow_spikes = [];
 ball = false;
 ball_angle = 0;
 ball_slow = 0;
@@ -264,8 +273,10 @@ mouth_y = function() { return y + 6; };
 
 /// Hurt by a creature or spikes: knocked back, blinking and safe for a moment.
 /// _from is where the hit comes from, for the parry: the creature or hazard that hit it, or
-/// [x, y]; left out, it's beside the snake, on the side away from _dir. Returns true if it hurt.
-take_hit = function(_dir = -facing, _from = noone)
+/// [x, y]; left out, it's beside the snake, on the side away from _dir. _by_boss: the blow is a
+/// boss's (its attack or its projectile; a boss passed as _from always counts), so a red comic
+/// star shows where it landed. Returns true if it hurt.
+take_hit = function(_dir = -facing, _from = noone, _by_boss = false)
 {
     // (One player: while the partner is thrown, the snake can't move, so it can't be hurt.)
     if (instance_exists(obj_game.buddy_focus)) return false;
@@ -288,6 +299,8 @@ take_hit = function(_dir = -facing, _from = noone)
     }
     if (sling != "" && sling != "call") sling_end();                    // a hit breaks the bow (or drops the arrow)
     if (snug != "" && snug != "call") snug_end();   // a hit breaks SNUG-ATTACK
+    if (!is_array(_from) && _from != noone && instance_exists(_from) && object_is_ancestor(_from.object_index, obj_boss)) _by_boss = true;
+    if (_by_boss) pow_at(_dir, _from);
     invuln = 110;
     honey_t = 0;            // a hit knocks it out of the honey, too
     vx = _dir * 3.5;
@@ -298,6 +311,28 @@ take_hit = function(_dir = -facing, _from = noone)
     tongue_len = 0;
     obj_game.hurt_player(id);
     return true;
+};
+
+/// Pops up the red star of a boss's blow where it landed: the edge of the snake facing what
+/// hit it (_from, as for take_hit), or, with nothing given, the side the blow came from.
+pow_at = function(_dir, _from = noone)
+{
+    var _px = x - _dir * hw;
+    var _py = y - 4;
+    var _sx = undefined, _sy = undefined;
+    if (is_array(_from)) { _sx = _from[0]; _sy = _from[1]; }
+    else if (_from != noone && instance_exists(_from)) { _sx = _from.x; _sy = _from.y; }
+    if (!is_undefined(_sx))
+    {
+        _px = clamp(_sx, x - hw, x + hw);
+        _py = clamp(_sy, y - hh, y + hh);
+    }
+    pow_x = _px;
+    pow_y = _py;
+    pow_t = pow_time;
+    pow_angle = random(360);
+    pow_spikes = [];
+    repeat (10) array_push(pow_spikes, random_range(0.75, 1.15));
 };
 
 /// Bounces up off a creature's head with speed _v: always the full bounce (letting go of Jump

@@ -1445,7 +1445,7 @@ net_apply_event = function(_e)
         case "bhit":
             // A hit the host counted (either snake's: the joiner's own only shows now).
             var _bo = net_find(obj_enemy, _e.i);
-            if (_bo != noone) { play_sfx(sfx.boss_hit); burst(_bo.x, _bo.y - 10, make_colour_rgb(255, 230, 90), 10); }
+            if (_bo != noone) { play_sfx(sfx.boss_hit); _bo.hit_flash_t = _bo.hit_flash_time; burst(_bo.x, _bo.y - 10, make_colour_rgb(255, 230, 90), 10); }
             break;
 
         case "spawn":

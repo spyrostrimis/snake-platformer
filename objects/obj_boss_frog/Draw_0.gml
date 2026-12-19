@@ -12,7 +12,7 @@ if (_f == 4)
     draw_line_width_colour(_mx, _my, _tx, _ty, 9, make_colour_rgb(200, 60, 110), _pink);
     draw_circle_colour(_tx, _ty, 8, _pink, make_colour_rgb(255, 160, 200), false);
 }
-var _flash = hurt_t > 0 && (hurt_t div 4) mod 2 == 0;
+var _flash = flash_white();
 if (_flash) gpu_set_fog(true, c_white, 0, 0);
 draw_sprite_ext(sprite_index, _f, x, y + hh, facing * art_scale, art_scale, 0, c_white, 1);
 if (_flash) gpu_set_fog(false, c_white, 0, 0);

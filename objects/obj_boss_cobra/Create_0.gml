@@ -36,7 +36,7 @@ tail_check = function()
     var _f = facing;
     with (obj_player)
     {
-        if (!remote && !hidden && invuln == 0 && x + hw > _l && x - hw < _r && y + hh > _top && y - hh < _bot) take_hit(_f);
+        if (!remote && !hidden && invuln == 0 && x + hw > _l && x - hw < _r && y + hh > _top && y - hh < _bot) take_hit(_f, noone, true);
     }
 };
 

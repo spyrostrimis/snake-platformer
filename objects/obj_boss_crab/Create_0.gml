@@ -28,7 +28,7 @@ claw_zone = function(_x1, _x2, _y1, _y2, _dir)
     var _r = max(_x1, _x2);
     with (obj_player)
     {
-        if (!remote && !hidden && invuln == 0 && x + hw > _l && x - hw < _r && y + hh > _y1 && y - hh < _y2) take_hit(_dir);
+        if (!remote && !hidden && invuln == 0 && x + hw > _l && x - hw < _r && y + hh > _y1 && y - hh < _y2) take_hit(_dir, noone, true);
     }
 };
 

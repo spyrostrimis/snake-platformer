@@ -60,7 +60,7 @@ tentacle_check = function()
     var _bx = x;
     with (obj_player)
     {
-        if (!remote && !hidden && invuln == 0 && x + hw > _l && x - hw < _r && y + hh > _t && y - hh < _b) take_hit(sign(x - _bx));
+        if (!remote && !hidden && invuln == 0 && x + hw > _l && x - hw < _r && y + hh > _t && y - hh < _b) take_hit(sign(x - _bx), noone, true);
     }
 };
 

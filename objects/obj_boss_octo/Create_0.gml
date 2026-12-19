@@ -177,7 +177,7 @@ blade_check = function()
         var _ox = x;
         with (obj_player)
         {
-            if (!remote && !hidden && invuln == 0 && point_segment_distance(x, y, _h[0], _h[1], _tx, _ty) < hw + 6) take_hit(sign(x - _ox));
+            if (!remote && !hidden && invuln == 0 && point_segment_distance(x, y, _h[0], _h[1], _tx, _ty) < hw + 6) take_hit(sign(x - _ox), noone, true);
         }
     }
 };

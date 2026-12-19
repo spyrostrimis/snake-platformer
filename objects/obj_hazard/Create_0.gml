@@ -12,6 +12,16 @@ image_speed = 0;
 image_angle = random(360);
 t = random(10);
 net_id = -1;            // online: the same number on both PCs
+boss_shot = false;      // thrown by a boss (obj_boss.shoot sets it): its hit shows the red star
+
+/// True if this is a boss's projectile. (Online, the joiner's copies don't know who threw them:
+/// while a boss is awake, they count as its.)
+from_boss = function()
+{
+    if (boss_shot) return true;
+    var _b = obj_game.boss;
+    return net_mirror() && instance_exists(_b) && _b.active;
+};
 net_tx = x;             // joiner: where the host says it is
 net_ty = y;
 
@@ -162,6 +172,6 @@ lasting_hit = function(_p)
         obj_game.play_sfx(obj_game.sfx.smash);
         return true;
     }
-    if (_p.invuln == 0) with (_p) take_hit(sign(x - other.x), other.id);
+    if (_p.invuln == 0) with (_p) take_hit(sign(x - other.x), other.id, other.from_boss());
     return false;
 };

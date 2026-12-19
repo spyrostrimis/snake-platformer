@@ -27,7 +27,7 @@ if (_g.state == "play" && f3_t > 0)
             with (_me) kill(1, other.id);
             stomp_bounce(9, _me);
         }
-        else if (_me.f3_t < 10 && invuln == 0 && !(boss_safe == _me && boss_safe_t > 0)) take_hit(sign(x - _tp[0]));
+        else if (_me.f3_t < 10 && invuln == 0 && !(boss_safe == _me && boss_safe_t > 0)) take_hit(sign(x - _tp[0]), noone, true);
     }
 }
 // Online, the joiner's creatures copy the host's instead of thinking.
