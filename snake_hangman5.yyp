@@ -15,6 +15,7 @@
   ],
   "ForcedPrefabProjectReferences":[],
   "IncludedFiles":[
+    {"$GMIncludedFile":"","%Name":"mus_abyss.ogg","CopyToMask":-1,"filePath":"","name":"mus_abyss.ogg","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"mus_beach.ogg","CopyToMask":-1,"filePath":"","name":"mus_beach.ogg","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"mus_boss.ogg","CopyToMask":-1,"filePath":"","name":"mus_boss.ogg","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"mus_caverns.ogg","CopyToMask":-1,"filePath":"","name":"mus_caverns.ogg","resourceType":"GMIncludedFile","resourceVersion":"2.0",},

@@ -71,6 +71,7 @@ play_music = function(_file)
 /// so a late jump back (see music_loop_step) still sounds the same.
 music_loops =
 {
+    "mus_abyss.ogg":   [57.365083, 137.995000],
     "mus_beach.ogg":   [12.055021, 166.058667],
     "mus_boss.ogg":    [19.061125, 169.920000],
     "mus_caverns.ogg": [72.662042, 177.664000],
@@ -93,10 +94,10 @@ music_loop_step = function()
 };
 
 /// The tune of level _i's area: every three levels share one (the forest, the caverns, the
-/// beach, the sea (the beach's tune too), the volcano, the swamps).
+/// beach, the underwater levels (Abyssal Drift), the volcano, the swamps).
 area_music = function(_i)
 {
-    var _tunes = ["mus_forest.ogg", "mus_caverns.ogg", "mus_beach.ogg", "mus_beach.ogg", "mus_volcano.ogg", "mus_swamps.ogg"];
+    var _tunes = ["mus_forest.ogg", "mus_caverns.ogg", "mus_beach.ogg", "mus_abyss.ogg", "mus_volcano.ogg", "mus_swamps.ogg"];
     return _tunes[clamp(_i div 3, 0, array_length(_tunes) - 1)];
 };
 

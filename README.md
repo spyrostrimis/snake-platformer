@@ -18,7 +18,7 @@ npx @gamemaker/gm-cli run
 
 Our own tunes, made for SNAGMAN by Can, are in the repository as Ogg Vorbis files (included files in the project root):
 
-- `mus_forest.ogg`, `mus_caverns.ogg`, `mus_beach.ogg`, `mus_volcano.ogg`, `mus_swamps.ogg`: one per area of three levels (the sea levels, 10-12, play the beach tune). `area_music()` in `obj_game` picks them.
+- `mus_forest.ogg`, `mus_caverns.ogg`, `mus_beach.ogg`, `mus_abyss.ogg` ("Abyssal Drift", the underwater levels 10-12), `mus_volcano.ogg`, `mus_swamps.ogg`: one per area of three levels. `area_music()` in `obj_game` picks them.
 - `mus_boss.ogg`: every boss fight. `mus_menu.ogg`: the title menu. `mus_clear.ogg`: level clear and the victory screen.
 
 The old `music_01.ogg` … `music_09.ogg` (the JJ20 album) are no longer used; `.gitignore` still keeps any copies out of commits.
