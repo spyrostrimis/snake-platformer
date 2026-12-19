@@ -393,6 +393,7 @@ switch (state)
     case "clear":
         // Online, the joiner sees the host's tally and waits for the host to carry on.
         if (net_mode == "client") break;
+        clear_t++;
         // Count each snake's bonus up like the old tally screens.
         var _counting = false;
         for (var _k = 0; _k < array_length(pl); _k++)
@@ -410,7 +411,9 @@ switch (state)
         {
             if (frame mod 4 == 0) play_sfx(sfx.gem);
         }
-        else if (_enter)
+        // (Not straight away: Space and A are Jump too, and a jump still pressed coming through
+        // the door would skip the screen and its tune.)
+        else if (_enter && clear_t >= CLEAR_MIN_TIME)
         {
             level_index++;
             if (level_index >= array_length(levels))

@@ -152,6 +152,8 @@ burst = function(_x, _y, _col, _n) { part_particles_create_colour(ps, _x, _y, pt
 
 // ---------- Run state ----------
 state      = "title";   // title | credits | online | play | paused | clear | gameover | victory
+clear_t    = 0;         // frames the level-clear screen has been up (see CLEAR_MIN_TIME)
+#macro CLEAR_MIN_TIME 180   // the clear screen stays at least 3 s, so its tune is heard (Jump is also Space / A)
 levels     = level_list();
 level_names = [];       // for the Developer option "Start at level"
 for (var _i = 0; _i < array_length(levels); _i++) array_push(level_names, levels[_i]().name);
@@ -1191,6 +1193,7 @@ level_complete = function()
         return;
     }
     state = "clear";
+    clear_t = 0;
     // Each snake's own bonus: 1000 for every letter of the word it found, the time bonus, and
     // 500 for every miss left on the bar, less its own wrong letters. (Alone it's all one
     // snake's; with two, the one that did more gets more.)

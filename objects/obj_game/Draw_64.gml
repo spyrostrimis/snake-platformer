@@ -580,7 +580,7 @@ switch (state)
                 hud_text(320, 200 + _k * 22, _label + string(_p.shown), 0.5, fa_center, (array_length(pl) == 1) ? c_white : _p.skin.colour);
             }
             if (net_mode == "client") body_text(320, 256, "Waiting for your friend to carry on...", c_white, fa_center);
-            else if (_done && _blink) hud_text(320, 254, "PRESS ENTER", 0.5, fa_center);
+            else if (_done && clear_t >= CLEAR_MIN_TIME && _blink) hud_text(320, 254, "PRESS ENTER", 0.5, fa_center);
         }
         break;
 
