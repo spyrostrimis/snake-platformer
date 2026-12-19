@@ -37,6 +37,7 @@ in_arena_snake = function()
 /// After a hit it has a safe time (hurt_t; some bosses make it longer when they answer the
 /// hit): nothing hurts it until that's over.
 net_hit_t = -100;     // joiner: when it last told the host of a hit (not every step of a lash)
+hit_landed = false;   // set when a hit counts (online, the joiner's: when it goes to the host); see the snake's boss_strike
 kill = function(_dmg = 1, _by = noone)
 {
     if (hurt_t > 0) return;
@@ -54,9 +55,11 @@ kill = function(_dmg = 1, _by = noone)
     {
         if (_g.frame - net_hit_t < 20) return;
         net_hit_t = _g.frame;
+        hit_landed = true;
         _g.net_event({ t: "hit", i: net_id, d: _dmg });
         return;
     }
+    hit_landed = true;
     hurt_t = 50;
     hit_flash_t = hit_flash_time;
     _g.play_sfx(_g.sfx.boss_hit);
@@ -131,8 +134,8 @@ tongue_touches = function(_mx, _my, _tip)
 };
 tongue_hit = undefined;   // while a tongue's hit is dealt: [mouth x, mouth y, tip x] (for kill)
 
-/// True while landing on this boss hurts the snake instead of the boss (spiky, rolling or
-/// charged on top). Bosses override it; by default a stomp always counts.
+/// True while landing on this boss, or boosting into it, hurts the snake instead of the boss
+/// (spiky, rolling or charged). Bosses override it; by default a stomp or a boost always counts.
 spiky_back = function() { return false; };
 
 /// Its special moves: the states (attacks and their wind-ups) in which touching it hurts even

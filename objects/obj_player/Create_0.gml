@@ -313,6 +313,51 @@ take_hit = function(_dir = -facing, _from = noone, _by_boss = false)
     return true;
 };
 
+/// Hits boss _boss (with a boost or a stomp): 1 health, unless it turns the hit away. Returns
+/// true if the hit counted. If it didn't (the boss is in its safe time after a hit, or armoured
+/// against it) and the boss didn't hurt the snake instead (Big Cheese's bite), a dull thud and
+/// a puff: the snake only bounced off.
+boss_strike = function(_boss)
+{
+    var _g = obj_game;
+    var _was_invuln = invuln;
+    _boss.hit_landed = false;
+    with (_boss) kill(1, other.id);
+    if (!instance_exists(_boss) || _boss.hit_landed) return true;     // (gone: that was its last hit)
+    if (invuln <= _was_invuln)
+    {
+        _g.play_sfx(_g.sfx.rebound);
+        _g.burst(x + sign(_boss.x - x) * hw, y - 4, make_colour_rgb(200, 200, 210), 5);
+    }
+    return false;
+};
+
+/// Boosted into boss _boss: it takes the hit (see boss_strike). It's too big to boost through:
+/// the ball bounces off it and the boost ends, and the boss's body can't hurt the snake for a
+/// moment while it bounces clear. But spiky, charged or rolling (spiky_back), the boss hurts
+/// the snake instead, as a snail's spikes do (blinking, it just bounces off with a thud).
+/// Returns true if the snake was hurt.
+boost_into_boss = function(_boss)
+{
+    if (_boss.spiky_back())
+    {
+        boost_t = 0;
+        boost_cd = 20;
+        if (take_hit(sign(x - _boss.x), _boss)) return true;
+        obj_game.play_sfx(obj_game.sfx.rebound);
+        obj_game.burst(x + sign(_boss.x - x) * hw, y - 4, make_colour_rgb(200, 200, 210), 5);
+    }
+    else boss_strike(_boss);
+    if (!instance_exists(_boss)) return false;
+    boss_safe = _boss;
+    boss_safe_t = 45;
+    vx = sign(x - _boss.x) * 5;
+    vy = -5;
+    boost_t = 0;
+    boost_cd = 20;
+    return false;
+};
+
 /// Pops up the red star of a boss's blow where it landed: the edge of the snake facing what
 /// hit it (_from, as for take_hit), or, with nothing given, the side the blow came from.
 pow_at = function(_dir, _from = noone)

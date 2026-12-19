@@ -2,7 +2,7 @@
 /// Roll: tucks into a ball and bowls across the cave, bouncing off the walls, then is dizzy.
 /// Earthquake: squats, leaps and slams down; the cave shakes, two shockwaves run along the
 /// floor (jump over them) and rocks fall from the roof.
-/// Curled up he can't be stomped, and every hit makes him curl straight away. He mostly
+/// Curled up he can't be stomped or boosted (it hurts), and every hit makes him curl straight away. He mostly
 /// stamps out earthquakes; a roll comes now and then.
 event_inherited();
 boss_name = "BIG DIGGS";

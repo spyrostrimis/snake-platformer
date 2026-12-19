@@ -10,7 +10,7 @@ if (!ready)
     y = hover_y;
     cam_lock_y = max(0, ground_y + 30 - 360);
 }
-// His tail club, down after a slam, strikes and can be stomped: this PC's snakes.
+// His tail club, down after a slam, strikes and can be stomped or boosted: this PC's snakes.
 if (floor(image_index) == 3) f3_t++; else f3_t = 0;
 if (_g.state == "play" && f3_t > 0)
 {
@@ -19,6 +19,10 @@ if (_g.state == "play" && f3_t > 0)
     with (obj_player)
     {
         if (remote || hidden || abs(x - _tp[0]) > hw + 26 || abs(y - _tp[1]) > hh + 26) continue;
+        // A boost into the club where it lies. (His box doesn't reach the ground while he hangs
+        // low over it, so a dash along the ground would slip under him without this.) Like a
+        // boost into any boss: it hits, and the ball bounces off.
+        if (boost_t > 0) { boost_into_boss(_me); continue; }
         // (Like any stomp on a boss: not in his safe time, and one bounce at a time. The club
         // strikes as it lands, a special move, but not a snake bouncing clear of him.)
         var _passing = boss_safe == _me && boss_pass_t > 0;

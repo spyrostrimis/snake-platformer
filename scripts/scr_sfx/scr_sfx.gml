@@ -89,7 +89,8 @@ function sfx_init()
         croak:   sfx_notes([196, 147, 196], "square", 0.3, 0.13),
         whip:    sfx_sweep(1900, 300, "triangle", 0.1, 0.28),
         guard:   sfx_sweep(500, 1100, "triangle", 0.09, 0.18),
-        parry:   sfx_notes([2349, 3136], "triangle", 0.16, 0.3)
+        parry:   sfx_notes([2349, 3136], "triangle", 0.16, 0.3),
+        rebound: sfx_sweep(240, 90, "triangle", 0.13, 0.4)     // a hit on a boss that didn't count: it only bounced off
     };
 }
 

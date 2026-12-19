@@ -4,7 +4,7 @@
 /// time: a ring, a spiral of sparks curving round, a fan aimed at a snake, or two rings one
 /// after the other (angry: more, faster, and more often). While she's charged with
 /// electricity (charging or bursting) she can't be hurt: hits only crackle off her, and
-/// landing on her stings.
+/// landing on her or boosting into her stings.
 /// Dive: she rises, then plunges at a snake, and drifts back up.
 /// Brood: she lets out little jellyfish that drift after the snakes.
 /// Stomp her bell from above, boost or lash her with the tongue to hurt her.

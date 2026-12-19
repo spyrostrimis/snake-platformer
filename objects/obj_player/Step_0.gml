@@ -497,18 +497,9 @@ with (obj_enemy)
     var _guarded = other.boss_safe == id && other.boss_safe_t > 0;
     if (other.boost_t > 0)
     {
-        // A boost hits it (1 health; SNUG-ATTACK takes a third of its bar). It's too big to
-        // boost through: the ball bounces off it and the boost ends.
-        kill(1, other.id);
-        if (instance_exists(id))
-        {
-            other.boss_safe = id;
-            other.boss_safe_t = 45;
-            other.vx = sign(other.x - x) * 5;
-            other.vy = -5;
-            other.boost_t = 0;
-            other.boost_cd = 20;
-        }
+        // A boost hits it (1 health; SNUG-ATTACK takes a third of its bar), and the ball
+        // bounces off it; spiky, charged or rolling, it hurts the snake: see boost_into_boss.
+        if (other.boost_into_boss(id)) _hurt = true;
     }
     else if (_on_top && !_safe && !_passing)
     {
@@ -518,7 +509,7 @@ with (obj_enemy)
             if (other.invuln == 0) { with (other) take_hit(sign(x - other.x), other.id); _hurt = true; continue; }
         }
         else if (boost_only && !stomp_breaks) clank();     // Rex Bonejaw: stomps clank off his bones
-        else kill(1, other.id);     // a stomp: 1 health (some bosses turn it away: it clanks or fizzles)
+        else other.boss_strike(id);     // a stomp: 1 health (some bosses turn it away: it clanks or fizzles, and thuds)
         _bounce = max(_bounce, 10);
         _bounce_boss = id;
     }
