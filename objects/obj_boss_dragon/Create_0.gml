@@ -61,6 +61,14 @@ tongue_touches = function(_mx, _my, _tip)
     return base_tongue_touches(_mx, _my, _tip) || point_segment_distance(_tp[0], _tp[1], _mx, _my, _tip, _my) < 40;
 };
 
+/// Hit, only his tail (from where it leaves his body to the club) flashes white: in the slam
+/// frame it hangs down to the ground, in the others it sticks out straight behind him.
+flash_part = function()
+{
+    if (floor(image_index) == 3) return [0, 100, 100, 200];
+    return [0, 55, 104, 122];
+};
+
 /// Only a hit near the tail club counts (one hit, like any other): a lash where the tongue
 /// reaches, anything else where the snake is. His last hit brings him down to the ground,
 /// so the letter he holds lands where the snakes can get it. (Online, the joiner's PC has

@@ -89,6 +89,25 @@ flash_white = function()
     return hit_flash_t > 0 || (hurt_t > 0 && (hurt_t div 4) mod 2 == 0);
 };
 
+/// The part of its picture that flashes white when it's hit: where a boss that can only be hit
+/// in one place takes its hits (Ignaroth's tail club). [left, top, right, bottom] in the
+/// sprite's pixels for the frame it shows now; undefined: the whole boss flashes. Bosses with
+/// such a spot override it.
+flash_part = function() { return undefined; };
+
+/// Draws the part _part ([left, top, right, bottom], see flash_part) of sprite _spr, frame _img,
+/// in solid white, right over the same sprite drawn at (_x, _y) with scale (_xs, _ys) (no angle).
+draw_flash_part = function(_spr, _img, _x, _y, _xs, _ys, _part)
+{
+    var _l = _part[0];
+    var _t = _part[1];
+    var _dx = _x + (_l - sprite_get_xoffset(_spr)) * _xs;
+    var _dy = _y + (_t - sprite_get_yoffset(_spr)) * _ys;
+    gpu_set_fog(true, c_white, 0, 0);
+    draw_sprite_part_ext(_spr, _img, _l, _t, _part[2] - _l, _part[3] - _t, _dx, _dy, _xs, _ys, c_white, 1);
+    gpu_set_fog(false, c_white, 0, 0);
+};
+
 /// Throws a projectile (sprite _spr) with velocity (_vx, _vy) and gravity _grav.
 shoot = function(_spr, _x, _y, _vx, _vy, _grav)
 {

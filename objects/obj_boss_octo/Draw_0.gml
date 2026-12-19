@@ -1,7 +1,7 @@
 /// Eight rubbery arms (stretching out when they swing), a cutlass in each, then his body.
-/// A clang makes his steel shimmer white.
+/// A clang makes his steel shimmer white. Hit, only his body flashes white (that's where he
+/// takes hits; his arms and blades don't).
 var _flash = flash_white();
-if (_flash) gpu_set_fog(true, c_white, 0, 0);
 var _wobble = obj_game.frame * 0.25;
 var _hands = [];
 for (var _k = 0; _k < 8; _k++)
@@ -44,7 +44,7 @@ for (var _k = 0; _k < 8; _k++)
     var _sc = _h[3] ? 1.25 : 1;
     if (_shine && !_h[3]) gpu_set_fog(true, c_white, 0, 0);
     draw_sprite_ext(spr_cutlass, 0, _h[0], _h[1], _sc, _sc, _h[2], c_white, 1);
-    if (_shine && !_h[3] && !_flash) gpu_set_fog(false, c_white, 0, 0);
+    if (_shine && !_h[3]) gpu_set_fog(false, c_white, 0, 0);
 }
 if (_flash) gpu_set_fog(true, c_white, 0, 0);
 // His body: calm on guard, fierce while attacking, hurt when hit.
