@@ -243,6 +243,7 @@ buddy_focus = noone;    // one player: the partner while it's thrown (the camera
 lvl = undefined;
 grid = [];
 lvl_w = 1;
+lava_pools = false;     // true in the lava levels: lava (T_SPIKES) is sunk level with the ground, and walked on
 lvl_h = 1;
 word = "";
 guessed = "";           // shared: every letter either snake has picked up
@@ -433,14 +434,17 @@ auto_tile = function(_tx, _ty)
         case T_CRACK:  return 8;
         case T_SPIKES: return 9;
         case T_SPEED:  return 0;    // speed blocks are drawn by obj_speedblocks
+        case T_PIPE:   return 0;    // fire pipes are drawn by obj_firepipe
         case T_SOLID:
             var _base = 0;
             // The top row counts as covered, so a cave ceiling has no grass on top of it.
-            var _open_above = _ty > 0 && !is_blocking(grid_type(_tx, _ty - 1));
+            // A lava pool is part of the ground: no grass under it, no rounded ends beside it.
+            var _up = grid_type(_tx, _ty - 1), _lt = grid_type(_tx - 1, _ty), _rt = grid_type(_tx + 1, _ty);
+            var _open_above = _ty > 0 && !is_blocking(_up) && !(lava_pools && _up == T_SPIKES);
             if (_open_above)
             {
-                var _l = !is_blocking(grid_type(_tx - 1, _ty)) || _tx == 0;
-                var _r = !is_blocking(grid_type(_tx + 1, _ty)) || _tx == lvl_w - 1;
+                var _l = (!is_blocking(_lt) && !(lava_pools && _lt == T_SPIKES)) || _tx == 0;
+                var _r = (!is_blocking(_rt) && !(lava_pools && _rt == T_SPIKES)) || _tx == lvl_w - 1;
                 if (_tx == 0) _l = false;
                 if (_tx == lvl_w - 1) _r = false;
                 if (_l && _r) _base = 10;
@@ -467,6 +471,8 @@ load_level = function(_i, _with_player)
     max_misses = (_i >= 9) ? MAX_MISSES - 1 : MAX_MISSES;
     lvl = levels[_i]();
     lvl.music = area_music(_i);
+    // In the volcano and canyon levels the spike tile is a pool of lava set into the ground.
+    lava_pools = lvl.deco == "volcano";
     grid = lvl.grid;
     lvl_w = lvl.w;
     lvl_h = lvl.h;

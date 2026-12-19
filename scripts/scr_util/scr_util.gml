@@ -8,6 +8,7 @@
 #macro T_SPIKES 3
 #macro T_CRACK 4
 #macro T_SPEED 5        // a speed block: only a snake flung by SNUG-ATTACK is fast enough to smash it
+#macro T_PIPE 6         // a fire pipe's machine (obj_firepipe draws it): solid, snakes stand on it
 
 #macro PARRY_WIND 6      // Parry: frames of wind-up while the tail swings round (0.1 s, not safe yet)...
 #macro PARRY_TIME 18     // ...frames the tail shield then stays up (0.3 s: it's about timing)...
@@ -30,7 +31,7 @@ function tile_at(_px, _py)
 
 function is_blocking(_t)
 {
-    return _t == T_SOLID || _t == T_CRACK || _t == T_SPEED;
+    return _t == T_SOLID || _t == T_CRACK || _t == T_SPEED || _t == T_PIPE;
 }
 
 /// True if any tile in the column at _px, between _y1 and _y2, blocks.
@@ -53,6 +54,16 @@ function row_oneway(_py, _x1, _x2)
 {
     var _ty = floor(_py / TILE);
     for (var _tx = floor(_x1 / TILE); _tx <= floor(_x2 / TILE); _tx++) if (grid_type(_tx, _ty) == T_ONEWAY) return true;
+    return false;
+}
+
+/// True if any tile in the row at _py, between _x1 and _x2, is a lava pool (lava levels only:
+/// the lava is level with the ground, so it is walked on, not sunk into).
+function row_lava(_py, _x1, _x2)
+{
+    if (!obj_game.lava_pools) return false;
+    var _ty = floor(_py / TILE);
+    for (var _tx = floor(_x1 / TILE); _tx <= floor(_x2 / TILE); _tx++) if (grid_type(_tx, _ty) == T_SPIKES) return true;
     return false;
 }
 
@@ -89,6 +100,8 @@ function entity_move()
         var _land = row_blocked(_foot, x - hw + 1, x + hw - 1);
         // One-way logs: only land on them from above, unless dropping through.
         if (!_land && !drop_through && _foot_old <= _row_top + 0.5) _land = row_oneway(_foot, x - hw + 1, x + hw - 1);
+        // Lava pools: their surface is a floor (it burns: see touching_spikes).
+        if (!_land && _foot_old <= _row_top + 0.5) _land = row_lava(_foot, x - hw + 1, x + hw - 1);
         if (_land)
         {
             _ny = _row_top - hh;
@@ -138,10 +151,11 @@ function current_at(_px, _py)
     return undefined;
 }
 
-/// True if the calling instance's box overlaps a spike tile.
+/// True if the calling instance's box overlaps a spike tile, or (lava levels) it stands on lava.
 function touching_spikes()
 {
-    return tile_at(x - hw + 2, y + hh - 2) == T_SPIKES || tile_at(x + hw - 2, y + hh - 2) == T_SPIKES || tile_at(x, y + hh - 6) == T_SPIKES;
+    if (tile_at(x - hw + 2, y + hh - 2) == T_SPIKES || tile_at(x + hw - 2, y + hh - 2) == T_SPIKES || tile_at(x, y + hh - 6) == T_SPIKES) return true;
+    return obj_game.lava_pools && (tile_at(x - hw + 6, y + hh + 2) == T_SPIKES || tile_at(x + hw - 6, y + hh + 2) == T_SPIKES);
 }
 
 /// Moves _value towards _target by at most _step.

@@ -116,9 +116,11 @@ function lvl_perch(_l, _tx, _ty)
 }
 
 /// A fire pipe (obj_firepipe) in the rock at tile (_tx, _ty), breathing fire _len tiles towards
-/// side _dir; _phase sets when in its cycle (200 steps) it starts.
+/// side _dir; _phase sets when in its cycle (200 steps) it starts. Its tile is solid (T_PIPE):
+/// snakes stand on the machine.
 function lvl_pipe(_l, _tx, _ty, _dir, _len, _phase)
 {
+    _l.grid[_tx][_ty] = T_PIPE;
     array_push(_l.spawns, { kind: "firepipe", tx: _tx, ty: _ty, dir: _dir, len: _len, phase: _phase });
 }
 

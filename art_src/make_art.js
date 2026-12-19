@@ -1969,10 +1969,12 @@ const KV = {
 };
 const recolorVolcano = (s) => Object.entries(KV).reduce((t, [a, b]) => t.split(a).join(b), s);
 const volcanoTiles = tiles.map(recolorVolcano);
-volcanoTiles[9] = `<rect x="0" y="6" width="32" height="26" fill="url(#lava)"/>
-  <path d="M0 8 Q4 4 8 8 T16 8 T24 8 T32 8 L32 12 L0 12 Z" fill="#ffe27a"/>
-  <circle cx="9" cy="18" r="2.4" fill="#ffd060"/><circle cx="22" cy="24" r="1.8" fill="#ffd060"/><circle cx="26" cy="15" r="1.4" fill="#fff0a0"/>
-  <path d="M0 8 Q4 4 8 8 T16 8 T24 8 T32 8" stroke="#8a1a06" stroke-width="1.2" fill="none"/>`;
+// The pool is sunk into the ground: its surface is level with the grass line (y 1), and it
+// fills the whole cell down to the dirt below.
+volcanoTiles[9] = `<rect x="0" y="2" width="32" height="30" fill="url(#lava)"/>
+  <path d="M0 3 Q4 0 8 3 T16 3 T24 3 T32 3 L32 7 L0 7 Z" fill="#ffe27a"/>
+  <circle cx="9" cy="16" r="2.4" fill="#ffd060"/><circle cx="22" cy="23" r="1.8" fill="#ffd060"/><circle cx="26" cy="12" r="1.4" fill="#fff0a0"/>
+  <path d="M0 3 Q4 0 8 3 T16 3 T24 3 T32 3" stroke="#8a1a06" stroke-width="1.2" fill="none"/>`;
 save("spr_tiles_volcano", 32 * volcanoTiles.length, 32,
   volcanoTiles.map((t, i) => `<g transform="translate(${i * 32},0)" clip-path="url(#cell)">${t}</g>`).join(""),
   recolorVolcano(stoneGrad) + `<linearGradient id="lava" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a1a"/><stop offset="1" stop-color="#c81e08"/></linearGradient>
@@ -2215,11 +2217,12 @@ save("spr_lavadrop", 14, 20,
   `<path d="M7 1 Q12 10 12 13 A5 5 0 0 1 2 13 Q2 10 7 1 Z" fill="#ff7a1a" stroke="#8a1a06" stroke-width="1.2"/>
    <ellipse cx="5.5" cy="12" rx="1.5" ry="2.5" fill="#ffe27a"/>`);
 // A fire pipe set into the rock, nozzle pointing right, 40 x 32, origin (20, 16). Frames: cold,
-// glowing (about to fire).
+// glowing (about to fire). It is a solid machine as tall as its tile: snakes stand on its top.
 function firePipe(hot) {
-  return `<rect x="0" y="6" width="30" height="20" fill="#5a5a62" stroke="#1a1a20" stroke-width="2"/>
-    <rect x="26" y="2" width="12" height="28" rx="2" fill="#6a6a74" stroke="#1a1a20" stroke-width="2"/>
-    <path d="M4 10 L26 10" stroke="#9a9aa8" stroke-width="2"/>
+  return `<rect x="0" y="1" width="30" height="30" rx="2" fill="#5a5a62" stroke="#1a1a20" stroke-width="2"/>
+    <rect x="26" y="1" width="12" height="30" rx="2" fill="#6a6a74" stroke="#1a1a20" stroke-width="2"/>
+    <path d="M3 5 L26 5" stroke="#9a9aa8" stroke-width="2"/>
+    <path d="M3 26 L26 26" stroke="#3a3a42" stroke-width="2"/>
     <circle cx="8" cy="16" r="2" fill="#2a2a30"/><circle cx="20" cy="16" r="2" fill="#2a2a30"/>
     <ellipse cx="38" cy="16" rx="2" ry="8" fill="${hot ? "#ff7a1a" : "#1a1a20"}"/>
     ${hot ? `<ellipse cx="38" cy="16" rx="1" ry="5" fill="#ffe27a"/>` : ""}`;
