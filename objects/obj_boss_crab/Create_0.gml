@@ -1,7 +1,7 @@
 /// Baron Clawbucks, the giant red crab of the sunken grotto. He scuttles sideways and has
 /// four attacks:
 /// Money boomerang: he raises a banknote in his big claw and flings it; it spins out, slows,
-/// and comes back to him (angry: two in a row). The tongue can swat one away.
+/// and comes back to him (angry: two in a row). The tongue can snap one up (the only projectile it can).
 /// Claw snap: he lunges sideways at you with his big claw thrust out, snapping.
 /// Claw smash: both claws high, then slammed into the sand; shockwaves run out both ways.
 /// Claw cut: a snake that lingers down by his legs gets cut: claws up with a quick snip-snip

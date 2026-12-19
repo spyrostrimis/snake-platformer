@@ -51,8 +51,8 @@ hit_wall = 0;
 hit_ceiling = false;
 drop_through = false;
 
-/// Boulders, poison puddles and whirlwinds hurt a snake but stay (or keep rolling) afterwards, and the
-/// tongue can't swat them away. Only looks at the sprite, so it works the same on both PCs.
+/// Boulders, poison puddles and whirlwinds hurt a snake but stay (or keep rolling) afterwards.
+/// Only looks at the sprite, so it works the same on both PCs.
 lasts = function() { return sprite_index == spr_boulder || sprite_index == spr_puddle || sprite_index == spr_whirl; };
 
 /// True if snake _p overlaps this.

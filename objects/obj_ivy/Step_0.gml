@@ -42,4 +42,9 @@ switch (state)
         image_index = (t div 30) mod 2;
         if (timer <= 0) state = "sway";
         break;
+    case "swiped":
+        // Swung up out of the way by a tongue: harmless. Then it settles, and waits a little.
+        image_index = 0;
+        if (timer <= 0) { state = "rest"; timer = 30; }
+        break;
 }

@@ -8,10 +8,12 @@
 /// Dive: she rises, then plunges at a snake, and drifts back up.
 /// Brood: she lets out little jellyfish that drift after the snakes.
 /// Stomp her bell from above, boost or lash her with the tongue to hurt her.
+/// She's a jellyfish: touching her always stings, even in her safe time after a hit (only a
+/// snake bouncing clear of her, right after a stomp or a boost, is spared).
 /// Frames: drifting, pulse, charging, zap, diving, hurt.
 event_inherited();
 boss_name = "QUEEN VOLTELLA";
-hw = 72;
+hw = 86;                // her bell, side to side (the art is about 92 wide each way)
 hh = 48;
 hp_max = 12;
 hp = hp_max;
@@ -38,6 +40,9 @@ snake_in_arena = function(_p)
 charged = function() { var _f = floor(image_index); return _f == 2 || _f == 3; };
 spiky_back = function() { return charged(); };
 
+/// Touching her always stings, whatever she's doing (see the snake's Step).
+is_attacking = function() { return true; };
+
 /// While she's charged, hits crackle off her and do nothing.
 base_kill = kill;
 zap_t = 0;
@@ -61,10 +66,10 @@ kill = function(_dmg = 1, _by = noone)
 /// checks its own snake.
 tentacle_check = function()
 {
-    var _l = x - 62;
-    var _r = x + 62;
+    var _l = x - 76;
+    var _r = x + 76;
     var _t = y + hh;
-    var _b = y + hh + 150;
+    var _b = y + hh + 180;
     var _bx = x;
     with (obj_player)
     {

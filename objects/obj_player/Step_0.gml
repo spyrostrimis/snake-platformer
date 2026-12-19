@@ -426,9 +426,13 @@ if (tongue_t > 0)
             }
         }
         with (obj_pickup) if (!grabbed && point_segment_distance(x, y, _mx, _my, _tip, _my) < 16) { grabbed = true; grabber = other.id; _g.play_sfx(_g.sfx.slurp); }
-        // The tongue also swats a boss's cheese and feathers out of the air (not boulders or puddles).
-        with (obj_hazard) if (!lasts() && point_segment_distance(x, y, _mx, _my, _tip, _my) < 12)
+        // The tongue swipes slapping ivy aside (it swings out of the way for a moment).
+        with (obj_ivy) if (state != "swiped" && _my > y + 20 && _my < y + 150 && x > min(_mx, _tip) - 14 && x < max(_mx, _tip) + 14) swipe(other.facing);
+        // The tongue snaps up Baron Clawbucks's banknotes out of the air. Nothing else a boss or a
+        // creature throws: those only a tail shield (the parry) turns away.
+        with (obj_hazard) if (sprite_index == spr_banknote && !lasts() && point_segment_distance(x, y, _mx, _my, _tip, _my) < 12)
         {
+            _g.play_sfx(_g.sfx.slurp);
             _g.burst(x, y, c_white, 6);
             if (_g.net_mode == "client") { _g.net_gone[$ string(net_id)] = true; _g.net_event({ t: "hazard", i: net_id }); }
             instance_destroy();

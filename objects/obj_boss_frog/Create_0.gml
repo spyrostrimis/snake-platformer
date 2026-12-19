@@ -15,7 +15,7 @@ attack_states = ["crouch", "jump", "land"];   // special moves: they hurt even i
 points = 70000;
 state = "sit";          // sit | crouch | jump | land | lick | hurt
 timer = 80;
-fly_cd = 150;           // frames until the next mosquito buzzes in
+fly_cd = 90;            // frames until the next mosquito buzzes in
 last_hp = hp;
 snack = noone;
 ready = false;
@@ -25,6 +25,13 @@ told = false;
 
 /// Licking a mosquito (her mouth open): the only time she can be hurt, and she pays the snakes
 /// no attention, so touching her is safe. Only uses image_index, so both PCs agree.
+/// Her pond-side runs out to the end of the level (past the door): a snake anywhere on it,
+/// about level with her, is in her fight (none can hide in the far corner).
+snake_in_arena = function(_p)
+{
+    return instance_exists(_p) && !_p.hidden && _p.x > arena_x1 - 16 && abs(_p.y - y) < 240;
+};
+
 licking = function() { return floor(image_index) == 4; };
 touch_safe = function(_p = noone) { return licking(); };
 

@@ -20,14 +20,19 @@ if (!active) { image_index = 0; exit; }
 var _angry = hp <= hp_max / 2;
 timer--;
 
-// Mosquitoes keep buzzing in (a couple at a time), on the far side of the swamp from her.
+// Mosquitoes keep buzzing in (up to three at a time), close to a snake, on its far side from
+// her: near enough that they spot it and follow it at once (lead them to her!).
 if (--fly_cd <= 0)
 {
-    fly_cd = _angry ? 230 : 300;
-    if (instance_number(obj_mosquito) < 2)
+    fly_cd = _angry ? 110 : 150;
+    var _near = instance_nearest(x, y, obj_player);
+    if (instance_number(obj_mosquito) < 3 && _near != noone && !_near.hidden)
     {
-        var _mid = (arena_x1 + arena_x2) / 2;
-        var _m = instance_create_layer((x < _mid) ? arena_x2 - 30 : arena_x1 + 30, ground_y - 190, "Instances", obj_mosquito);
+        var _side = (_near.x >= x) ? 1 : -1;
+        var _mx = _near.x + _side * 180;
+        if (_mx > arena_x2 + 40 || _mx < arena_x1 - 40) _mx = _near.x - _side * 180;   // no room past it: on her side
+        _mx = clamp(_mx, arena_x1 - 40, arena_x2 + 40);
+        var _m = instance_create_layer(_mx, min(_near.y, ground_y - 40) - 110, "Instances", obj_mosquito);
         _m.net_id = _g.net_next_id++;
         _m.follows = true;
         _g.play_sfx(_g.sfx.buzz);

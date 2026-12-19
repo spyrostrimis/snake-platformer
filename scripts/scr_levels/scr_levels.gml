@@ -1811,11 +1811,16 @@ function level_swamp()
     lvl_ground(L, 44, 50, 13);
     lvl_put(L, "mosquito", 46, 8);
     lvl_put(L, "letter", 49, 11);
+    lvl_put(L, "frog", 47, 12);     // (off the slingshot spot by the trees)
     lvl_ground(L, 54, 72, 13);
-    lvl_put(L, "frog", 56, 12);
 
-    // ---- Under the old trees: slapping ivy hangs from the branches ----
+    // ---- Under the old trees: slapping ivy hangs from the branches (lash it with the tongue to
+    // swipe it aside). Up on the treetops, a super gem: THE SLINGSHOT gets a snake up there. ----
     lvl_rect(L, 58, 5, 69, 8, T_SOLID);
+    lvl_put(L, "super_gem", 64, 4);
+    lvl_put(L, "gem", 62, 4);
+    lvl_put(L, "gem", 66, 4);
+    lvl_combo(L, "sling", 55, 12, 1, "gem", [58, 69, 5]);
     lvl_ivy(L, 60, 8);
     lvl_ivy(L, 64, 8);
     lvl_ivy(L, 68, 8);
@@ -1845,6 +1850,10 @@ function level_swamp()
     lvl_put(L, "letter", 106, 7);
     lvl_flies(L, 108, 6);
     lvl_rect(L, 112, 5, 122, 8, T_SOLID);
+    lvl_put(L, "super_gem", 118, 4);
+    lvl_put(L, "gem", 116, 4);
+    lvl_put(L, "gem", 120, 4);
+    lvl_combo(L, "sling", 110, 12, 1, "gem", [112, 122, 5]);
     lvl_ivy(L, 114, 8);
     lvl_ivy(L, 119, 8);
     lvl_flies(L, 117, 11);
@@ -1863,7 +1872,7 @@ function level_swamp()
 
     // ---- Queen Croakella's pond-side: open ground, two logs, fireflies over it ----
     lvl_ground(L, 149, 189, 13);
-    L.arena = [151, 186];
+    L.arena = [151, 188];   // (out to the level's end: no corner by the door where she can't reach)
     lvl_rect(L, 156, 9, 159, 9, T_ONEWAY);
     lvl_rect(L, 176, 9, 179, 9, T_ONEWAY);
     lvl_flies(L, 155, 6);
