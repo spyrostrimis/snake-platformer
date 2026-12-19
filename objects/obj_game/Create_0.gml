@@ -1505,11 +1505,15 @@ net_apply_event = function(_e)
             var _by = (array_length(pl) == 2) ? pl[1].inst : noone;
             if (_en != noone && instance_exists(_by)) with (_en)
             {
-                // (A boss's safe time after a tongue lash is hardly any: it needs to know.)
+                // (A boss's safe time depends on the blow: hardly any after a tongue lash, long after a stomp.)
                 var _boss = object_is_ancestor(object_index, obj_boss);
-                if (_boss) tongue_blow = variable_struct_exists(_e, "tg") && _e.tg == 1;
+                if (_boss)
+                {
+                    tongue_blow = variable_struct_exists(_e, "tg") && _e.tg == 1;
+                    stomp_blow = variable_struct_exists(_e, "st") && _e.st == 1;
+                }
                 kill(_e.d, _by);
-                if (_boss && instance_exists(id)) tongue_blow = false;
+                if (_boss && instance_exists(id)) { tongue_blow = false; stomp_blow = false; }
             }
             break;
 

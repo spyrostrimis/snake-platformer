@@ -509,7 +509,7 @@ with (obj_enemy)
             if (other.invuln == 0) { with (other) take_hit(sign(x - other.x), other.id); _hurt = true; continue; }
         }
         else if (boost_only && !stomp_breaks) clank();     // Rex Bonejaw: stomps clank off his bones
-        else other.boss_strike(id);     // a stomp: 1 health (some bosses turn it away: it clanks or fizzles, and thuds)
+        else other.boss_strike(id, true);     // a stomp: 1 health (some bosses turn it away: it clanks or fizzles, and thuds)
         _bounce = max(_bounce, 10);
         _bounce_boss = id;
     }

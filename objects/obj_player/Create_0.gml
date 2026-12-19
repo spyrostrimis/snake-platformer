@@ -316,13 +316,15 @@ take_hit = function(_dir = -facing, _from = noone, _by_boss = false)
 /// Hits boss _boss (with a boost or a stomp): 1 health, unless it turns the hit away. Returns
 /// true if the hit counted. If it didn't (the boss is in its safe time after a hit, or armoured
 /// against it) and the boss didn't hurt the snake instead (Big Cheese's bite), a dull thud and
-/// a puff: the snake only bounced off.
-boss_strike = function(_boss)
+/// a puff: the snake only bounced off. _stomp: it's a stomp (the boss's safe time is longer).
+boss_strike = function(_boss, _stomp = false)
 {
     var _g = obj_game;
     var _was_invuln = invuln;
     _boss.hit_landed = false;
+    _boss.stomp_blow = _stomp;
     with (_boss) kill(1, other.id);
+    if (instance_exists(_boss)) _boss.stomp_blow = false;
     if (!instance_exists(_boss) || _boss.hit_landed) return true;     // (gone: that was its last hit)
     if (invuln <= _was_invuln)
     {

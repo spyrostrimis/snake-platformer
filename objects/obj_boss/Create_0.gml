@@ -8,11 +8,13 @@ hp = hp_max;
 active = false;       // wakes up when the snake comes close
 hurt_t = 0;           // safe after each hit (fading in and out)
 safe_time = 50;       // how long that is after a hit (some bosses make it longer: see safe_for)
-tongue_safe_time = 12;  // ...and after a tongue lash: hardly any (just past the lash, so it hits once)
-last_hit_tongue = false;  // the last hit was a tongue lash
+tongue_safe_time = 40;  // ...after a tongue lash: short (lashing away, every second lash counts)
+stomp_safe_mult = 2;  // ...after a stomp: twice as long (safe_for's longer times too)
+last_blow = "";       // the last hit: "tongue", "stomp" or "" (anything else)
 tongue_blow = false;  // (online, host) the joiner's hit being dealt now is a tongue lash
+stomp_blow = false;   // the hit being dealt now is a stomp (the snake's boss_strike; online, the joiner's)
 hit_flash_at = -100;  // obj_game.frame of the last hit: solid white for a moment after it
-hit_flash_time = 12;   // how long that solid white lasts
+hit_flash_time = 6;    // how long that solid white lasts
 state = "idle";
 timer = 0;
 ch = "?";             // the letter it drops (obj_game sets it)
@@ -47,6 +49,7 @@ kill = function(_dmg = 1, _by = noone)
     if (hurt_t > 0) return;
     var _g = obj_game;
     var _tongue = is_array(tongue_hit) || tongue_blow;
+    var _blow = _tongue ? "tongue" : (stomp_blow ? "stomp" : "");
     // Asleep, but a snake in its arena is hitting it: it wakes up (it should have already).
     if (!active)
     {
@@ -61,12 +64,14 @@ kill = function(_dmg = 1, _by = noone)
         if (_g.frame - net_hit_t < (_tongue ? tongue_safe_time : 20)) return;
         net_hit_t = _g.frame;
         hit_landed = true;
-        _g.net_event({ t: "hit", i: net_id, d: _dmg, tg: _tongue ? 1 : 0 });
+        _g.net_event({ t: "hit", i: net_id, d: _dmg, tg: _tongue ? 1 : 0, st: (_blow == "stomp") ? 1 : 0 });
         return;
     }
     hit_landed = true;
-    hurt_t = _tongue ? tongue_safe_time : safe_time;
-    last_hit_tongue = _tongue;
+    if (_blow == "tongue") hurt_t = tongue_safe_time;
+    else if (_blow == "stomp") hurt_t = safe_time * stomp_safe_mult;
+    else hurt_t = safe_time;
+    last_blow = _blow;
     hit_flash_at = _g.frame;
     _g.play_sfx(_g.sfx.boss_hit);
     _g.burst(x, y - 10, make_colour_rgb(255, 230, 90), 10);
@@ -106,11 +111,12 @@ safe_alpha = function()
     return 0.6 + 0.4 * cos(obj_game.frame * 0.35);
 };
 
-/// A boss that answers a hit (bristles, reels, curls up) stays safe _n frames from it. Not after
-/// a tongue lash: that keeps only the tongue's tiny safe time.
+/// A boss that answers a hit (bristles, reels, curls up) stays safe _n frames from it (twice
+/// that after a stomp). Not after a tongue lash: that keeps only the tongue's tiny safe time.
 safe_for = function(_n)
 {
-    if (!last_hit_tongue) hurt_t = max(hurt_t, _n);
+    if (last_blow == "tongue") return;
+    hurt_t = max(hurt_t, (last_blow == "stomp") ? _n * stomp_safe_mult : _n);
 };
 
 /// The part of its picture that flashes white when it's hit: where a boss that can only be hit

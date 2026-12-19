@@ -4,7 +4,7 @@ event_inherited();
 boss_name = "HOTHEAD HEN";
 hw = 22;
 hh = 26;
-hp_max = 10;
+hp_max = 14;
 hp = hp_max;
 attack_states = ["hop", "windup", "peck", "rise", "rain"];   // special moves: they hurt even in its safe time
 points = 8000;

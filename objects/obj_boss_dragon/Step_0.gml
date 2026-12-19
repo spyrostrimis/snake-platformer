@@ -28,7 +28,7 @@ if (_g.state == "play" && f3_t > 0)
         var _passing = boss_safe == _me && boss_pass_t > 0;
         if (boost_t == 0 && (vy > 1.5 || (copter && vy > 0)) && y < _tp[1] - 8 && _me.hurt_t == 0 && !_passing)
         {
-            with (_me) kill(1, other.id);
+            with (_me) { stomp_blow = true; kill(1, other.id); if (instance_exists(id)) stomp_blow = false; }
             stomp_bounce(9, _me);
         }
         else if (_me.f3_t < 10 && invuln == 0 && !(boss_safe == _me && boss_safe_t > 0)) take_hit(sign(x - _tp[0]), noone, true);

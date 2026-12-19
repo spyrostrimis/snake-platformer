@@ -15,6 +15,7 @@ if (!active)
 }
 var _angry = hp <= hp_max / 2;
 timer--;
+if (cut_cd > 0) cut_cd--;
 
 // Every hit: he reels (hot shell: don't land on him), then scuttles away.
 if (hp < last_hp)
@@ -37,6 +38,17 @@ switch (state)
         if (_d > 230) vx = facing * _sp;
         else if (_d < 140) vx = -facing * _sp;
         else vx = 0;
+        // A snake lingering down by his legs: he cuts at it (quicker when angry).
+        if (cut_cd == 0 && snake_at_legs()) close_t++; else close_t = 0;
+        if (close_t >= (_angry ? 8 : 14))
+        {
+            vx = 0;
+            close_t = 0;
+            state = "cutwind";
+            timer = _angry ? 10 : 14;
+            _g.play_sfx(_g.sfx.snip);
+            break;
+        }
         if (timer <= 0)
         {
             vx = 0;
@@ -112,6 +124,32 @@ switch (state)
         vx = 0;
         image_index = 6;
         if (timer <= 0) { state = "walk"; timer = _angry ? 50 : 70; }
+        break;
+
+    case "cutwind":
+        // Claws up, snipping: the cut is coming (much quicker than the smash, no growl).
+        vx = 0;
+        image_index = 5;
+        x += irandom_range(-1, 1);
+        if (timer == 6) _g.play_sfx(_g.sfx.snip);
+        if (timer <= 0)
+        {
+            // Both claws scissor down at the sand beside him.
+            state = "cut";
+            timer = 16;
+            _g.play_sfx(_g.sfx.snip);
+            for (var _s = -1; _s <= 1; _s += 2)
+            {
+                _g.burst(x + _s * 80, y + hh - 14, c_white, 8);
+                part_particles_create(_g.ps, x + _s * 80, y + hh - 4, _g.pt_dust, 5);
+            }
+        }
+        break;
+
+    case "cut":
+        vx = 0;
+        image_index = 6;
+        if (timer <= 0) { state = "walk"; timer = _angry ? 40 : 55; cut_cd = _angry ? 40 : 60; }
         break;
 
     case "dizzy":

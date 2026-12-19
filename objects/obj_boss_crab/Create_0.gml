@@ -1,9 +1,11 @@
 /// Baron Clawbucks, the giant red crab of the sunken grotto. He scuttles sideways and has
-/// three attacks:
+/// four attacks:
 /// Money boomerang: he raises a banknote in his big claw and flings it; it spins out, slows,
 /// and comes back to him (angry: two in a row). The tongue can swat one away.
 /// Claw snap: he lunges sideways at you with his big claw thrust out, snapping.
 /// Claw smash: both claws high, then slammed into the sand; shockwaves run out both ways.
+/// Claw cut: a snake that lingers down by his legs gets cut: claws up with a quick snip-snip
+/// (the warning), then both claws scissor down at the sand beside him, both sides at once.
 /// Stomp his shell, boost or lash him with the tongue to hurt him. Right after a hit he
 /// reels, then scuttles away.
 /// Frames: idle A, idle B, claw up with a note, throw, snap, claws up, smash, dizzy.
@@ -13,13 +15,15 @@ hw = 56;
 hh = 56;
 hp_max = 12;
 hp = hp_max;
-attack_states = ["aim", "throw", "snapwind", "snap", "smashwind", "smash"];   // special moves: they hurt even in its safe time
+attack_states = ["aim", "throw", "snapwind", "snap", "smashwind", "smash", "cutwind", "cut"];   // special moves: they hurt even in its safe time
 points = 25000;
 drop_through = true;    // too heavy for the planks
-state = "walk";         // walk | aim | throw | snapwind | snap | smashwind | smash | dizzy | flee
+state = "walk";         // walk | aim | throw | snapwind | snap | smashwind | smash | cutwind | cut | dizzy | flee
 timer = 90;
 last_hp = hp;
 throws_left = 0;
+close_t = 0;            // steps a snake has been down by his legs (the claw cut comes)
+cut_cd = 0;             // the wait after a claw cut before the next one
 
 /// This PC's snakes inside the box (_x1.._x2, _y1.._y2) get hurt, pushed towards _dir.
 claw_zone = function(_x1, _x2, _y1, _y2, _dir)
@@ -32,17 +36,27 @@ claw_zone = function(_x1, _x2, _y1, _y2, _dir)
     }
 };
 
-/// The snapping claw (frame 4) and the smashing claws (frame 6) hurt. Only uses x, facing and
-/// image_index, so online each PC checks its own snake.
+/// The snapping claw (frame 4) and the claws slammed or cut down at the sand (frame 6, the claw
+/// smash and the claw cut: low, from his legs out) hurt. Only uses x, facing and image_index,
+/// so online each PC checks its own snake.
 claw_check = function()
 {
     var _f = floor(image_index);
     if (_f == 4) claw_zone(x + facing * 60, x + facing * 148, y - 30, y + 22, facing);
     else if (_f == 6)
     {
-        claw_zone(x + 48, x + 134, y + 6, y + hh, 1);
-        claw_zone(x - 134, x - 48, y + 6, y + hh, -1);
+        claw_zone(x + 24, x + 140, y + 6, y + hh, 1);
+        claw_zone(x - 140, x - 24, y + 6, y + hh, -1);
     }
+};
+
+/// True if a snake of the fight is down by his legs: close beside him, low (on the sand).
+snake_at_legs = function()
+{
+    var _me = id;
+    var _r = false;
+    with (obj_player) if (!hidden && abs(x - _me.x) < 150 && y > _me.y - 10 && y < _me.y + _me.hh + 8) _r = true;
+    return _r;
 };
 
 /// Flings a banknote boomerang the way he faces: mostly low (jump it), sometimes high (stay

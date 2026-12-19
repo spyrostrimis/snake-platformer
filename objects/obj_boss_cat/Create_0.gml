@@ -8,7 +8,7 @@ event_inherited();
 boss_name = "WILD WHISKERS";
 hw = 30;
 hh = 22;
-hp_max = 10;
+hp_max = 14;
 hp = hp_max;
 attack_states = ["fury", "crouch", "pounce", "hiss", "dash", "cough"];   // special moves: they hurt even in its safe time
 points = 10000;
