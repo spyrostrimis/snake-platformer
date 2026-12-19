@@ -3,7 +3,7 @@
   "%Name":"spr_tiles_volcano",
   "bboxMode":0,
   "bbox_bottom":31,
-  "bbox_left":0,
+  "bbox_left":32,
   "bbox_right":351,
   "bbox_top":0,
   "collisionKind":1,
