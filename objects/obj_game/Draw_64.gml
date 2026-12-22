@@ -29,7 +29,7 @@ for (var _v = 0; _v < _views; _v++)
 if (state == "title" || state == "credits" || state == "online")
 {
     // Darker behind the busier pages, so their text reads well over the scenery.
-    var _busy = state == "online" || state == "credits" || (state == "title" && (menu_page == "options" || menu_page == "keys" || menu_page == "local"));
+    var _busy = state == "online" || state == "credits" || (state == "title" && (menu_page == "options" || menu_page == "keys" || menu_page == "local" || menu_page == "words"));
     draw_set_colour(c_black);
     draw_set_alpha(_busy ? 0.6 : 0.35);
     draw_rectangle(0, 0, 640, 360, false);
@@ -48,7 +48,7 @@ switch (state)
         {
             case "main":
                 draw_sprite_ext(spr_logo, 0, 320, 92 + sin(frame * 0.04) * 4, 0.78, 0.78, sin(frame * 0.03) * 1.5, c_white, 1);
-                menu_list(320, 172, ["1 PLAYER", "2 PLAYERS", "OPTIONS", "ABOUT", "QUIT GAME"], menu_sel.main, 28, 0.55);
+                menu_list(320, 170, ["1 PLAYER", "2 PLAYERS", "WORDS", "OPTIONS", "ABOUT", "QUIT GAME"], menu_sel.main, 25, 0.55);
                 body_text(320, 330, "Arrows: choose    Enter: OK    M: sound on / off", _hint_col, fa_center);
                 break;
 
@@ -108,6 +108,38 @@ switch (state)
                 if (settings.dev_level > 0) body_text(320, 264, "Starting at level " + string(settings.dev_level + 1) + " (Developer option)", make_colour_rgb(255, 170, 90), fa_center);
                 body_text(320, 286, "Keyboard or controller, and the keys: Options > Change keys (both on controllers: one each)", _hint_col, fa_center);
                 body_text(320, 330, "Left / Right: swap snakes    Enter: start    Esc: back", _hint_col, fa_center);
+                break;
+
+            case "words":
+                // The words unlocked so far, a group at a time; the others show as ???.
+                hud_text(320, 14, "WORDS", 0.7, fa_center, _title_col);
+                var _tiers = word_tiers();
+                var _total = 0;
+                for (var _i = 0; _i < array_length(_tiers); _i++) _total += array_length(_tiers[_i].words);
+                body_text(320, 46, string(variable_struct_names_count(words_got)) + " of " + string(_total) + " words unlocked", _hint_col, fa_center);
+                menu_panel(30, 68, 610, 316);
+                for (var _i = 0; _i < array_length(_tiers); _i++)
+                {
+                    var _words = _tiers[_i].words;
+                    var _found = 0;
+                    for (var _j = 0; _j < array_length(_words); _j++) if (variable_struct_exists(words_got, _words[_j])) _found++;
+                    var _on = _i == words_page;
+                    var _tx = 320 + (_i - (array_length(_tiers) - 1) / 2) * 130;
+                    hud_text(_tx, 78, _tiers[_i].name, 0.36, fa_center, _on ? _gold : _dim_col);
+                    body_text(_tx, 92, string(_found) + " / " + string(array_length(_words)), _on ? _gold : _dim_col, fa_center);
+                    if (!_on) continue;
+                    draw_set_colour(make_colour_rgb(190, 150, 60));
+                    draw_roundrect(_tx - 56, 73, _tx + 56, 111, true);
+                    draw_set_colour(c_white);
+                    // Three columns, filled downwards.
+                    var _per = ceil(array_length(_words) / 3);
+                    for (var _j = 0; _j < array_length(_words); _j++)
+                    {
+                        var _got = variable_struct_exists(words_got, _words[_j]);
+                        hud_text(130 + (_j div _per) * 190, 122 + (_j mod _per) * 19, _got ? _words[_j] : "???", 0.38, fa_center, _got ? make_colour_rgb(160, 255, 140) : make_colour_rgb(90, 100, 140));
+                    }
+                }
+                body_text(320, 330, "Left / Right: more words    Esc: back", _hint_col, fa_center);
                 break;
 
             case "options":
@@ -438,7 +470,7 @@ switch (state)
 
             // Misses, bottom right: this snake's wrong letters with a red cross.
             hud_text(452, _by - 30, "MISSES", 0.34, fa_left, make_colour_rgb(255, 170, 170));
-            for (var _i = 0; _i < max_misses; _i++)
+            for (var _i = 0; _i < MAX_MISSES; _i++)
             {
                 var _mx = 520 + _i * 19;
                 draw_set_colour(make_colour_rgb(20, 24, 60));

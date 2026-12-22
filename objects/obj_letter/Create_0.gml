@@ -2,6 +2,12 @@
 event_inherited();
 ch = "?";
 on_collect = function(_by) { obj_game.on_letter(ch, x, y, _by); };
+/// With a long word, after 3 wrong letters in a row the wrong ones fade until a right one is eaten.
+can_take = function()
+{
+    var _g = obj_game;
+    return !word_streak_full(_g.word, _g.guessed) || word_has_letter(_g.word, ch);
+};
 client_fx = function(_by)
 {
     var _g = obj_game;

@@ -8,12 +8,16 @@ spin = false;
 image_speed = 0;
 net_id = -1;            // online: the same number on both PCs
 on_collect = function(_by) {};
+/// False while it can't be taken (a faded wrong letter).
+can_take = function() { return true; };
 /// Online, on the joiner's PC: the sound and sparkle of collecting it (the host does the rest).
 client_fx = function(_by) {};
 
 /// Collected by snake _by (an obj_player).
 collect_now = function(_by)
 {
+    // (It may have faded while a tongue was pulling it in: back it goes.)
+    if (!can_take()) { grabbed = false; grabber = noone; x = xstart; y = base_y; return; }
     var _g = obj_game;
     if (_g.net_mode == "client")
     {

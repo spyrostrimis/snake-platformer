@@ -424,7 +424,7 @@ if (tongue_t > 0)
                 if (_tongued_boss && instance_exists(id)) tongue_hit = undefined;
             }
         }
-        with (obj_pickup) if (!grabbed && point_segment_distance(x, y, _mx, _my, _tip, _my) < 16) { grabbed = true; grabber = other.id; _g.play_sfx(_g.sfx.slurp); }
+        with (obj_pickup) if (!grabbed && can_take() && point_segment_distance(x, y, _mx, _my, _tip, _my) < 16) { grabbed = true; grabber = other.id; _g.play_sfx(_g.sfx.slurp); }
         // The tongue swipes slapping ivy aside (it swings out of the way for a moment).
         with (obj_ivy) if (state != "swiped" && _my > y + 20 && _my < y + 150 && x > min(_mx, _tip) - 14 && x < max(_mx, _tip) + 14) swipe(other.facing);
         // The tongue snaps up Baron Clawbucks's banknotes out of the air. Nothing else a boss or a
@@ -526,7 +526,7 @@ with (obj_enemy)
 if (_bounce > 0 && !_hurt) stomp_bounce(_bounce, _bounce_boss);
 
 // ---------- Items, springs, the checkpoint and the door ----------
-with (obj_pickup) if (!grabbed && abs(x - other.x) < 18 && abs(y - other.y) < 20) collect_now(other.id);
+with (obj_pickup) if (!grabbed && can_take() && abs(x - other.x) < 18 && abs(y - other.y) < 20) collect_now(other.id);
 // A spring fires the moment the snake's feet touch its pad from above: landing on it,
 // or simply walking onto it. The pad is 32 px wide, so anywhere over it counts.
 with (obj_spring)

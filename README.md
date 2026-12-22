@@ -35,13 +35,17 @@ The old `music_01.ogg` … `music_09.ogg` (the JJ20 album) are no longer used; `
 
 These are the defaults. In **Options > Keyboard / controller, keys**, each tab (player 1, who is also the one player alone and online, and player 2) chooses whether that player **plays with the keyboard or a controller**, and every key or controller button can be changed there. A player never reads the other device: on a controller the keys don't move it, and on the keyboard controllers don't. On a controller the left stick always moves too, and Start pauses. Alone, any controller plugged in plays; with both players on controllers, player 1 gets the first and player 2 the second.
 
-The title menu: **1 PLAYER** (pick Peto or Sockee), **2 PLAYERS** (Local split screen, or Online), **OPTIONS**, **ABOUT** (the credits) and **QUIT GAME**. Arrows choose, Enter confirms, Esc goes back; M mutes and unmutes the sound anywhere (the music carries on where it was). Online, the host picks a snake in the room and the friend gets the other one. In a game: P pauses, N (in the pause menu) skips the level.
+The title menu: **1 PLAYER** (pick Peto or Sockee), **2 PLAYERS** (Local split screen, or Online), **WORDS** (the words unlocked so far), **OPTIONS**, **ABOUT** (the credits) and **QUIT GAME**. Arrows choose, Enter confirms, Esc goes back; M mutes and unmutes the sound anywhere (the music carries on where it was). Online, the host picks a snake in the room and the friend gets the other one. In a game: P pauses, N (in the pause menu) skips the level.
 
 **Options** has the music and sound-effect volumes, the key bindings, full screen, and a few developer options for testing (start at any level, starting lives, no damage, show FPS). They're saved in `settings.ini` in the game's save folder (`%LOCALAPPDATA%\snake_hangman5`).
 
 Every 10 gems a snake collects give it an **extra life**.
 
-The two snakes share one bar of misses: 6 wrong letters per level, and only **5 from level 10 on**.
+The two snakes share one bar of misses: **5 wrong letters** per level.
+
+There are 120 secret words in four groups (easy, medium, hard, expert), and later levels use harder ones. A word you've found is **unlocked**: it's listed under **WORDS** in the title menu and doesn't come up again until all of them are unlocked (online, words either player has unlocked are skipped). Unlocked words are saved in `words.ini`, next to `settings.ini`; delete the file to start over. The words are in `scripts/scr_word_rules`.
+
+Long words (7 letters or more) get some help: the wrong letters are spread out along the level, with three in a row only now and then, and after three wrong letters in a row the other wrong ones **fade** and can't be picked up until a right one is eaten. With shorter words the letters are simply shuffled, but the level hides fewer wrong ones: at most 4 for words of up to 5 letters (not enough to fill the miss bar), at most 5 for words of 6.
 
 ### SNUG-ATTACK (two players)
 

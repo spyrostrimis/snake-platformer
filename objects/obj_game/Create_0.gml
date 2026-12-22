@@ -160,10 +160,11 @@ for (var _i = 0; _i < array_length(levels); _i++) array_push(level_names, level_
 
 // ---------- The title menus ----------
 // While state is "title", menu_page says which menu shows:
-//   main    : 1 PLAYER, 2 PLAYERS, OPTIONS, ABOUT
+//   main    : 1 PLAYER, 2 PLAYERS, WORDS, OPTIONS, ABOUT, QUIT GAME
 //   solo    : one player picks Peto or Sockee
 //   duo     : 2 PLAYERS: local (one PC) or online
 //   local   : two players on one PC pick who plays which snake
+//   words   : the words unlocked so far, one group (easy to expert) at a time
 //   options : volumes, controls, display and developer options
 //   keys    : the Controls page (key bindings)
 menu_page = "main";
@@ -201,8 +202,9 @@ options_rows = function()
 };
 egg_next   = 0;         // the face the next egg gets (see obj_egg); load_level sets it
 level_index = 0;
-max_misses = MAX_MISSES;  // wrong guesses allowed this level (fewer from level 10 on)
-words      = game_word_list();
+words_got  = words_load();     // the words unlocked so far (saved): a struct with a true for each
+words_peer = {};        // online, on the host: the words the joiner has unlocked
+words_page = 0;         // the WORDS page: which group of words shows
 last_word  = "";
 popups     = [];        // world-space floating scores { x, y, text, life }
 frame      = 0;
@@ -464,8 +466,6 @@ load_level = function(_i, _with_player)
 {
     clear_level();
     egg_next = _i;          // eggs take the three faces in turn, from a different one each level
-    // From level 10 on the snakes get only 5 wrong guesses instead of 6.
-    max_misses = (_i >= 9) ? MAX_MISSES - 1 : MAX_MISSES;
     // The level is a room (see scr_levels): its settings, collision, areas, art and things.
     lvl = level_read(levels[_i]);
     if (is_undefined(lvl.music)) lvl.music = area_music(_i);
@@ -695,10 +695,8 @@ load_level = function(_i, _with_player)
     randomise();
 
     // A new word, and every spawn from the level plan.
-    var _word = words[irandom(array_length(words) - 1)];
-    while (_word == last_word && array_length(words) > 1) _word = words[irandom(array_length(words) - 1)];
-    word = _word;
-    last_word = _word;
+    word = next_word(_i);
+    last_word = word;
     guessed = "";
     level_time = 0;
 
@@ -798,6 +796,7 @@ load_level = function(_i, _with_player)
     }
 
     // Letters: every letter of the word once, the other spots get different wrong letters.
+    // With a long word, hardly ever 3 wrong ones in a row on the way through the level.
     // A boss keeps one letter of the word for itself; beating it is the only way to get it.
     var _need = word_hidden_letters(word, "");
     if (instance_exists(boss) && array_length(_need) > 1)
@@ -806,28 +805,31 @@ load_level = function(_i, _with_player)
         boss.ch = _need[_b];
         array_delete(_need, _b, 1);
     }
-    var _pool = [];
-    for (var _c = 0; _c < 26; _c++)
+    // The spots in the order the snakes come to them: left to right, or from the bottom up.
+    // (Online, the joiner gets the host's letters: see the "level" event.)
+    if (net_mode != "client")
     {
-        var _ch = chr(ord("A") + _c);
-        if (!word_has_letter(word, _ch)) array_push(_pool, _ch);
-    }
-    for (var _k = array_length(_letter_spots) - 1; _k > 0; _k--)
-    {
-        var _j = irandom(_k);
-        var _tmp = _letter_spots[_k];
-        _letter_spots[_k] = _letter_spots[_j];
-        _letter_spots[_j] = _tmp;
-    }
-    for (var _k = 0; _k < array_length(_letter_spots); _k++)
-    {
-        if (_k < array_length(_need)) _letter_spots[_k].ch = _need[_k];
-        else
+        // A short word leaves some spots empty (see word_max_wrong).
+        while (array_length(_letter_spots) - array_length(_need) > word_max_wrong(word))
         {
-            var _p = irandom(array_length(_pool) - 1);
-            _letter_spots[_k].ch = _pool[_p];
-            array_delete(_pool, _p, 1);
+            var _j = irandom(array_length(_letter_spots) - 1);
+            instance_destroy(_letter_spots[_j]);
+            array_delete(_letter_spots, _j, 1);
         }
+        if (lvl.vertical) array_sort(_letter_spots, function(_a, _b) { return sign(_b.y - _a.y); });
+        else array_sort(_letter_spots, function(_a, _b) { return sign(_a.x - _b.x); });
+        _need = array_shuffle(_need);
+        var _pool = [];
+        for (var _c = 0; _c < 26; _c++)
+        {
+            var _ch = chr(ord("A") + _c);
+            if (!word_has_letter(word, _ch)) array_push(_pool, _ch);
+        }
+        _pool = array_shuffle(_pool);
+        var _right = array_length(_need);
+        var _plan = word_layout(_right, array_length(_letter_spots) - _right, irandom(WRONG_ROW_ODDS - 1) == 0);
+        if (!word_is_long(word)) _plan = array_shuffle(_plan);
+        for (var _k = 0; _k < array_length(_letter_spots); _k++) _letter_spots[_k].ch = array_pop(_plan[_k] ? _need : _pool);
     }
 
     if (_with_player)
@@ -851,6 +853,29 @@ load_level = function(_i, _with_player)
     cam_y = max(0, lvl_h * TILE - 360);
     cam_snap = true;
     play_music(_with_player ? lvl.music : "mus_menu.ogg");
+};
+
+/// The secret word for level _level: harder as the levels go on, and never one that is already
+/// unlocked (online, by either player) while there are others left.
+next_word = function(_level)
+{
+    var _tier = word_tier_for_level(_level, array_length(levels));
+    var _used = {};
+    var _mine = variable_struct_get_names(words_got), _theirs = variable_struct_get_names(words_peer);
+    for (var _k = 0; _k < array_length(_mine); _k++) _used[$ _mine[_k]] = true;
+    for (var _k = 0; _k < array_length(_theirs); _k++) _used[$ _theirs[_k]] = true;
+    var _word = word_pick(_tier, _used, last_word);
+    if (_word == "") _word = word_pick(_tier, words_got, last_word);
+    if (_word == "") _word = word_pick(_tier, {}, last_word);     // every word is unlocked: start over
+    return _word;
+};
+
+/// The word is found: it goes on the WORDS page and doesn't come back.
+unlock_word = function()
+{
+    if (variable_struct_exists(words_got, word)) return;
+    words_got[$ word] = true;
+    words_save(word);
 };
 
 new_game = function(_first_level = 0)
@@ -896,7 +921,6 @@ start_level = function()
         net_sent_state = "play";
     }
     say(lvl.name, 180);
-    if (level_index == 9) say("FROM NOW ON: ONLY " + string(max_misses) + " WRONG GUESSES!", 200);
     say("FIND THE LETTERS. OPEN THE DOOR.", 180);
 };
 
@@ -918,6 +942,8 @@ on_letter = function(_ch, _x, _y, _by)
         if (instance_exists(_by)) with (_by) body_len = min(14, body_len + 1);
         if (word_is_solved(word, guessed))
         {
+            unlock_word();
+            if (net_mode == "host") words_peer[$ word] = true;
             with (obj_door) open = true;
             play_sfx(sfx.door);
             say("THE WORD IS " + word + "! THE DOOR IS OPEN!", 200);
@@ -929,20 +955,21 @@ on_letter = function(_ch, _x, _y, _by)
         // One shared miss bar: the miss counts for every snake (but only costs the bonus of
         // the snake that picked it).
         _p.wrong_n++;
-        var _was_full = _p.misses >= max_misses;
+        var _was_full = _p.misses >= MAX_MISSES;
         for (var _k = 0; _k < array_length(pl); _k++)
         {
-            pl[_k].misses = min(max_misses, pl[_k].misses + 1);
-            if (string_length(pl[_k].miss_letters) < max_misses) pl[_k].miss_letters += _ch;
+            pl[_k].misses = min(MAX_MISSES, pl[_k].misses + 1);
+            if (string_length(pl[_k].miss_letters) < MAX_MISSES) pl[_k].miss_letters += _ch;
         }
         burst(_x, _y, make_colour_rgb(255, 60, 90), 18);
         play_sfx(sfx.wrong);
-        if (_p.misses >= max_misses)
+        if (_p.misses >= MAX_MISSES)
         {
-            say(_was_full ? ("NO " + _ch + "! " + _p.skin.name + " LOSES A LIFE") : ((max_misses == 6 ? "SIX" : "FIVE") + " MISSES! " + _p.skin.name + " LOSES A LIFE"), 160);
+            say(_was_full ? ("NO " + _ch + "! " + _p.skin.name + " LOSES A LIFE") : (string(MAX_MISSES) + " MISSES! " + _p.skin.name + " LOSES A LIFE"), 160);
             player_died(_by, false);
         }
         else say("NO " + _ch + " IN THIS WORD", 100);
+        if (word_streak_full(word, guessed) && !word_is_solved(word, guessed)) say("WRONG LETTERS FADE UNTIL YOU FIND A RIGHT ONE", 160);
     }
 };
 
@@ -1199,7 +1226,7 @@ level_complete = function()
     for (var _k = 0; _k < array_length(pl); _k++)
     {
         var _p = pl[_k];
-        _p.bonus = _p.out ? 0 : 1000 * _p.found_n + _time + max(0, max_misses - _p.wrong_n) * 500;
+        _p.bonus = _p.out ? 0 : 1000 * _p.found_n + _time + max(0, MAX_MISSES - _p.wrong_n) * 500;
         _p.shown = 0;
     }
     play_music("mus_clear.ogg");
@@ -1254,6 +1281,9 @@ net_begin = function(_role)
     net_sent_state = "";
     net_lobby_sent = -1;
     net_gone = {};
+    // The host picks the words: it needs to know which ones the joiner has unlocked.
+    words_peer = {};
+    if (net_mode == "client") net_event({ t: "words", w: words_to_bits(words_got) });
 };
 
 net_end = function()
@@ -1261,6 +1291,7 @@ net_end = function()
     net_mode = "";
     my_pid = 0;
     ev_out = [];
+    words_peer = {};
     if (net_pause_me || net_pause_peer) audio_resume_all();
     net_pause_me = false;
     net_pause_peer = false;
@@ -1339,6 +1370,11 @@ net_apply_event = function(_e)
             net_lobby_c = _e.c;
             break;
 
+        // ----- from the joiner, as it connects -----
+        case "words":
+            words_peer = words_from_bits(_e.w);
+            break;
+
         case "level":
             character = _e.c;
             players_n = 2;
@@ -1355,6 +1391,8 @@ net_apply_event = function(_e)
                 var _l = net_find(obj_letter, _e.ch[_k][0]);
                 if (_l != noone) _l.ch = _e.ch[_k][1];
             }
+            // Spots the host left empty (a short word).
+            with (obj_letter) if (ch == "?") instance_destroy();
             with (obj_enemy) net_seen = other.net_snap_count;
             state = "play";
             if (net_pause_me || net_pause_peer) audio_resume_all();
@@ -1662,7 +1700,7 @@ net_read_world = function(_b)
         guessed = _guessed;
         var _now = word_is_solved(word, guessed);
         with (obj_door) open = _now;
-        if (_now && !_was) play_sfx(sfx.door);
+        if (_now && !_was) { unlock_word(); play_sfx(sfx.door); }
     }
 
     var _map = {};

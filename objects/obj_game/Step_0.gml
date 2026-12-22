@@ -67,17 +67,18 @@ switch (state)
         switch (menu_page)
         {
             case "main":
-                // 1 PLAYER, 2 PLAYERS, OPTIONS, ABOUT, QUIT GAME.
-                if (_menu.up || _menu.down) { menu_sel.main = (menu_sel.main + (_menu.down ? 1 : 4)) mod 5; play_sfx(sfx.select); }
+                // 1 PLAYER, 2 PLAYERS, WORDS, OPTIONS, ABOUT, QUIT GAME.
+                if (_menu.up || _menu.down) { menu_sel.main = (menu_sel.main + (_menu.down ? 1 : 5)) mod 6; play_sfx(sfx.select); }
                 else if (_menu.ok)
                 {
                     switch (menu_sel.main)
                     {
                         case 0: players_n = 1; menu_go("solo"); break;
                         case 1: menu_go("duo"); break;
-                        case 2: menu_go("options"); break;
-                        case 3: play_sfx(sfx.select); state = "credits"; break;
-                        case 4: settings_save(settings); game_end(); break;
+                        case 2: words_page = 0; menu_go("words"); break;
+                        case 3: menu_go("options"); break;
+                        case 4: play_sfx(sfx.select); state = "credits"; break;
+                        case 5: settings_save(settings); game_end(); break;
                     }
                 }
                 break;
@@ -109,6 +110,13 @@ switch (state)
                 if (_menu.left || _menu.right) { character = 1 - character; play_sfx(sfx.select); }
                 else if (_menu.ok) { play_sfx(sfx.select); players_n = 2; new_game(min(settings.dev_level, array_length(levels) - 1)); }
                 else if (_menu.back) menu_go("duo");
+                break;
+
+            case "words":
+                // Left / Right: the group of words.
+                var _groups = array_length(word_tiers());
+                if (_menu.left || _menu.right) { words_page = (words_page + (_menu.left ? _groups - 1 : 1)) mod _groups; play_sfx(sfx.select); }
+                else if (_menu.ok || _menu.back) menu_go("main");
                 break;
 
             case "options":
