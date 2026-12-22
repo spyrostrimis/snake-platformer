@@ -487,7 +487,7 @@ with (obj_enemy)
                 _bounce = max(_bounce, 7);
             }
         }
-        else if (other.invuln == 0) { with (other) take_hit(sign(x - other.x), other.id); _hurt = true; }
+        else if (other.invuln == 0 && !gentle()) { with (other) take_hit(sign(x - other.x), other.id); _hurt = true; }
         continue;
     }
 

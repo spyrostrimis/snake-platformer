@@ -8,6 +8,8 @@
 ///               obj_mark_arena: stretch it over the part of the level the boss may roam.
 ///               obj_mark_shore (the bombard's shore), obj_mark_perch and obj_mark_monkey_hide
 ///               (Mango the monkey's perches and hiding place).
+///               obj_zone_trigger: stretch it over the area where an ember flower or a flock of
+///               blue lights notices the snakes. It belongs to the one nearest its middle.
 ///   Collision   (tile layer, tileset ts_collision) What the snakes and creatures stand on. Tile
 ///               1 solid, 2 one-way log, 3 spikes (lava in the volcano levels), 4 cracked block,
 ///               5 speed block, 6 fire pipe. The game reads it and never draws it.
@@ -102,6 +104,35 @@ function level_parallax(_l, _name)
 function level_cells(_x, _y, _w, _h)
 {
     return [round(_x / TILE), round(_y / TILE), round((_x + _w) / TILE) - 1, round((_y + _h) / TILE) - 1];
+}
+
+/// Gives each trigger zone in _zones to one ember flower or flock of blue lights in _things (as
+/// its trigger): the closest pairs first, a zone's middle to a creature inside it before any
+/// outside it. A creature left without one makes its own (see its Create event).
+function level_give_triggers(_things, _zones)
+{
+    var _pairs = [];
+    for (var _i = 0; _i < array_length(_things); _i++)
+    {
+        var _t = _things[_i];
+        if (_t.obj != obj_eflower && _t.obj != obj_fireflies) continue;
+        for (var _k = 0; _k < array_length(_zones); _k++)
+        {
+            var _z = _zones[_k];
+            var _d = point_distance(_t.x, _t.y, (_z[0] + _z[2]) / 2, (_z[1] + _z[3]) / 2);
+            if (!point_in_rectangle(_t.x, _t.y, _z[0], _z[1], _z[2], _z[3])) _d += 10000;
+            array_push(_pairs, { thing: _t, zone: _k, dist: _d });
+        }
+    }
+    array_sort(_pairs, function(_a, _b) { return sign(_a.dist - _b.dist); });
+    var _used = [];
+    for (var _i = 0; _i < array_length(_pairs); _i++)
+    {
+        var _p = _pairs[_i];
+        if (variable_struct_exists(_p.thing.vars, "trigger") || array_contains(_used, _p.zone)) continue;
+        _p.thing.vars.trigger = _zones[_p.zone];
+        array_push(_used, _p.zone);
+    }
 }
 
 /// Reads level room _rm into a level: its settings, collision grid, areas, art, sprites and
@@ -209,6 +240,8 @@ function level_read(_rm)
     }
     layer_reset_target_room();
 
+    var _zones = [];        // the obj_zone_triggers: [x1, y1, x2, y2]
+
     // The instances, in the room's creation order: markers become level data, the rest things.
     for (var _i = 0; _i < array_length(_info.instances); _i++)
     {
@@ -231,6 +264,7 @@ function level_read(_rm)
                 var _sc = level_cells(_x1, _y1, _w, _h);
                 array_push(_l.switch_logs, [_sc[0], _sc[2], _sc[1]]);
                 break;
+            case "obj_zone_trigger":     array_push(_zones, [_x1, _y1, _x1 + _w, _y1 + _h]); break;
             case "obj_mark_arena":       _l.arena = [_x1, _x1 + _w]; break;
             case "obj_mark_shore":       _l.shore = [_in.x, _in.y]; break;
             case "obj_mark_perch":       array_push(_l.perches, [_in.x, _in.y]); break;
@@ -246,6 +280,7 @@ function level_read(_rm)
                 break;
         }
     }
+    level_give_triggers(_l.things, _zones);
     // Mango climbs his perches from the bottom of the level up.
     array_sort(_l.perches, function(_a, _b) { return _b[1] - _a[1]; });
     return _l;

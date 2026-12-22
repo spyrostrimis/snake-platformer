@@ -1,4 +1,4 @@
-/// MALVIRA, the imp queen, at the end of Emberbloom Fields: a great crowned imp. She works like
+/// MALVIRA, the imp queen, at the end of Emberbloom Fields: a small, quick crowned imp with big fire. She works like
 /// her imps: while the nearest snake has its back to her she's solid and creeps after it,
 /// spitting fire up close; when it turns to face her she covers her eyes and fades away (a
 /// ghost: nothing touches her, and she can't hurt anyone). But every few seconds she stops to
@@ -9,8 +9,12 @@
 /// Frames: floating (two), casting, hurt, shy (faded). is_harmless() only uses image_index.
 event_inherited();
 boss_name = "MALVIRA";
-hw = 34;
-hh = 50;
+setting("size", 0.5);   // her body, picture and box, against her art (1: full size). Her fire stays as big.
+hw = 34 * size;
+hh = 50 * size;
+image_xscale = size;    // (her picture's box, for her own fire sent back by a tail shield)
+image_yscale = size;
+spell_dy = 16 + hh;     // how far over her middle her ball of fire is
 hp_max = 10;
 hp = hp_max;
 attack_states = ["cast", "fire"];   // special moves: they hurt even in its safe time

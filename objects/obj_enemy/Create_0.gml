@@ -91,6 +91,17 @@ clank = function()
 /// online play shares (image_index), so both PCs agree.
 is_harmless = function() { return false; };
 
+/// True if snake _p is in its trigger zone (trigger, [x1, y1, x2, y2]: only creatures that have
+/// one, from the room's obj_zone_trigger), or within _more pixels of it.
+near_trigger = function(_p, _more = 0)
+{
+    return _p.x > trigger[0] - _more && _p.x < trigger[2] + _more && _p.y > trigger[1] - _more && _p.y < trigger[3] + _more;
+};
+
+/// True while touching it is safe, though it can still be hit (a calm ember flower). Only uses
+/// image_index, so both PCs agree.
+gentle = function() { return false; };
+
 /// True while it bristles with spikes (the swamp snail): then a stomp, a boost or the tongue
 /// hurts the snake instead. Only uses image_index, so both PCs agree.
 spiky_now = function() { return false; };

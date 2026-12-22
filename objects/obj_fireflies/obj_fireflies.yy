@@ -13,7 +13,10 @@
     "name":"snake_hangman5",
     "path":"snake_hangman5.yyp",
   },
-  "parentObjectId":null,
+  "parentObjectId":{
+    "name":"obj_enemy",
+    "path":"objects/obj_enemy/obj_enemy.yy",
+  },
   "persistent":false,
   "physicsAngularDamping":0.1,
   "physicsDensity":0.5,
@@ -31,7 +34,10 @@
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
   "solid":false,
-  "spriteId":null,
+  "spriteId":{
+    "name":"spr_blue_light",
+    "path":"sprites/spr_blue_light/spr_blue_light.yy",
+  },
   "spriteMaskId":null,
   "visible":true,
 }

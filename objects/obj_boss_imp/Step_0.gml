@@ -6,7 +6,7 @@ if (!ready)
     var _ty = floor(y / TILE);
     while (_ty < _g.lvl_h && !is_blocking(grid_type(floor(x / TILE), _ty))) _ty++;
     ground_y = _ty * TILE;
-    hover_y = ground_y - 64;
+    hover_y = ground_y - 14 - hh;    // (low enough to lash from the ground, at any size)
     y = hover_y;
 }
 // Online, the joiner's creatures copy the host's instead of thinking.
@@ -47,13 +47,13 @@ switch (state)
             // Its back is turned: creep up on it (stopping just short), and spit fire.
             image_index = (_g.frame div 10) mod 2;
             facing = (_p.x >= x) ? 1 : -1;
-            var _tx = _p.x - facing * 86;
+            var _tx = _p.x - facing * (52 + hw);
             x = approach(x, _tx, _angry ? 2.3 : 1.7);
-            y = approach(y, clamp(_p.y - 40, hover_y - 90, hover_y) + sin(t * 2) * 6, 1.5);
+            y = approach(y, clamp(_p.y - 40 * size, hover_y - 90, hover_y) + sin(t * 2) * 6, 1.5);
             if (spit_cd == 0 && point_distance(x, y, _p.x, _p.y) < 240)
             {
-                var _a = point_direction(x + facing * 30, y - 20, _p.x, _p.y);
-                fire(x + facing * 30, y - 20, lengthdir_x(4.2, _a), lengthdir_y(4.2, _a), 0);
+                var _a = point_direction(x + facing * 30 * size, y - 20 * size, _p.x, _p.y);
+                fire(x + facing * 30 * size, y - 20 * size, lengthdir_x(4.2, _a), lengthdir_y(4.2, _a), 0);
                 _g.play_sfx(_g.sfx.throw_);
                 spit_cd = _angry ? 45 : 65;
             }
@@ -76,7 +76,7 @@ switch (state)
         // Arms up, a ball of fire between her hands: solid, she can be hit now.
         image_index = 2;
         y = approach(y, hover_y - 20, 1.5);
-        if (_g.frame mod 3 == 0) _g.burst(x, y - 66, make_colour_rgb(255, 160, 40), 2);
+        if (_g.frame mod 3 == 0) _g.burst(x, y - spell_dy, make_colour_rgb(255, 160, 40), 2);
         if (timer <= 0)
         {
             state = "fire";
@@ -89,7 +89,7 @@ switch (state)
 
     case "fire":
         image_index = 2;
-        var _ox = x, _oy = y - 66;
+        var _ox = x, _oy = y - spell_dy;
         switch (kind)
         {
             case 0:

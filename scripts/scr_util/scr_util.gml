@@ -415,3 +415,18 @@ function title_arrow(_x, _y, _dir, _col)
     draw_triangle(_x - _dir * 6, _y - 7, _x - _dir * 6, _y + 7, _x + _dir * 7, _y, false);
     draw_set_colour(c_white);
 }
+
+/// Sprite _spr's Collision Mask, as set in the Sprite Editor: half its width and height, and
+/// where its middle is from the sprite's origin (dx, dy).
+function mask_box(_spr)
+{
+    var _l = sprite_get_bbox_left(_spr), _r = sprite_get_bbox_right(_spr) + 1;
+    var _t = sprite_get_bbox_top(_spr), _b = sprite_get_bbox_bottom(_spr) + 1;
+    return { hw: (_r - _l) / 2, hh: (_b - _t) / 2, dx: (_l + _r) / 2 - sprite_get_xoffset(_spr), dy: (_t + _b) / 2 - sprite_get_yoffset(_spr) };
+}
+
+/// Sets _name on this instance to _value, unless its Creation Code (Room Editor) already did.
+function setting(_name, _value)
+{
+    if (!variable_instance_exists(id, _name)) variable_instance_set(id, _name, _value);
+}

@@ -98,6 +98,12 @@ Spotted a bug or had an idea while playing? Press **F3** anywhere (menus, a game
 
 The notes and screenshots (`notes_shots/`) stay on your own PC, in the game's save folder (`%LOCALAPPDATA%\snake_hangman5`), never in the repository. **Options > Developer > Notes key F3**: Left / Right turns the key off, Enter opens the folder.
 
+### Tuning the ember flowers and the blue lights (in GameMaker)
+
+- **Trigger zones:** in the Room Editor (`rm_fields`, `rm_swamp`), layer **Markers**: each flower and each flock of lights has its own yellow `obj_zone_trigger`. Drag it or stretch it. (Each belongs to the creature nearest its middle. A creature without one uses a zone of the usual size.)
+- **Collision boxes:** in the Sprite Editor, **Collision Mask** (Mode: Manual), of `spr_eflower` (the flower), `spr_pollen` (each grain) and `spr_blue_light` (each single light).
+- **Timing, speed, amounts:** the Settings at the top of the Create event of `obj_eflower` and `obj_fireflies`. For one creature only, put the setting in its Creation Code in the Room Editor, e.g. `anger_time = 60;`.
+
 ## Working on it together
 
 - `git pull` before you start; commit small steps; `git push` when it works.

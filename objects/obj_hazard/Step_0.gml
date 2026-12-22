@@ -19,7 +19,7 @@ if (net_mirror())
             if (!lasting_hit(_me)) exit;
         }
         else if (sprite_index == spr_honey) with (_me) honey_stick();
-        else if (_me.ball) _g.burst(x, y, c_white, 6);
+        else if (swatted_by(_me)) _g.burst(x, y, c_white, 6);
         else with (_me) take_hit(sign(x - other.x), noone, other.from_boss());
         if (sprite_index == spr_ink && !_me.ball && !_me.parry_safe()) _me.inked = 170;
         _g.net_gone[$ string(net_id)] = true;
@@ -146,6 +146,7 @@ if (life <= 0 || (!_still && (is_blocking(_t) || _on_log || y > _g.lvl_h * TILE)
         _g.play_sfx(_g.sfx.smash);
     }
     // Lava and fire splash where they land.
+    if (sprite_index == spr_pollen) _g.burst(x, y, make_colour_rgb(255, 210, 90), 3);
     if ((sprite_index == spr_lavadrop || sprite_index == spr_fireball) && life > 0) _g.burst(x, y, make_colour_rgb(255, 140, 40), 6);
     // A bomb blows up where it lands, and the blast hurts a snake close by.
     if (sprite_index == spr_bomb && life > 0)
@@ -187,7 +188,7 @@ if (_hit != noone)
     else if (sprite_index == spr_honey) { with (_hit) honey_stick(); _g.burst(x, y, make_colour_rgb(255, 190, 40), 6); instance_destroy(); }
     else
     {
-        if (_hit.ball) _g.burst(x, y, c_white, 6);
+        if (swatted_by(_hit)) _g.burst(x, y, c_white, 6);
         else with (_hit) take_hit(sign(x - other.x), other.id, other.from_boss());
         // Octopus ink blots the snake's screen for a while.
         if (sprite_index == spr_ink && !_hit.ball && !_hit.parry_safe()) _hit.inked = 170;

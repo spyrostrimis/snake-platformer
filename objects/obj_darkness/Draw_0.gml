@@ -52,5 +52,5 @@ for (var _i = 0; _i < array_length(_g.lights); _i++)
     draw_sprite_ext(spr_light, 0, _l.x, _l.y, 1.5 * _flick, 1.5 * _flick, 0, make_colour_rgb(110, 50, 8), 0.55);
 }
 with (obj_hazard) if (sprite_index == spr_venom || sprite_index == spr_puddle) draw_sprite_ext(spr_light, 0, x, y, 0.4, 0.4, 0, make_colour_rgb(40, 110, 10), 0.6);
-with (obj_fireflies) glow();
+with (obj_fireflies) shine();
 gpu_set_blendmode(bm_normal);

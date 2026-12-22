@@ -55,6 +55,9 @@ drop_through = false;
 /// Only looks at the sprite, so it works the same on both PCs.
 lasts = function() { return sprite_index == spr_boulder || sprite_index == spr_puddle || sprite_index == spr_whirl; };
 
+/// True if snake _p, rolled up or boosting, swats this away (not pollen: it clings to a ball too).
+swatted_by = function(_p) { return _p.ball && sprite_index != spr_pollen; };
+
 /// True if snake _p overlaps this.
 touches = function(_p)
 {
@@ -68,6 +71,7 @@ touches = function(_p)
     else if (sprite_index == spr_missile) { _sw = 6; _sh = 16; }
     else if (sprite_index == spr_bomb) { _sw = 9; _sh = 9; }
     else if (sprite_index == spr_honey) { _sw = 9; _sh = 8; }
+    else if (sprite_index == spr_pollen) { var _m = mask_box(spr_pollen); _sw = _m.hw; _sh = _m.hh; }     // (its Collision Mask)
     return abs(_p.x - x) < _p.hw + _sw && abs(_p.y - y) < _p.hh + _sh;
 };
 
