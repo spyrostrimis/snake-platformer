@@ -13,7 +13,10 @@ if (_room_bg != -1) layer_destroy(_room_bg);
 // ---------- Fonts: a bitmap font built from a sprite, plus a Windows system font ----------
 glyphs   = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ!?.:x-/',%()+";
 font_hud = font_add_sprite_ext(spr_font_hud, glyphs, true, 1);
-font_body = font_add("Comic Sans MS", 15, true, false, 32, 128);
+// Windows finds the font by name; a Mac needs the path of the file (macOS comes with it), and
+// "Disable file system sandbox" on in the macOS Game Options, or the game may not read it.
+var _body_font = (os_type == os_macosx) ? "/System/Library/Fonts/Supplemental/Comic Sans MS Bold.ttf" : "Comic Sans MS";
+font_body = font_add(_body_font, 15, true, false, 32, 128);
 // (Chat and notes draw with spr_text_font instead, which has Turkish and Greek: see scr_chat.)
 
 // ---------- Sound ----------
