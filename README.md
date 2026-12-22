@@ -37,7 +37,7 @@ These are the defaults. In **Options > Keyboard / controller, keys**, each tab (
 
 The title menu: **1 PLAYER** (pick Peto or Sockee), **2 PLAYERS** (Local split screen, or Online), **WORDS** (the words unlocked so far), **OPTIONS**, **ABOUT** (the credits) and **QUIT GAME**. Arrows choose, Enter confirms, Esc goes back; M mutes and unmutes the sound anywhere (the music carries on where it was). Online, the host picks a snake in the room and the friend gets the other one. In a game: P pauses, N (in the pause menu) skips the level.
 
-**Options** has the music and sound-effect volumes, the key bindings, full screen, and a few developer options for testing (start at any level, starting lives, no damage, show FPS). They're saved in `settings.ini` in the game's save folder (`%LOCALAPPDATA%\snake_hangman5`).
+**Options** has the music and sound-effect volumes, the key bindings, full screen, and a few developer options for testing (start at any level, starting lives, no damage, show FPS, show collision boxes). They're saved in `settings.ini` in the game's save folder (`%LOCALAPPDATA%\snake_hangman5`).
 
 Every 10 gems a snake collects give it an **extra life**.
 

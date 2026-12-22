@@ -167,6 +167,7 @@ switch (state)
                         break;
                     case "no_damage":
                     case "show_fps":
+                    case "show_boxes":
                         if (_menu.ok || _step != 0) { settings[$ _row] = !settings[$ _row]; play_sfx(sfx.select); }
                         break;
                     case "notes":

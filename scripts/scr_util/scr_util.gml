@@ -2,6 +2,8 @@
 /// (obj_game.grid); the GameMaker tilemap only draws it.
 
 #macro TILE 32
+#macro PICKUP_X 18       // an item is taken when the snake's middle is this near it, side to side
+#macro PICKUP_Y 20       // ...and up and down
 #macro T_EMPTY 0
 #macro T_SOLID 1
 #macro T_ONEWAY 2
@@ -423,6 +425,27 @@ function mask_box(_spr)
     var _l = sprite_get_bbox_left(_spr), _r = sprite_get_bbox_right(_spr) + 1;
     var _t = sprite_get_bbox_top(_spr), _b = sprite_get_bbox_bottom(_spr) + 1;
     return { hw: (_r - _l) / 2, hh: (_b - _t) / 2, dx: (_l + _r) / 2 - sprite_get_xoffset(_spr), dy: (_t + _b) / 2 - sprite_get_yoffset(_spr) };
+}
+
+/// Draws a collision box in colour _col: its middle (_x, _y), half its width and height.
+/// (For the Developer option "Show collision boxes": see obj_game's Draw End.)
+function draw_hit_box(_x, _y, _hw, _hh, _col)
+{
+    var _x1 = _x - _hw, _y1 = _y - _hh, _x2 = _x + _hw, _y2 = _y + _hh;
+    draw_set_colour(_col);
+    draw_set_alpha(0.3);
+    draw_rectangle(_x1, _y1, _x2, _y2, false);
+    draw_set_alpha(1);
+    // The outline, just inside the box, with a dark edge just outside it: it shows on any picture.
+    for (var _i = 0; _i < 2; _i++)
+    {
+        var _o = (_i == 0) ? 1 : 0;     // how far outside the box this ring starts
+        draw_set_colour((_i == 0) ? c_black : _col);
+        draw_rectangle(_x1 - _o, _y1 - _o, _x2 + _o, _y1 - _o + 1, false);
+        draw_rectangle(_x1 - _o, _y2 + _o - 1, _x2 + _o, _y2 + _o, false);
+        draw_rectangle(_x1 - _o, _y1 - _o, _x1 - _o + 1, _y2 + _o, false);
+        draw_rectangle(_x2 + _o - 1, _y1 - _o, _x2 + _o, _y2 + _o, false);
+    }
 }
 
 /// Sets _name on this instance to _value, unless its Creation Code (Room Editor) already did.

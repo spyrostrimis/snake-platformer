@@ -526,7 +526,7 @@ with (obj_enemy)
 if (_bounce > 0 && !_hurt) stomp_bounce(_bounce, _bounce_boss);
 
 // ---------- Items, springs, the checkpoint and the door ----------
-with (obj_pickup) if (!grabbed && can_take() && abs(x - other.x) < 18 && abs(y - other.y) < 20) collect_now(other.id);
+with (obj_pickup) if (!grabbed && can_take() && abs(x - other.x) < PICKUP_X && abs(y - other.y) < PICKUP_Y) collect_now(other.id);
 // A spring fires the moment the snake's feet touch its pad from above: landing on it,
 // or simply walking onto it. The pad is 32 px wide, so anywhere over it counts.
 with (obj_spring)

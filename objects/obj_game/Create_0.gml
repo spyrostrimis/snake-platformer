@@ -113,6 +113,7 @@ stop_music = function()
 // ---------- Particles: GameMaker's particle system, drawn in the world ----------
 ps = part_system_create();
 part_system_depth(ps, -20);
+room_parts = [];        // the level room's own particle systems (load_level makes them)
 pt_spark = part_type_create();
 part_type_shape(pt_spark, pt_shape_star);
 part_type_size(pt_spark, 0.1, 0.25, -0.004, 0);
@@ -196,6 +197,7 @@ options_rows = function()
         { name: "dev_lives",  header: "" },
         { name: "no_damage",  header: "" },
         { name: "show_fps",   header: "" },
+        { name: "show_boxes", header: "" },
         { name: "notes",      header: "" },
         { name: "back",       header: "" },
     ];
@@ -417,6 +419,8 @@ clear_level = function()
     with (obj_fireflies) instance_destroy();
     buddy_focus = noone;
     lights = [];
+    for (var _i = 0; _i < array_length(room_parts); _i++) if (part_system_exists(room_parts[_i])) part_system_destroy(room_parts[_i]);
+    room_parts = [];
     for (var _i = 0; _i < array_length(layers_made); _i++) layer_destroy(layers_made[_i]);
     layers_made = [];
     part_particles_clear(ps);
@@ -574,7 +578,7 @@ load_level = function(_i, _with_player)
         var _lay = layer_create(_depth_of(_sl.depth), _sl.name);
         array_push(layers_made, _lay);
         layer_set_visible(_lay, _sl.visible);
-        if (deco_layer == -1 || _sl.name == "Deco") deco_layer = _lay;
+        if (_sl.name == "Deco" || (deco_layer == -1 && array_length(_sl.sprites) > 0)) deco_layer = _lay;
         for (var _j = 0; _j < array_length(_sl.sprites); _j++)
         {
             var _e = _sl.sprites[_j];
@@ -590,6 +594,27 @@ load_level = function(_i, _with_player)
             else if (_e.sprite_index == spr_lantern) array_push(lights, { x: _e.x, y: _e.y + 22, r: 2.2, torch: true });
             else if (_e.sprite_index == spr_anemone) array_push(lights, { x: _e.x, y: _e.y - 18, r: 1.6, torch: false });
             else if (_e.sprite_index == spr_crystal || _e.sprite_index == spr_crystal_violet) array_push(lights, { x: _e.x, y: _e.y - 10, r: 0.7, torch: false });
+        }
+        // Its Particle Systems, as placed.
+        for (var _j = 0; _j < array_length(_sl.particles); _j++)
+        {
+            var _e = _sl.particles[_j];
+            var _ps = part_system_create_layer(_lay, false, _e.ps);
+            array_push(room_parts, _ps);
+            // (Its scale can only be set on its layer element.)
+            var _els = layer_get_all_elements(_lay);
+            for (var _n = 0; _n < array_length(_els); _n++)
+            {
+                var _el = _els[_n];
+                if (layer_get_element_type(_el) != layerelementtype_particlesystem || layer_particle_get_instance(_el) != _ps) continue;
+                layer_particle_x(_el, _e.x);
+                layer_particle_y(_el, _e.y);
+                layer_particle_xscale(_el, _e.xscale);
+                layer_particle_yscale(_el, _e.yscale);
+                layer_particle_angle(_el, _e.angle);
+                layer_particle_blend(_el, _e.blend);
+                layer_particle_alpha(_el, _e.alpha);
+            }
         }
     }
     if (deco_layer == -1)

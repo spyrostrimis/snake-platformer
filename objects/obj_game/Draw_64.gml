@@ -157,7 +157,7 @@ switch (state)
                     {
                         draw_set_colour(make_colour_rgb(60, 80, 160));
                         draw_set_alpha(0.55);
-                        draw_roundrect(140, _y - 1, 500, _y + 17, false);
+                        draw_roundrect(140, _y - 1, 500, _y + 16, false);
                         draw_set_alpha(1);
                     }
                     var _lc = _on ? _gold : c_white;
@@ -173,6 +173,7 @@ switch (state)
                         case "dev_lives":  _label = "Lives at the start"; _value = "< " + string(settings.dev_lives) + " >"; break;
                         case "no_damage":  _label = "No damage (pits still count)"; _value = settings.no_damage ? "ON" : "OFF"; break;
                         case "show_fps":   _label = "Show frames per second"; _value = settings.show_fps ? "ON" : "OFF"; break;
+                        case "show_boxes": _label = "Show collision boxes"; _value = settings.show_boxes ? "ON" : "OFF"; break;
                         case "notes":      _label = "Notes key F3 (Enter: open folder)"; _value = settings.notes_key ? "ON" : "OFF"; break;
                         case "back":       _label = "Back"; break;
                     }
@@ -190,11 +191,13 @@ switch (state)
                         body_text(490, _y, string(_vol * 10) + "%", _lc, fa_right);
                     }
                     else if (_value != "") body_text(490, _y, _value, (_value == "ON") ? make_colour_rgb(140, 255, 140) : _lc, fa_right);
-                    _y += 19;
+                    _y += 17;
                 }
                 var _sel_row = _rows[menu_sel.options].name;
                 if (_sel_row == "notes")
                     body_text(320, 310, "F3 in any game writes a note (and a screenshot) to notes.txt on this PC.", make_colour_rgb(255, 170, 90), fa_center);
+                else if (_sel_row == "show_boxes")
+                    body_text(320, 310, "Green: snakes    Red: creatures    Orange: thrown things    Blue: items    White: ground", make_colour_rgb(255, 170, 90), fa_center);
                 else if (string_pos("dev_", _sel_row) == 1 || _sel_row == "no_damage" || _sel_row == "show_fps")
                     body_text(320, 310, "Developer options, for testing: they change games on this PC only, not online.", make_colour_rgb(255, 170, 90), fa_center);
                 body_text(320, 330, "Up / Down: choose    Left / Right: change    Enter: OK    Esc: back", _hint_col, fa_center);

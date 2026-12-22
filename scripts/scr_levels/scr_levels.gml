@@ -19,6 +19,8 @@
 ///               Other instance layers work too (Props, Behind_Instances), in their own depth.
 ///   Deco        (asset layer) Sprites, drawn as placed. Torches, lanterns, anemones and crystals
 ///               light up a dark level. Other asset layers work too (Behind: the sunken ship).
+///               Particle Systems dropped on an asset layer play there too, with their position,
+///               scale, rotation and colour as set in the room.
 ///   Tiles       (tile layer) The art, drawn as painted, with any tileset. More tile layers work
 ///               too. A room with no art tiles at all is drawn from Collision with its tileset.
 ///   Near, Far, Top  (background layers) The scenery behind the level, drawn with its sprite,
@@ -158,7 +160,7 @@ function level_read(_rm)
     _l.arena = undefined;
     _l.start = [3 * TILE + 16, (_l.h - 4) * TILE + 20];
     _l.art = [];            // tile layers: { name, depth, visible, tileset, x, y, w, h, tiles }
-    _l.sprite_layers = [];  // asset layers: { name, depth, visible, sprites: [...] }
+    _l.sprite_layers = [];  // asset layers: { name, depth, visible, sprites: [...], particles: [...] }
     _l.backs = [];          // background layers with a sprite: { name, depth, visible, sprite, ... }
     _l.things = [];         // { obj, x, y, xs, ys, angle, colour, alpha, index, vars, layer, depth }
     _l.has_art = false;
@@ -171,6 +173,7 @@ function level_read(_rm)
     {
         var _ly = _info.layers[_i];
         var _sprites = [];
+        var _particles = [];
         for (var _k = 0; _k < array_length(_ly.elements); _k++)
         {
             var _e = _ly.elements[_k];
@@ -203,6 +206,10 @@ function level_read(_rm)
                     array_push(_sprites, _e);
                     break;
 
+                case layerelementtype_particlesystem:
+                    array_push(_particles, _e);
+                    break;
+
                 case layerelementtype_background:
                     if (_ly.name == "Sky")
                     {
@@ -220,7 +227,7 @@ function level_read(_rm)
                     break;
             }
         }
-        if (array_length(_sprites) > 0) array_push(_l.sprite_layers, { name: _ly.name, depth: _ly.depth, visible: _ly.visible, sprites: _sprites });
+        if (array_length(_sprites) + array_length(_particles) > 0) array_push(_l.sprite_layers, { name: _ly.name, depth: _ly.depth, visible: _ly.visible, sprites: _sprites, particles: _particles });
     }
 
     // Layer effects (a layer's Effect in the Room Editor: Hue, Colourise, Greyscale..., or an
