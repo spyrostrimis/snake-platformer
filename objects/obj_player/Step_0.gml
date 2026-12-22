@@ -92,7 +92,6 @@ if (gulp_t > 0) gulp_t--;
 if (blink > 0) blink--; else if (irandom(180) == 0) blink = 8;
 if (talk_t > 0) talk_t--;
 if (boss_safe_t > 0) boss_safe_t--;
-if (boss_pass_t > 0) boss_pass_t--;
 if (bitten_t > 0) bitten_t--;
 
 // ---------- SNUG-ATTACK (two players): calling, snugging, caught or flung, it runs this step ----------
@@ -492,12 +491,9 @@ with (obj_enemy)
         continue;
     }
 
-    // A boss. After each hit it has a safe time (hurt_t, its own length): nothing hurts it, and
-    // it only hurts a snake with a special move (an attack or its wind-up: is_attacking()),
-    // not by standing, walking or flying about. A snake that has just bounced off it goes
-    // through it if it comes down on it again: one bounce at a time.
-    var _safe = hurt_t > 0;
-    var _passing = other.boss_safe == id && other.boss_pass_t > 0;
+    // A boss. After each hit it has a safe time (hurt_t, its own length): nothing hurts it. For
+    // the first moments of it (just_hit) touching it doesn't hurt a snake either, unless it's
+    // doing a special move (an attack or its wind-up: is_attacking()); after that it does again.
     var _guarded = other.boss_safe == id && other.boss_safe_t > 0;
     if (other.boost_t > 0)
     {
@@ -505,8 +501,10 @@ with (obj_enemy)
         // bounces off it; spiky, charged or rolling, it hurts the snake: see boost_into_boss.
         if (other.boost_into_boss(id)) _hurt = true;
     }
-    else if (_on_top && !_safe && !_passing)
+    else if (_on_top)
     {
+        // Landing on it always bounces the snake off. In its safe time the hit doesn't count:
+        // a dull thud (see boss_strike).
         if (spiky_back())
         {
             // Spiky or charged on top: landing on it hurts (blinking, the snake bounces off).
@@ -517,9 +515,9 @@ with (obj_enemy)
         _bounce = max(_bounce, 10);
         _bounce_boss = id;
     }
-    // Touching it (or coming down on it again): it hurts, unless it's in its safe time and not
-    // doing a special move, or this snake is bouncing clear of it.
-    else if (other.invuln == 0 && !_guarded && !touch_safe(other.id) && (!(_safe || _passing) || is_attacking()))
+    // Touching it: it hurts, unless it was hit a moment ago and isn't doing a special move, or
+    // this snake is bouncing clear of it.
+    else if (other.invuln == 0 && !_guarded && !touch_safe(other.id) && (!just_hit() || is_attacking()))
     {
         with (other) take_hit(sign(x - other.x), other.id);
         _hurt = true;

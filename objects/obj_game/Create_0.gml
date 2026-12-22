@@ -156,7 +156,7 @@ clear_t    = 0;         // frames the level-clear screen has been up (see CLEAR_
 #macro CLEAR_MIN_TIME 180   // the clear screen stays at least 3 s, so its tune is heard (Jump is also Space / A)
 levels     = level_list();
 level_names = [];       // for the Developer option "Start at level"
-for (var _i = 0; _i < array_length(levels); _i++) array_push(level_names, levels[_i]().name);
+for (var _i = 0; _i < array_length(levels); _i++) array_push(level_names, level_name_of(levels[_i]));
 
 // ---------- The title menus ----------
 // While state is "title", menu_page says which menu shows:
@@ -254,6 +254,7 @@ start_x = 0;
 start_y = 0;
 tilemap = -1;
 layers_made = [];
+room_things = [];       // every instance the level room placed (clear_level removes them)
 cam_x = 0;              // the single view's camera (title screen, game over...)
 cam_y = 0;
 cam_snap = false;       // true: cameras jump straight to their snakes (a new level)
@@ -303,32 +304,22 @@ set_split = function(_on)
 place_parallax = function(_cx, _cy)
 {
     if (!variable_instance_exists(id, "bg_layers")) return;
-    layer_x(bg_layers.Mountains, _cx * 0.82);
-    layer_x(bg_layers.Clouds, _cx * 0.9 - frame * 0.15 * lvl.cloud_drift);
-    layer_x(bg_layers.Hills, _cx * 0.6);
     // A level whose colours shift along it (the swamps: blue-green to purple): how far along
-    // this view is, and the scenery tinted to match.
+    // this view is; the scenery is tinted to match.
     shift_t = 0;
-    if (!is_undefined(lvl.shift))
+    if (!is_undefined(lvl.shift)) shift_t = clamp((_cx + 320) / (lvl_w * TILE), 0, 1);
+    // Each layer sits where the room has it when the camera is at the bottom-left of the level,
+    // and moves from there at its own speed (level_parallax). In a tall level (the climb up the
+    // volcano) the scenery stays in view, sinking a little as the snakes climb.
+    var _dy = _cy - (lvl_h * TILE - 360);
+    for (var _k = 0; _k < array_length(bg_layers); _k++)
     {
-        shift_t = clamp((_cx + 320) / (lvl_w * TILE), 0, 1);
-        var _tint = merge_colour(lvl.bg_tint, lvl.shift.tint, shift_t);
-        var _names = ["Mountains", "Clouds", "Hills"];
-        for (var _k = 0; _k < 3; _k++) layer_background_blend(layer_background_get_id(bg_layers[$ _names[_k]]), _tint);
+        var _b = bg_layers[_k], _s = _b.scroll;
+        layer_x(_b.lay, _b.xoff + _cx * _s[0] + frame * _b.hspeed);
+        var _y = lvl.vertical ? _b.yoff + _dy + min(max(0, -_dy) * _s[2], _s[3]) : _b.yoff + _dy * _s[1];
+        layer_y(_b.lay, _y + frame * _b.vspeed);
+        if (!is_undefined(lvl.shift)) layer_background_blend(_b.el, merge_colour(_b.colour, lvl.shift.tint, shift_t));
     }
-    if (lvl.vertical)
-    {
-        // A tall level (the climb up the volcano): the scenery stays in view, sinking a little
-        // as the snakes climb.
-        var _up = max(0, lvl_h * TILE - 360 - _cy);
-        layer_y(bg_layers.Mountains, _cy + 60 + min(_up * 0.03, 90));
-        layer_y(bg_layers.Clouds, _cy + 8 + min(_up * 0.02, 40));
-        layer_y(bg_layers.Hills, _cy + 170 + min(_up * 0.06, 150));
-        return;
-    }
-    layer_y(bg_layers.Mountains, _cy * 0.85 + 70);
-    layer_y(bg_layers.Clouds, _cy * 0.92 + 8);
-    layer_y(bg_layers.Hills, _cy * 0.75 + 190);
 };
 
 // ---------- Playable snakes (chosen on the title screen with Left / Right) ----------
@@ -391,6 +382,9 @@ any_player_in = function()
 /// Removes everything a level created: instances, layers, tilemap, particles.
 clear_level = function()
 {
+    // Everything the level room placed (whatever its object), then what the level made since.
+    for (var _i = 0; _i < array_length(room_things); _i++) if (instance_exists(room_things[_i])) instance_destroy(room_things[_i]);
+    room_things = [];
     with (obj_player) instance_destroy();
     with (obj_enemy) instance_destroy();
     with (obj_hazard) instance_destroy();
@@ -472,32 +466,22 @@ load_level = function(_i, _with_player)
     egg_next = _i;          // eggs take the three faces in turn, from a different one each level
     // From level 10 on the snakes get only 5 wrong guesses instead of 6.
     max_misses = (_i >= 9) ? MAX_MISSES - 1 : MAX_MISSES;
-    lvl = levels[_i]();
-    lvl.music = area_music(_i);
+    // The level is a room (see scr_levels): its settings, collision, areas, art and things.
+    lvl = level_read(levels[_i]);
+    if (is_undefined(lvl.music)) lvl.music = area_music(_i);
     // In the volcano and canyon levels the spike tile is a pool of lava set into the ground.
     lava_pools = lvl.deco == "volcano";
     grid = lvl.grid;
     lvl_w = lvl.w;
     lvl_h = lvl.h;
 
-    // Sky (an object drawing a gradient) and three parallax background layers.
+    // Sky (an object drawing a gradient, or the Sky layer's picture). The scenery in front of
+    // it (the room's background layers) comes after the art, below.
     var _sky_layer = layer_create(1000, "Sky");
     array_push(layers_made, _sky_layer);
     instance_create_layer(0, 0, _sky_layer, obj_sky);
     // The sky draws first in every view: place the parallax layers for that view's camera.
     layer_script_begin(_sky_layer, parallax_for_view);
-    // The level picks the three pictures (the cavern has rock walls and stalactites instead).
-    var _defs = [["Mountains", 900, lvl.bg[0]], ["Clouds", 950, lvl.bg[1]], ["Hills", 800, lvl.bg[2]]];
-    bg_layers = {};
-    for (var _k = 0; _k < 3; _k++)
-    {
-        var _lay = layer_create(_defs[_k][1], _defs[_k][0]);
-        var _bg = layer_background_create(_lay, _defs[_k][2]);
-        layer_background_htiled(_bg, true);
-        layer_background_blend(_bg, lvl.bg_tint);   // darker scenery for the deep jungle
-        bg_layers[$ _defs[_k][0]] = _lay;
-        array_push(layers_made, _lay);
-    }
 
     // Rock (a grid of cells drawn with the rock tiles).
     rock = [];
@@ -554,11 +538,91 @@ load_level = function(_i, _with_player)
         instance_create_layer(0, 0, _dark_layer, obj_darkness);
     }
 
-    // The level's tiles, in a real GameMaker tilemap.
-    var _tile_layer = layer_create(100, "Tiles");
-    array_push(layers_made, _tile_layer);
-    tilemap = layer_tilemap_create(_tile_layer, 0, 0, lvl.tileset, lvl_w, lvl_h);
-    for (var _x = 0; _x < lvl_w; _x++) for (var _y = 0; _y < lvl_h; _y++) tilemap_set(tilemap, auto_tile(_x, _y), _x, _y);
+    // The room's layers keep their order: a layer above Instances is drawn in front of the
+    // creatures (but under the water and the dark), one below it behind them (but in front of the sky).
+    var _depth_of = function(_d) { return clamp(_d - lvl.inst_depth, -50, 700); };
+
+    // The art: the room's tile layers as painted ("Tiles" is the one cracked blocks break out
+    // of). A room with no art tiles at all is drawn from its Collision with its tileset.
+    tilemap = -1;
+    var _tiles_depth = 100;
+    lvl.auto_tiles = !lvl.has_art;
+    if (lvl.auto_tiles)
+    {
+        var _tile_layer = layer_create(100, "Tiles");
+        array_push(layers_made, _tile_layer);
+        tilemap = layer_tilemap_create(_tile_layer, 0, 0, lvl.tileset, lvl_w, lvl_h);
+        for (var _x = 0; _x < lvl_w; _x++) for (var _y = 0; _y < lvl_h; _y++) tilemap_set(tilemap, auto_tile(_x, _y), _x, _y);
+    }
+    else for (var _k = 0; _k < array_length(lvl.art); _k++)
+    {
+        var _a = lvl.art[_k];
+        var _art_layer = layer_create(_depth_of(_a.depth), _a.name);
+        array_push(layers_made, _art_layer);
+        layer_set_visible(_art_layer, _a.visible);
+        var _tm = layer_tilemap_create(_art_layer, _a.x, _a.y, _a.tileset, _a.w, _a.h);
+        for (var _c = 0; _c < array_length(_a.tiles); _c++) if (_a.tiles[_c] != 0) tilemap_set(_tm, _a.tiles[_c], _c mod _a.w, _c div _a.w);
+        if (tilemap == -1 || _a.name == "Tiles") { tilemap = _tm; _tiles_depth = layer_get_depth(_art_layer); }
+    }
+
+    // The room's sprites (asset layers), as placed. Torches, lanterns, anemones and crystals
+    // give off light in a dark level.
+    deco_layer = -1;
+    for (var _k = 0; _k < array_length(lvl.sprite_layers); _k++)
+    {
+        var _sl = lvl.sprite_layers[_k];
+        var _lay = layer_create(_depth_of(_sl.depth), _sl.name);
+        array_push(layers_made, _lay);
+        layer_set_visible(_lay, _sl.visible);
+        if (deco_layer == -1 || _sl.name == "Deco") deco_layer = _lay;
+        for (var _j = 0; _j < array_length(_sl.sprites); _j++)
+        {
+            var _e = _sl.sprites[_j];
+            var _sp = layer_sprite_create(_lay, _e.x, _e.y, _e.sprite_index);
+            layer_sprite_xscale(_sp, _e.image_xscale);
+            layer_sprite_yscale(_sp, _e.image_yscale);
+            layer_sprite_angle(_sp, _e.image_angle);
+            layer_sprite_blend(_sp, _e.image_blend);
+            layer_sprite_alpha(_sp, _e.image_alpha);
+            layer_sprite_index(_sp, _e.image_index);
+            layer_sprite_speed(_sp, _e.image_speed);
+            if (_e.sprite_index == spr_torch) array_push(lights, { x: _e.x, y: _e.y - 12, r: 2.3, torch: true });
+            else if (_e.sprite_index == spr_lantern) array_push(lights, { x: _e.x, y: _e.y + 22, r: 2.2, torch: true });
+            else if (_e.sprite_index == spr_anemone) array_push(lights, { x: _e.x, y: _e.y - 18, r: 1.6, torch: false });
+            else if (_e.sprite_index == spr_crystal || _e.sprite_index == spr_crystal_violet) array_push(lights, { x: _e.x, y: _e.y - 10, r: 0.7, torch: false });
+        }
+    }
+    if (deco_layer == -1)
+    {
+        deco_layer = layer_create(_tiles_depth - 5, "Deco");
+        array_push(layers_made, deco_layer);
+    }
+
+    // The scenery: the room's background layers with a picture, scrolled by place_parallax.
+    // Those behind the art keep their order between the art and the sky (depth 800 to 990);
+    // one placed in front of the art stays in front.
+    array_sort(lvl.backs, function(_a, _b) { return _a.depth - _b.depth; });
+    bg_layers = [];
+    var _behind = 0;
+    for (var _k = 0; _k < array_length(lvl.backs); _k++)
+    {
+        var _b = lvl.backs[_k];
+        var _bd = _depth_of(_b.depth);
+        if (_bd > _tiles_depth) { _bd = min(800 + _behind * 30, 990); _behind++; }
+        var _blay = layer_create(_bd, _b.name);
+        array_push(layers_made, _blay);
+        layer_set_visible(_blay, _b.visible);
+        var _bgel = layer_background_create(_blay, _b.sprite);
+        layer_background_htiled(_bgel, _b.htiled);
+        layer_background_vtiled(_bgel, _b.vtiled);
+        layer_background_stretch(_bgel, _b.stretch);
+        layer_background_xscale(_bgel, _b.xscale);
+        layer_background_yscale(_bgel, _b.yscale);
+        layer_background_blend(_bgel, _b.colour);
+        layer_background_alpha(_bgel, _b.alpha);
+        array_push(bg_layers, { lay: _blay, el: _bgel, colour: _b.colour, scroll: _b.scroll,
+                                xoff: _b.xoff, yoff: _b.yoff, hspeed: _b.hspeed, vspeed: _b.vspeed });
+    }
 
     // Plants on the grass and vines under the ledges, as sprites on an asset layer.
     // In the cavern: glowing crystals and mushrooms on the floor, stalactites under the rock.
@@ -574,11 +638,10 @@ load_level = function(_i, _with_player)
     var _swamp = lvl.deco == "swamp";      // the swamps: blue night flowers; no plain bushes (frogs hide in bushes)
     var _volc = lvl.deco == "volcano";     // the volcano: glowing orange crystals, rock spikes under the ledges
     var _cave = lvl.deco == "cave" || _bonez || _sea || _volc;
-    var _deco = layer_create(95, "Deco");
-    deco_layer = _deco;
-    array_push(layers_made, _deco);
+    // (Only with auto_deco in the room's settings: rooms have their decoration placed by hand.)
+    var _deco = deco_layer;
     random_set_seed(1000 + _i);
-    for (var _x = 1; _x < lvl_w - 1; _x++)
+    for (var _x = 1; _x < lvl_w - 1 && lvl.auto_deco; _x++)
     {
         for (var _y = 1; _y < lvl_h; _y++)
         {
@@ -639,158 +702,56 @@ load_level = function(_i, _with_player)
     guessed = "";
     level_time = 0;
 
+    // Everything placed in the room, where it was placed, with the settings from its Creation
+    // Code (set before its Create event, like any instance made with a struct).
+    start_x = lvl.start[0];
+    start_y = lvl.start[1];
     var _letter_spots = [];
-    for (var _k = 0; _k < array_length(lvl.spawns); _k++)
+    var _layer_for = {};        // the room's other instance layers, made the first time they're needed
+    var _monkey = false;
+    for (var _k = 0; _k < array_length(lvl.things); _k++)
     {
-        var _s = lvl.spawns[_k];
-        var _px = _s.tx * TILE + 16;
-        var _py = _s.ty * TILE + 16;
-        var _inst = noone;
-        switch (_s.kind)
+        var _t = lvl.things[_k];
+        // The super egg only exists when two snakes play (split screen or online).
+        if (_t.obj == obj_super_egg && !(_with_player && array_length(pl) == 2)) continue;
+        var _lay = "Instances";
+        if (_t.layer != "Instances")
         {
-            case "start":  start_x = _px; start_y = _s.ty * TILE + 32 - 12; break;
-            case "letter": _inst = instance_create_layer(_px, _py, "Instances", obj_letter); array_push(_letter_spots, _inst); break;
-            case "gem":    _inst = instance_create_layer(_px, _py, "Instances", obj_gem); break;
-            case "egg":    _inst = instance_create_layer(_px, _py, "Instances", obj_egg); break;
-            // The super egg only exists when two snakes play (split screen or online).
-            case "super_egg": if (_with_player && array_length(pl) == 2) _inst = instance_create_layer(_px, _py, "Instances", obj_super_egg); break;
-            case "boss_mouse":
-            case "boss_hen":
-            case "boss_cat":
-            case "boss_mole":
-            case "boss_cobra":
-            case "boss_dino":
-            case "boss_crab":
-            case "boss_jelly":
-            case "boss_octo":
-            case "boss_hive":
-            case "boss_skeeter":
-            case "boss_bombard":
-            case "boss_golem":
-            case "boss_dragon":
-            case "boss_imp":
-            case "boss_frog":
-                var _boss_obj = obj_boss_mouse;
-                if (_s.kind == "boss_hen") _boss_obj = obj_boss_hen;
-                else if (_s.kind == "boss_cat") _boss_obj = obj_boss_cat;
-                else if (_s.kind == "boss_mole") _boss_obj = obj_boss_mole;
-                else if (_s.kind == "boss_cobra") _boss_obj = obj_boss_cobra;
-                else if (_s.kind == "boss_dino") _boss_obj = obj_boss_dino;
-                else if (_s.kind == "boss_crab") _boss_obj = obj_boss_crab;
-                else if (_s.kind == "boss_jelly") _boss_obj = obj_boss_jelly;
-                else if (_s.kind == "boss_octo") _boss_obj = obj_boss_octo;
-                else if (_s.kind == "boss_hive") _boss_obj = obj_boss_hive;
-                else if (_s.kind == "boss_skeeter") _boss_obj = obj_boss_skeeter;
-                else if (_s.kind == "boss_bombard") _boss_obj = obj_boss_bombard;
-                else if (_s.kind == "boss_golem") _boss_obj = obj_boss_golem;
-                else if (_s.kind == "boss_dragon") _boss_obj = obj_boss_dragon;
-                else if (_s.kind == "boss_imp") _boss_obj = obj_boss_imp;
-                else if (_s.kind == "boss_frog") _boss_obj = obj_boss_frog;
-                boss = instance_create_layer(_px, _s.ty * TILE + 32 - 26, "Instances", _boss_obj);
-                boss.y = _s.ty * TILE + 32 - boss.hh;     // standing on the floor, whatever its size
-                boss.arena_x1 = lvl.arena[0] * TILE + 32;
-                boss.arena_x2 = lvl.arena[1] * TILE;
-                // The hive hangs from a leaning palm: the crown is right above where it's placed.
-                if (_s.kind == "boss_hive") layer_sprite_create(_deco, _px + 210, _s.ty * TILE + 32, spr_palm_big);
-                // The bombard is up on its ship's deck: the level says where the shore is.
-                if (_s.kind == "boss_bombard") { boss.shore_x = lvl.shore[0] * TILE + 16; boss.shore_y = lvl.shore[1] * TILE; }
-                _inst = boss;
-                break;
-            case "bug":    _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 12, "Instances", obj_bug); break;
-            case "bee":    _inst = instance_create_layer(_px, _py, "Instances", obj_bee); break;
-            // Cavern: bats hang from the ceiling tile above them; loose rocks hang there too.
-            case "bat":    _inst = instance_create_layer(_px, _s.ty * TILE + 16, "Instances", obj_bat); break;
-            case "rockfall": instance_create_layer(_px, _s.ty * TILE + 12, "Instances", obj_rockfall); break;
-            // The dark hollow: holes that keep sending out little moles, cracks that keep
-            // sending out bats, tunnels that send boulders rolling, and torches on the walls.
-            case "mole_hole": instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_nest, { kind: "mole" }); break;
-            case "bat_crack": instance_create_layer(_px, _s.ty * TILE, "Instances", obj_nest, { kind: "bat" }); break;
-            // The bone pit: skeletons with swords (standing on the floor) and skeleton birds.
-            case "skel":     _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 16, "Instances", obj_skel); break;
-            case "bonebird": _inst = instance_create_layer(_px, _py, "Instances", obj_bonebird); break;
-            // The sunken grotto: piranhas wait at the surface of the water in their tile.
-            case "piranha":  _inst = instance_create_layer(_px, _s.ty * TILE, "Instances", obj_piranha); break;
-            // The deep: octopuses and jellyfish float in the water; glowing anemones light the
-            // sea floor; the sunken ship lies behind the tiles, half buried in the sand.
-            case "octopus":  _inst = instance_create_layer(_px, _py, "Instances", obj_octopus); break;
-            case "jelly":    _inst = instance_create_layer(_px, _py, "Instances", obj_jelly); break;
-            // The shipwreck: pirate skeletons (they leap at you), lanterns hanging from the beams.
-            case "pirate":   _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 16, "Instances", obj_skel, { pirate: true }); break;
-            case "lantern":
-                layer_sprite_create(_deco, _px, _s.ty * TILE, spr_lantern);
-                array_push(lights, { x: _px, y: _s.ty * TILE + 22, r: 2.2, torch: true });
-                break;
-            case "anemone":
-                layer_sprite_create(_deco, _px, _s.ty * TILE + 32 + 2, spr_anemone);
-                array_push(lights, { x: _px, y: _s.ty * TILE + 16, r: 1.6, torch: false });
-                break;
-            case "wreck":
-                var _wl = layer_create(105, "Wreck");
-                array_push(layers_made, _wl);
-                layer_sprite_create(_wl, _s.tx * TILE, (_s.ty + 1) * TILE + 48, spr_wreck);
-                break;
-            case "boulders":  instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_boulder_drop); break;
-            case "torch":
-                var _ts = layer_sprite_create(_deco, _px, _py, spr_torch);
-                layer_sprite_index(_ts, irandom(2));
-                array_push(lights, { x: _px, y: _py - 12, r: 2.3, torch: true });
-                break;
-            // The beach: giant oysters on the sand, giant mosquitoes, people under umbrellas
-            // (bounce on them) and palm trees.
-            case "oyster":   _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 16, "Instances", obj_oyster); break;
-            case "mosquito": _inst = instance_create_layer(_px, _py, "Instances", obj_mosquito); break;
-            case "umbrella": _inst = instance_create_layer(_px, _s.ty * TILE + 32, _deco, obj_umbrella); break;
-            case "palm":     layer_sprite_create(_deco, _px, _s.ty * TILE + 34, spr_palm); break;
-            // Buccaneer Bay: a pirate hiding in a bush (the bush stays when he jumps out).
-            case "bushpirate":
-                layer_sprite_create(_deco, _px, _s.ty * TILE + 34, spr_beachbush);
-                _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 22, "Instances", obj_pirate);
-                break;
-            // Combo moves: a super gem; a combo spot (alone, the partner comes there in a crate);
-            // a log gate and the switch that opens it; Sunset Shore's crabs and pirate ship.
-            case "super_gem": _inst = instance_create_layer(_px, _py, "Instances", obj_super_gem); break;
-            case "combo":
-                instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_combo_spot,
-                    { type: _s.type, dir: _s.dir, goal: _s.goal, land_x1: _s.land_x1, land_x2: _s.land_x2, land_top: _s.land_top });
-                break;
-            case "gate":   instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_gate, { rows: _s.rows }); break;
-            case "switch": instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_switch); break;
-            case "crab":   _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 13, "Instances", obj_crab); break;
-            // The volcano: scorpions on the ledges, and Mango the monkey (his perches are in lvl.perches).
-            case "scorpion": _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 12, "Instances", obj_scorpion); break;
-            case "monkey":
-                _inst = instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_monkey);
-                // His rocks: already on every perch and at his hiding place (scenery only).
-                for (var _r = 0; _r < array_length(lvl.perches); _r++) instance_create_layer(lvl.perches[_r][0], lvl.perches[_r][1] + 2, "Instances", obj_hide_rock);
-                instance_create_layer(lvl.monkey_hide[0], lvl.monkey_hide[1] + 2, "Instances", obj_hide_rock);
-                break;
-            // Cinder Canyon: imps, fire pipes in the rock, cracks dripping lava.
-            case "imp":      _inst = instance_create_layer(_px, _py, "Instances", obj_imp); break;
-            case "firepipe": instance_create_layer(_px, _py, "Instances", obj_firepipe, { dir: _s.dir, len: _s.len, phase: _s.phase }); break;
-            case "dripper":  instance_create_layer(_px, _s.ty * TILE, "Instances", obj_dripper, { phase: _s.phase }); break;
-            // Emberbloom Fields: ember flowers (her roots on the floor of the tile).
-            case "eflower":  _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 26, "Instances", obj_eflower); break;
-            // The swamps: snails, frogs in their bushes, slapping ivy, fireflies.
-            case "snail":     _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 12, "Instances", obj_snail); break;
-            case "frog":
-                layer_sprite_create(_deco, _px, _s.ty * TILE + 32, spr_frogbush);    // the bush it hides in
-                _inst = instance_create_layer(_px, _s.ty * TILE + 32 - 14, "Instances", obj_frog);
-                break;
-            case "ivy":       instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_ivy); break;
-            case "fireflies": instance_create_layer(_px, _s.ty * TILE + 16, "Instances", obj_fireflies); break;
-            case "ship":
-                var _shl = layer_create(105, "Ship");
-                array_push(layers_made, _shl);
-                instance_create_layer(_px, _s.ty * TILE, _shl, obj_ship, { hull: _s.hull, door_tx: _s.door[0], door_ty: _s.door[1] });
-                break;
-            case "spring": instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_spring); break;
-            // A spring up on a high ledge, to be kicked down for a snake below (the volcano).
-            case "spring_up": instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_spring, { perched: true }); break;
-            case "flag":   instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_flag); break;
-            case "door":   instance_create_layer(_px, _s.ty * TILE + 32, "Instances", obj_door); break;
+            if (!variable_struct_exists(_layer_for, _t.layer))
+            {
+                var _nl = layer_create(_depth_of(_t.depth), _t.layer);
+                array_push(layers_made, _nl);
+                _layer_for[$ _t.layer] = _nl;
+            }
+            _lay = _layer_for[$ _t.layer];
         }
-        // Online, both PCs build the same level, so the plan's index names each thing.
-        if (_inst != noone) _inst.net_id = _k;
+        var _v = _t.vars;
+        if (_t.xs != 1) _v.image_xscale = _t.xs;
+        if (_t.ys != 1) _v.image_yscale = _t.ys;
+        if (_t.angle != 0) _v.image_angle = _t.angle;
+        if (_t.colour != c_white) _v.image_blend = _t.colour;
+        if (_t.alpha < 1) _v.image_alpha = _t.alpha;
+        if (_t.index != 0) _v.image_index = _t.index;
+        var _inst = instance_create_layer(_t.x, _t.y, _lay, _t.obj, _v);
+        array_push(room_things, _inst);
+        // Online, both PCs build the same room, so the order of the things names each one.
+        _inst.net_id = _k;
+        if (_t.obj == obj_letter) array_push(_letter_spots, _inst);
+        if (_t.obj == obj_monkey) _monkey = true;
+        if (object_is_ancestor(_t.obj, obj_boss))
+        {
+            boss = _inst;
+            // How far it may roam: the room's obj_mark_arena (else its own default).
+            if (!is_undefined(lvl.arena)) { boss.arena_x1 = lvl.arena[0]; boss.arena_x2 = lvl.arena[1]; }
+            // The bombard is up on its ship's deck: obj_mark_shore says where the shore is.
+            if (_t.obj == obj_boss_bombard && !is_undefined(lvl.shore)) { boss.shore_x = lvl.shore[0]; boss.shore_y = lvl.shore[1]; }
+        }
+    }
+    // Mango's rocks: already on every perch and at his hiding place (scenery only).
+    if (_monkey)
+    {
+        for (var _r = 0; _r < array_length(lvl.perches); _r++) instance_create_layer(lvl.perches[_r][0], lvl.perches[_r][1] + 2, "Instances", obj_hide_rock);
+        instance_create_layer(lvl.monkey_hide[0], lvl.monkey_hide[1] + 2, "Instances", obj_hide_rock);
     }
 
     // Speed blocks (only SNUG-ATTACK breaks them) are drawn by their own object.
@@ -798,9 +759,42 @@ load_level = function(_i, _with_player)
     for (var _x = 0; _x < lvl_w && !_speed; _x++) for (var _y = 0; _y < lvl_h; _y++) if (grid[_x][_y] == T_SPEED) { _speed = true; break; }
     if (_speed)
     {
-        var _sl = layer_create(99, "Speed");
+        var _sl = layer_create(_tiles_depth - 1, "Speed");
         array_push(layers_made, _sl);
         instance_create_layer(0, 0, _sl, obj_speedblocks);
+    }
+
+    // Layer effects from the room (Hue, Colourise...), on the layers made from it. An Effect
+    // layer, or one with nothing made on it, gets a layer of its own just in front of the
+    // next layer behind it that was made; in front of all of them, it is in front of the water,
+    // mud and darkness too. (Instances is room1's own layer: its effect is cleared each level.)
+    layer_clear_fx(layer_get_id("Instances"));
+    for (var _k = 0; _k < array_length(lvl.effects); _k++)
+    {
+        var _e = lvl.effects[_k];
+        if (_e.name == "Markers" || _e.name == "Collision") continue;
+        var _lay = layer_get_id(_e.name);
+        if (_lay == -1)
+        {
+            var _d = 1001, _front = true;
+            for (var _j = 0; _j < array_length(lvl.layer_order); _j++)
+            {
+                var _o = lvl.layer_order[_j];
+                if (_o.name == "Markers" || _o.name == "Collision" || _o.name == _e.name) continue;
+                var _made = layer_get_id(_o.name);
+                if (_made == -1) continue;
+                if (_o.depth < _e.depth) { _front = false; continue; }
+                _d = _front ? -1000 : layer_get_depth(_made) - 1;
+                break;
+            }
+            _lay = layer_create(_d, _e.name);
+            array_push(layers_made, _lay);
+        }
+        var _fx = fx_create(_e.fx);
+        fx_set_parameters(_fx, _e.params);
+        // An Effect layer colours everything behind it; a layer's own Effect, only that layer.
+        fx_set_single_layer(_fx, _e.single);
+        layer_set_fx(_lay, _fx);
     }
 
     // Letters: every letter of the word once, the other spots get different wrong letters.
@@ -1127,7 +1121,9 @@ smash_tile = function(_tx, _ty, _p = undefined)
     // A speed block bursts in sparks as well as rubble.
     if (grid[_tx][_ty] == T_SPEED) burst(_tx * TILE + 16, _ty * TILE + 16, make_colour_rgb(255, 160, 40), 10);
     grid[_tx][_ty] = T_EMPTY;
-    for (var _ox = -1; _ox <= 1; _ox++)
+    // Painted art: the block's own tile goes. Art drawn from Collision: its neighbours re-tile.
+    if (!lvl.auto_tiles) tilemap_set(tilemap, 0, _tx, _ty);
+    else for (var _ox = -1; _ox <= 1; _ox++)
     {
         for (var _oy = -1; _oy <= 1; _oy++)
         {
@@ -1157,9 +1153,11 @@ drop_switch_logs = function()
             grid[_tx][_l[2]] = T_ONEWAY;
             burst(_tx * TILE + 16, _l[2] * TILE + 8, make_colour_rgb(200, 150, 90), 3);
         }
-        for (var _tx = _l[0] - 1; _tx <= _l[1] + 1; _tx++)
-            for (var _ty = _l[2] - 1; _ty <= _l[2] + 1; _ty++)
-                if (_tx >= 0 && _ty >= 0 && _tx < lvl_w && _ty < lvl_h) tilemap_set(tilemap, auto_tile(_tx, _ty), _tx, _ty);
+        // (Painted art: only the logs' own tiles, the level tileset's log; else the neighbours re-tile too.)
+        var _m = lvl.auto_tiles ? 1 : 0;
+        for (var _tx = _l[0] - _m; _tx <= _l[1] + _m; _tx++)
+            for (var _ty = _l[2] - _m; _ty <= _l[2] + _m; _ty++)
+                if (_tx >= 0 && _ty >= 0 && _tx < lvl_w && _ty < lvl_h && (_m == 1 || grid[_tx][_ty] == T_ONEWAY)) tilemap_set(tilemap, auto_tile(_tx, _ty), _tx, _ty);
     }
     shake(6);
     say("LOGS DROPPED DOWN: CLIMB UP TO THE LEDGE!", 200);
@@ -1505,7 +1503,7 @@ net_apply_event = function(_e)
             var _by = (array_length(pl) == 2) ? pl[1].inst : noone;
             if (_en != noone && instance_exists(_by)) with (_en)
             {
-                // (A boss's safe time depends on the blow: hardly any after a tongue lash, long after a stomp.)
+                // (A boss's safe time depends on the blow: twice as long after a stomp.)
                 var _boss = object_is_ancestor(object_index, obj_boss);
                 if (_boss)
                 {

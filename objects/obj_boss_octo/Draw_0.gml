@@ -2,8 +2,6 @@
 /// A clang makes his steel shimmer white. Hit, only his body flashes white (that's where he
 /// takes hits; his arms and blades don't).
 var _flash = flash_white();
-var _alpha = safe_alpha();      // fading in and out in his safe time, arms and all
-draw_set_alpha(_alpha);
 var _wobble = obj_game.frame * 0.25;
 var _hands = [];
 for (var _k = 0; _k < 8; _k++)
@@ -38,7 +36,6 @@ for (var _k = 0; _k < 8; _k++)
     }
 }
 draw_set_colour(c_white);
-draw_set_alpha(1);
 // The blades: swinging ones a little bigger; all of them shimmer after a clang.
 var _shine = clang_t > 0 && (clang_t div 3) mod 2 == 0;
 for (var _k = 0; _k < 8; _k++)
@@ -46,13 +43,13 @@ for (var _k = 0; _k < 8; _k++)
     var _h = _hands[_k];
     var _sc = _h[3] ? 1.25 : 1;
     if (_shine && !_h[3]) gpu_set_fog(true, c_white, 0, 0);
-    draw_sprite_ext(spr_cutlass, 0, _h[0], _h[1], _sc, _sc, _h[2], c_white, _alpha);
+    draw_sprite_ext(spr_cutlass, 0, _h[0], _h[1], _sc, _sc, _h[2], c_white, 1);
     if (_shine && !_h[3]) gpu_set_fog(false, c_white, 0, 0);
 }
 if (_flash) gpu_set_fog(true, c_white, 0, 0);
 // His body: calm on guard, fierce while attacking, hurt when hit.
 var _f = (state == "hurt") ? 6 : ((state == "attack") ? 2 + (obj_game.frame div 8) mod 4 : (obj_game.frame div 30) mod 2);
-draw_sprite_ext(spr_octo_body, _f, x, y, facing, 1, 0, c_white, _alpha);
+draw_sprite_ext(spr_octo_body, _f, x, y, facing, 1, 0, c_white, 1);
 if (_flash) gpu_set_fog(false, c_white, 0, 0);
 // The shimmer: a star of light where the attack clanged off.
 if (clang_t > 0)

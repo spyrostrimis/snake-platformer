@@ -22,9 +22,10 @@ if (hp < last_hp)
 {
     last_hp = hp;
     safe_for(70);
-    state = "dizzy";
-    timer = 26;
-    vx = 0;
+    // No reeling: he scuttles straight off.
+    face_player();
+    state = "flee";
+    timer = 34;
     _g.play_sfx(_g.sfx.snip);
 }
 

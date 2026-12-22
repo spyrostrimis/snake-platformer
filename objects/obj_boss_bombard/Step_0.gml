@@ -16,9 +16,7 @@ timer--;
 // Every hit: it rocks and smokes for a moment.
 if (hp < last_hp)
 {
-    last_hp = hp;
-    state = "hurt";
-    timer = 40;
+    last_hp = hp;     // (no reeling: it keeps on with what it was doing)
     _g.play_sfx(_g.sfx.growl);
 }
 

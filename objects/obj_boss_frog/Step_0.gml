@@ -46,8 +46,8 @@ if (_p != noone && (_p.hidden || !snake_in_arena(_p))) _p = noone;
 if (hp < last_hp)
 {
     last_hp = hp;
-    state = "hurt";
-    timer = 36;
+    // No reeling: she crouches straight into her next jump (in mid-leap, she just lands).
+    if (state != "jump") { state = "crouch"; timer = 16; }
     snack = noone;
     _g.play_sfx(_g.sfx.croak);
 }

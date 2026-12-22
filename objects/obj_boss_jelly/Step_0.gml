@@ -30,9 +30,7 @@ timer--;
 if (hp < last_hp)
 {
     last_hp = hp;
-    safe_for(70);
-    state = "recoil";
-    timer = 30;
+    safe_for(70);     // (no reeling: she keeps on with what she was doing)
     _g.play_sfx(_g.sfx.charge);
 }
 

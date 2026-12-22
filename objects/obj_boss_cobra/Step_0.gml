@@ -21,8 +21,10 @@ if (hp < last_hp)
 {
     last_hp = hp;
     safe_for(70);
-    state = "recoil";
-    timer = 34;
+    // No reeling: she rears straight up into her answering slam.
+    face_player();
+    state = "raise";
+    timer = 22;
     vx = 0;
     _g.play_sfx(_g.sfx.hiss);
 }

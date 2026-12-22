@@ -1,0 +1,6 @@
+type = "sling";
+dir = 1;
+goal = "boss";
+land_x1 = 0;
+land_x2 = 0;
+land_top = 0;

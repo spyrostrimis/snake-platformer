@@ -14,5 +14,5 @@ if (_f == 4)
 }
 var _flash = flash_white();
 if (_flash) gpu_set_fog(true, c_white, 0, 0);
-draw_sprite_ext(sprite_index, _f, x, y + hh, facing * art_scale, art_scale, 0, c_white, safe_alpha());
+draw_sprite_ext(sprite_index, _f, x, y + hh, facing * art_scale, art_scale, 0, c_white, 1);
 if (_flash) gpu_set_fog(false, c_white, 0, 0);

@@ -28,7 +28,7 @@ if (hp < last_hp)
 {
     last_hp = hp;
     _g.play_sfx(_g.sfx.growl);
-    if (state != "dazed") { state = "recoil"; timer = 20; vx = -facing * 4; }
+    if (state != "dazed") { state = "rise"; vx = 0; }     // (no reeling: straight back up)
 }
 
 var _p = instance_nearest(x, y, obj_player);

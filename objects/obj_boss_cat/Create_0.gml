@@ -3,7 +3,7 @@
 /// and coughs up spiky hairballs. Crashing into a wall leaves her dizzy.
 /// Special attack, Fur Storm: every time she is hit her fur bristles, she sprays a fan of
 /// hairballs into the air and pounces back. (Like every boss, she's safe for a while after a
-/// hit: a snake coming down on her again goes through her, and her Fur Storm still hurts.)
+/// hit: landing on her again only bounces off with a thud, and her Fur Storm still hurts.)
 event_inherited();
 boss_name = "WILD WHISKERS";
 hw = 30;

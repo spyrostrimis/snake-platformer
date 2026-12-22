@@ -55,7 +55,6 @@ was_swim = false;       // in water last step (for the splash)
 inked = 0;              // hit by an octopus's ink: its screen is blotted for a while
 boss_safe = noone;      // just boosted, flung or bounced off this boss: it can't hurt the snake...
 boss_safe_t = 0;        // ...for this many more frames, while it bounces clear
-boss_pass_t = 0;        // bounced off boss_safe: landing on it again goes through it (no second bounce)
 jump_held = false;      // Jump held this step (a stomp bounces a bit higher)
 honey_t = 0;            // stuck in honey (the monkey's): frames left
 bitten_t = 0;           // Big Cheese bit its tail: no red dash for this many frames
@@ -323,8 +322,9 @@ boss_strike = function(_boss, _stomp = false)
     var _was_invuln = invuln;
     _boss.hit_landed = false;
     _boss.stomp_blow = _stomp;
+    _boss.strike_blow = true;
     with (_boss) kill(1, other.id);
-    if (instance_exists(_boss)) _boss.stomp_blow = false;
+    if (instance_exists(_boss)) { _boss.stomp_blow = false; _boss.strike_blow = false; }
     if (!instance_exists(_boss) || _boss.hit_landed) return true;     // (gone: that was its last hit)
     if (invuln <= _was_invuln)
     {
@@ -424,8 +424,7 @@ pow_at = function(_dir, _from = noone)
 /// Bounces up off a creature's head with speed _v: always the full bounce (letting go of Jump
 /// doesn't cut it short), a bit higher while Jump is held. Off a boss (_boss) it doesn't pop
 /// straight up: it carries on the way it was going (steer back and it lands on the boss
-/// again). The boss can't touch it while it bounces clear, and if it lands on that boss again
-/// it goes through it: one bounce at a time.
+/// again). The boss can't touch it while it bounces clear.
 stomp_bounce = function(_v, _boss = noone)
 {
     vy = -(_v + (jump_held ? 1.2 : 0));
@@ -435,7 +434,6 @@ stomp_bounce = function(_v, _boss = noone)
     vx = _d * max(abs(vx), 2.6);
     boss_safe = _boss;
     boss_safe_t = max(boss_safe_t, 20);
-    boss_pass_t = 60;
 };
 
 /// Hit by a chunk of honey: stuck where it lands for a while (no heart lost). A flung ball or

@@ -6,11 +6,11 @@ boss_name = "BOSS";
 hp_max = 8;
 hp = hp_max;
 active = false;       // wakes up when the snake comes close
-hurt_t = 0;           // safe after each hit (fading in and out)
+hurt_t = 0;           // safe after each hit (it shows only the white of the hit itself)
 safe_time = 50;       // how long that is after a hit (some bosses make it longer: see safe_for)
-tongue_safe_time = 40;  // ...after a tongue lash: short (lashing away, every second lash counts)
 stomp_safe_mult = 2;  // ...after a stomp: twice as long (safe_for's longer times too)
 last_blow = "";       // the last hit: "tongue", "stomp" or "" (anything else)
+just_hit_time = 20;   // for this long after a hit, touching it doesn't hurt a snake (unless it attacks): see just_hit
 tongue_blow = false;  // (online, host) the joiner's hit being dealt now is a tongue lash
 stomp_blow = false;   // the hit being dealt now is a stomp (the snake's boss_strike; online, the joiner's)
 hit_flash_at = -100;  // obj_game.frame of the last hit: solid white for a moment after it
@@ -44,9 +44,23 @@ in_arena_snake = function()
 /// hit): nothing hurts it until that's over.
 net_hit_t = -100;     // joiner: when it last told the host of a hit (not every step of a lash)
 hit_landed = false;   // set when a hit counts (online, the joiner's: when it goes to the host); see the snake's boss_strike
+strike_blow = false;  // the hit being dealt now is a stomp or a boost (boss_strike: it thuds itself if it doesn't count)
+safe_ping_at = -100;  // obj_game.frame of the last ting of a hit in its safe time
 kill = function(_dmg = 1, _by = noone)
 {
-    if (hurt_t > 0) return;
+    if (hurt_t > 0)
+    {
+        // In its safe time the hit doesn't count, but the snake hears it struck: a ting (once a
+        // lash, not every step of it). A stomp or a boost thuds instead (see boss_strike). Only
+        // this PC's own snakes' hits: online, the other one hears its own.
+        var _local = !instance_exists(_by) || !variable_instance_exists(_by, "remote") || !_by.remote;
+        if (!strike_blow && _local && obj_game.frame - safe_ping_at >= 12)
+        {
+            safe_ping_at = obj_game.frame;
+            obj_game.play_sfx(obj_game.sfx.parry);
+        }
+        return;
+    }
     var _g = obj_game;
     var _tongue = is_array(tongue_hit) || tongue_blow;
     var _blow = _tongue ? "tongue" : (stomp_blow ? "stomp" : "");
@@ -61,15 +75,14 @@ kill = function(_dmg = 1, _by = noone)
     // got there first) never shows.
     if (_g.net_mode == "client")
     {
-        if (_g.frame - net_hit_t < (_tongue ? tongue_safe_time : 20)) return;
+        if (_g.frame - net_hit_t < (_tongue ? safe_time : 20)) return;
         net_hit_t = _g.frame;
         hit_landed = true;
         _g.net_event({ t: "hit", i: net_id, d: _dmg, tg: _tongue ? 1 : 0, st: (_blow == "stomp") ? 1 : 0 });
         return;
     }
     hit_landed = true;
-    if (_blow == "tongue") hurt_t = tongue_safe_time;
-    else if (_blow == "stomp") hurt_t = safe_time * stomp_safe_mult;
+    if (_blow == "stomp") hurt_t = safe_time * stomp_safe_mult;
     else hurt_t = safe_time;
     last_blow = _blow;
     hit_flash_at = _g.frame;
@@ -96,26 +109,24 @@ kill = function(_dmg = 1, _by = noone)
     }
 };
 
-/// True while the boss is drawn white this frame: solid white just after a hit, then blinking
-/// for the rest of its safe time (hurt_t, however long this boss makes it).
+/// True while the boss is drawn white this frame: for a moment just after a hit (its safe time
+/// after that doesn't show).
 flash_white = function()
 {
     return obj_game.frame - hit_flash_at < hit_flash_time;
 };
 
-/// How solid the boss is drawn: after the white of a hit, for the rest of its safe time it
-/// fades in and out (smoothly, not white). Clock: obj_game.frame, so both PCs agree online.
-safe_alpha = function()
+/// True for a moment after a hit (just_hit_time; obj_game.frame, so both PCs agree online):
+/// touching the boss doesn't hurt a snake then, unless it's doing a special move.
+just_hit = function()
 {
-    if (hurt_t <= 0 || flash_white()) return 1;
-    return 0.6 + 0.4 * cos(obj_game.frame * 0.35);
+    return obj_game.frame - hit_flash_at < just_hit_time;
 };
 
 /// A boss that answers a hit (bristles, reels, curls up) stays safe _n frames from it (twice
-/// that after a stomp). Not after a tongue lash: that keeps only the tongue's tiny safe time.
+/// that after a stomp).
 safe_for = function(_n)
 {
-    if (last_blow == "tongue") return;
     hurt_t = max(hurt_t, (last_blow == "stomp") ? _n * stomp_safe_mult : _n);
 };
 
@@ -151,13 +162,12 @@ shoot = function(_spr, _x, _y, _vx, _vy, _grav)
     return _h;
 };
 
-/// True if a tongue lashing out from (_mx, _my) to (_tip, _my) touches this boss: anywhere on
-/// its body (its box), or near its middle (how far a tall boss always reached). A boss with a
-/// part sticking out of its box (Ignaroth's tail club) adds it.
+/// True if a tongue lashing out from (_mx, _my) to (_tip, _my) touches this boss: near its
+/// middle (within its half-height of it), as for any creature. A boss with a part sticking out
+/// (Ignaroth's tail club) adds it.
 tongue_touches = function(_mx, _my, _tip)
 {
-    if (point_segment_distance(x, y, _mx, _my, _tip, _my) < hh + 4) return true;
-    return abs(_my - y) < hh + 4 && min(_mx, _tip) < x + hw + 4 && max(_mx, _tip) > x - hw - 4;
+    return point_segment_distance(x, y, _mx, _my, _tip, _my) < hh + 4;
 };
 tongue_hit = undefined;   // while a tongue's hit is dealt: [mouth x, mouth y, tip x] (for kill)
 

@@ -23,13 +23,12 @@ if (_g.state == "play" && f3_t > 0)
         // low over it, so a dash along the ground would slip under him without this.) Like a
         // boost into any boss: it hits, and the ball bounces off.
         if (boost_t > 0) { boost_into_boss(_me); continue; }
-        // (Like any stomp on a boss: not in his safe time, and one bounce at a time. The club
-        // strikes as it lands, a special move, but not a snake bouncing clear of him.)
-        var _passing = boss_safe == _me && boss_pass_t > 0;
-        if (boost_t == 0 && (vy > 1.5 || (copter && vy > 0)) && y < _tp[1] - 8 && _me.hurt_t == 0 && !_passing)
+        // (Like any stomp on a boss: it always bounces, and in his safe time it's only a thud.
+        // The club strikes as it lands, a special move, but not a snake bouncing clear of him.)
+        if (boost_t == 0 && (vy > 1.5 || (copter && vy > 0)) && y < _tp[1] - 8)
         {
-            with (_me) { stomp_blow = true; kill(1, other.id); if (instance_exists(id)) stomp_blow = false; }
-            stomp_bounce(9, _me);
+            boss_strike(_me, true);
+            if (instance_exists(_me)) stomp_bounce(9, _me);
         }
         else if (_me.f3_t < 10 && invuln == 0 && !(boss_safe == _me && boss_safe_t > 0)) take_hit(sign(x - _tp[0]), noone, true);
     }
@@ -48,9 +47,7 @@ var _p = instance_nearest(x, y, obj_player);
 if (hp < last_hp)
 {
     last_hp = hp;
-    _g.play_sfx(_g.sfx.growl);
-    state = "recoil";
-    timer = 30;
+    _g.play_sfx(_g.sfx.growl);     // (no reeling: he keeps on with what he was doing)
 }
 
 switch (state)

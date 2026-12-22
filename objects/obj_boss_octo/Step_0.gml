@@ -37,9 +37,11 @@ if (hp < last_hp)
 {
     last_hp = hp;
     safe_for(60);
-    state = "hurt";
+    // No reeling: he backs straight off, on guard again.
+    face_player();
+    prog = 0;
+    state = "back";
     timer = 24;
-    vx = 0;
     _g.play_sfx(_g.sfx.growl);
 }
 

@@ -21,9 +21,14 @@ if (hp < last_hp)
 {
     last_hp = hp;
     safe_for(60);
-    state = "roar";
-    timer = 32;
-    vx = 0;
+    // No reeling: he crouches straight into his answering leap (in mid-leap, he just lands).
+    if (state != "leap")
+    {
+        face_player();
+        state = "crouch";
+        timer = 34;
+        vx = 0;
+    }
     _g.play_sfx(_g.sfx.growl);
 }
 
