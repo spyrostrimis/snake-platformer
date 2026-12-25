@@ -1,7 +1,49 @@
 /// Runs Winter Wonderland: falling snow, Santa's sleigh, slippery ice, falling gems and the
 /// secret's big finish. xmas_level_made makes one with the level.
 santa_t = 260;          // steps until Santa flies past
-drops = [];             // gems on their way down from the sleigh
+drops = [];             // gems on their way down: { gem, tx, ty (where it will rest) }
+with (obj_gem) xmas_placed = true;      // (the level's own gems; any other was dropped during play)
+
+/// Where a gem let go at (_x, _y) comes to rest: just above something to stand on. undefined if
+/// it would start or end in a wall, on spikes, or fall into a chasm.
+gem_rest = function(_x, _y)
+{
+    var _tx = floor(_x / TILE), _ty = floor(_y / TILE);
+    if (_tx < 1 || _tx >= obj_game.lvl_w - 1) return undefined;
+    for (; _ty < obj_game.lvl_h; _ty++)
+    {
+        // (Walls beside it are too near for a gem at the very edge of its tile.)
+        if (col_blocked(_x - 13, _ty * TILE + 16, _ty * TILE + 16) || col_blocked(_x + 13, _ty * TILE + 16, _ty * TILE + 16)) return undefined;
+        var _under = grid_type(_tx, _ty + 1);
+        if (grid_type(_tx, _ty) != T_EMPTY) return undefined;
+        if (_under == T_SPIKES) return undefined;
+        if (_under == T_EMPTY) continue;
+        var _rest = (_ty + 1) * TILE - 18;
+        // On the first hill the snow lies a little above its tiles.
+        with (obj_xmas_slide) if (_x > x && _x < x2) _rest = min(_rest, surface(_x) - 18);
+        return _rest;
+    }
+    return undefined;
+};
+
+/// A gem dropped during play floats to the nearest good place (or goes, if there's none near).
+gem_settle = function(_gem)
+{
+    _gem.xmas_placed = true;
+    for (var _d = 0; _d <= 9 * TILE; _d += 8) for (var _s = -1; _s <= 1; _s += 2)
+    {
+        var _x = _gem.x + _d * _s;
+        // (Up to two tiles higher too: the edge of a chasm may be above it.)
+        for (var _up = 0; _up <= 64; _up += 32)
+        {
+            var _y = gem_rest(_x, _gem.base_y - _up);
+            if (is_undefined(_y)) continue;
+            array_push(drops, { gem: _gem, tx: _x, ty: _y });
+            return;
+        }
+    }
+    instance_destroy(_gem);
+};
 bells = 0;              // bells rung so far (they play Jingle Bells, whichever is hit)
 finale_t = 0;           // steps left of MY PRESENT IS YOU
 finale_x = 0;

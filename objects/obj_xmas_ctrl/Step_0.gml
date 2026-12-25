@@ -39,14 +39,23 @@ if (scene_t > 0)
     }
 }
 
-// His gems float down until they are just above something to stand on.
+// Gems dropped by Santa and by beaten creatures float to a good place: never in a wall or over
+// a chasm.
+with (obj_gem) if (!variable_instance_exists(id, "xmas_placed")) other.gem_settle(id);
 for (var _i = array_length(drops) - 1; _i >= 0; _i--)
 {
     var _d = drops[_i];
-    if (!instance_exists(_d) || _d.grabbed) { array_delete(drops, _i, 1); continue; }
-    _d.base_y += 1.8;
-    var _t = tile_at(_d.x, _d.base_y + 18);
-    if (is_blocking(_t) || _t == T_ONEWAY || _d.base_y > _g.lvl_h * TILE) array_delete(drops, _i, 1);
+    if (!instance_exists(_d.gem)) { array_delete(drops, _i, 1); continue; }
+    if (_d.gem.grabbed) continue;       // (if the tongue lets go of it, it floats on)
+    var _far = false;
+    with (_d.gem)
+    {
+        x = approach(x, _d.tx, 2.5);
+        xstart = x;
+        base_y = approach(base_y, _d.ty, 1.8);
+        _far = (x != _d.tx || base_y != _d.ty);
+    }
+    if (!_far) array_delete(drops, _i, 1);
 }
 
 // The finish: fireworks over the present and in both snakes' views.
