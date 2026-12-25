@@ -102,6 +102,8 @@ Pausing (P / Esc) online pauses both games: the friend sees who paused ("Wait! S
 
 **Chat:** press **T** (in the room or during a game) to talk to your friend; Enter sends, Esc closes. While the box is up your snake stands still (the game doesn't pause). Emojis: **Tab** opens a grid of 24, and shortcuts turn into emojis as you type: `:)` `:D` `xD` `;)` `:P` `:O` `:|` `:(` `:'(` `>:(` `<3` `</3` `(y)` `(n)` `(*)`. Emojis from Windows' own panel (Win + .) work too when they match one of ours. English, Turkish and Greek letters all show. Nothing is saved: the last 5 lines fade after 8 seconds and are gone when you disconnect.
 
+Two computers in the same home find each other over the home network (the first time, a Mac asks whether the game may use the local network: allow it). If the two copies are different versions, the room says whose is older; `NET_VERSION` in `scr_net` is raised when online play changes.
+
 If the code can't connect (both players behind CGNAT), install [Tailscale](https://tailscale.com) on both PCs, and join with **I** (join by IP) using the host's Tailscale address and the room code.
 
 How it is built: `scripts/scr_net` and `objects/obj_net` make the connection; the online game itself (the host runs the world, each PC its own snake) is in `objects/obj_game/Create_0.gml` under "Online game".

@@ -26,11 +26,15 @@ pub_ip = "";
 pub_port = -1;
 nat_symmetric = false;   // different servers saw different ports: punching will probably fail
 
+// This PC's addresses on its home network(s), learned by hearing our own shout (see lan_call).
+lan_ips = [];
+
 // The other game.
 cands = [];         // [ip, port] addresses to try
 peer_ip = "";
 peer_port = -1;
 peer_nonce = 0;
+peer_version = 0;   // the other copy's NET_VERSION (0: not known yet)
 link = "";          // "this PC" | "home network" | "internet"
 direct_ip = "";     // join by IP: the host's address
 
@@ -113,11 +117,50 @@ send_peer = function()
     if (peer_port > 0) send_to(peer_ip, peer_port);
 };
 
-/// Sends a packet of _type with no payload to every address we know for the other game.
-send_all = function(_type)
+/// Sends a punch to every address we know for the other game.
+punch_all = function()
 {
-    begin_packet(_type);
+    begin_punch();
     for (var _i = 0; _i < array_length(cands); _i++) send_to(cands[_i][0], cands[_i][1]);
+};
+
+// ---------- The home network ----------
+
+/// Writes a punch with our role in it (so two joiners with the same code don't link up) and our version.
+begin_punch = function()
+{
+    begin_packet(NET_PK.punch);
+    buffer_write(out_buf, buffer_u8, (role == "host") ? 1 : 2);
+    buffer_write(out_buf, buffer_u8, NET_VERSION);
+};
+
+/// Shouts "can you hear me?" to everyone on the home network. The other game answers it, and we
+/// hear it ourselves: where it came from is our own home address.
+/// (The plain broadcast leaves by one network adapter only, which may be a VPN's. So the home
+/// networks get their own.)
+lan_call = function()
+{
+    begin_punch();
+    var _size = buffer_tell(out_buf);
+    buffer_write(out_buf, buffer_text, packet_tag(out_buf, 0, _size));
+    var _homes = [];
+    for (var _i = 0; _i < array_length(lan_ips); _i++) if (net_is_private(lan_ips[_i])) array_push(_homes, net_everyone(lan_ips[_i]));
+    if (array_length(_homes) == 0) _homes = net_usual_homes();
+    for (var _p = NET_PORT; _p < NET_PORT + NET_LAN_PORTS; _p++)
+    {
+        for (var _i = 0; _i < array_length(_homes); _i++) network_send_udp_raw(sock, _homes[_i], _p, out_buf, _size + 8);
+        network_send_broadcast(sock, _p, out_buf, _size + 8);
+    }
+    // (On a port further up, we still have to hear ourselves.)
+    if (lport >= NET_PORT + NET_LAN_PORTS) for (var _i = 0; _i < array_length(_homes); _i++) network_send_udp_raw(sock, _homes[_i], lport, out_buf, _size + 8);
+};
+
+/// We heard our own shout from _ip: one of our home addresses. The relay gets told if it's new.
+lan_heard = function(_ip)
+{
+    if (_ip == "" || string_copy(_ip, 1, 4) == "127." || array_length(lan_ips) >= 4 || array_contains(lan_ips, _ip)) return;
+    array_push(lan_ips, _ip);
+    if (state == "signal" || state == "punch") published_at = -infinity;
 };
 
 // ---------- STUN: our public address ----------
@@ -198,7 +241,7 @@ stun_receive = function(_buf, _size)
 
 relay_publish = function(_kind)
 {
-    var _msg = json_stringify({ k: _kind, n: nonce, ip: pub_ip, p: pub_port, lp: lport });
+    var _msg = json_stringify({ k: _kind, n: nonce, ip: pub_ip, p: pub_port, lp: lport, l: lan_ips });
     var _h = ds_map_create();
     ds_map_add(_h, "Content-Type", "text/plain");
     var _id = http_request(NET_SIGNAL_URL + topic, "POST", _h, net_seal(key, _msg));
@@ -221,7 +264,7 @@ relay_message = function(_m)
     if (state == "connected" || state == "lost" || state == "failed") return;
     if (role == "join" && _m.k == "offer")
     {
-        add_peer_addresses(_m.ip, _m.p, _m.lp);
+        add_peer_addresses(_m);
         if (!offer_found)
         {
             offer_found = true;
@@ -233,7 +276,7 @@ relay_message = function(_m)
     }
     else if (role == "host" && _m.k == "answer")
     {
-        add_peer_addresses(_m.ip, _m.p, _m.lp);
+        add_peer_addresses(_m);
         if (state != "punch")
         {
             start_punching();
@@ -251,13 +294,16 @@ add_cand = function(_ip, _port)
     array_push(cands, [_ip, _port]);
 };
 
-/// The addresses to try for the other game: its public address, its public IP with its
-/// local port (many routers keep the port), and this PC (two copies on one computer).
-add_peer_addresses = function(_ip, _port, _lport)
+/// The addresses to try for the other game, from its relay message _m: its public address, its
+/// public IP with its local port (many routers keep the port), its home addresses (the same
+/// home, or the same VPN), and this PC (two copies on one computer).
+add_peer_addresses = function(_m)
 {
-    add_cand(_ip, _port);
-    add_cand(_ip, _lport);
-    add_cand("127.0.0.1", _lport);
+    add_cand(_m.ip, _m.p);
+    add_cand(_m.ip, _m.lp);
+    if (variable_struct_exists(_m, "l") && is_array(_m.l))
+        for (var _i = 0; _i < min(4, array_length(_m.l)); _i++) if (is_string(_m.l[_i])) add_cand(_m.l[_i], _m.lp);
+    add_cand("127.0.0.1", _m.lp);
 };
 
 start_punching = function()
@@ -272,7 +318,7 @@ set_peer = function(_ip, _port)
 {
     peer_ip = _ip;
     peer_port = _port;
-    if (_ip == "127.0.0.1") link = "this PC";
+    if (_ip == "127.0.0.1" || array_contains(lan_ips, _ip)) link = "this PC";
     else if (net_is_private(_ip) || _ip == pub_ip) link = "home network";
     else link = "internet";
 };
@@ -288,6 +334,7 @@ connected = function(_ip, _port, _nonce)
     detail = "";
     // Tell the other side straight away, in case it is still punching.
     begin_packet(NET_PK.punch_ack);
+    buffer_write(out_buf, buffer_u8, NET_VERSION);
     send_peer();
 };
 
@@ -304,7 +351,7 @@ after_stun = function()
     }
     else if (direct_ip != "")
     {
-        add_cand(direct_ip, NET_PORT);
+        for (var _p = NET_PORT; _p < NET_PORT + NET_LAN_PORTS; _p++) add_cand(direct_ip, _p);
         start_punching();
         status = "Connecting to " + direct_ip + "...";
     }
@@ -312,10 +359,10 @@ after_stun = function()
     {
         state = "signal";
         status = "Looking for room " + code + "...";
-        poll_every = 2000;
+        poll_every = 2000;      // (slower after a while: two PCs in one home share the relay's allowance)
         poll_last = 0;
     }
-    if (pub_ip == "") detail = "Couldn't reach the STUN servers: only this PC or your home network will work.";
+    if (pub_ip == "" && direct_ip == "") detail = "Couldn't reach the STUN servers: only this PC or your home network will work.";
     else if (nat_symmetric) detail = "Your router changes ports (symmetric NAT): connecting over the internet may fail.";
 };
 
@@ -337,12 +384,13 @@ begin_room = function(_role, _code)
     status = "Finding your internet address...";
     detail = "";
     stun_started = current_time;
+    broadcast_last = 0;
     stun_send();
 };
 
 // ---------- What obj_game calls ----------
 
-host = function() { begin_room("host", net_new_code()); };
+host = function() { direct_ip = ""; begin_room("host", net_new_code()); };
 
 join = function(_code) { direct_ip = ""; begin_room("join", net_clean_code(_code)); };
 
@@ -364,9 +412,12 @@ stop = function()
     status = "";
     detail = "";
     cands = [];
+    lan_ips = [];
+    poll_since = "30m";     // (a second try at the same room must see its first message again)
     peer_ip = "";
     peer_port = -1;
     peer_nonce = 0;
+    peer_version = 0;
     pub_ip = "";
     pub_port = -1;
     stun_ports = [];

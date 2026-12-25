@@ -1,6 +1,13 @@
 /// Drives the connection: STUN, relay polling, hole punching, pings and timeouts.
 var _now = current_time;
 
+// On a home network, shout for the other game (and to learn our own address there).
+if ((state == "stun" || state == "signal" || state == "punch") && _now - broadcast_last >= 1000)
+{
+    broadcast_last = _now;
+    lan_call();
+}
+
 switch (state)
 {
     case "stun":
@@ -24,6 +31,7 @@ switch (state)
                 relay_publish("answer");
                 answer_count++;
             }
+            if (role == "join" && _now - stun_started > 12000) poll_every = max(poll_every, 6000);
             if (_now - poll_last > poll_every) relay_poll();
         }
 
@@ -35,16 +43,7 @@ switch (state)
             if (_now - punch_last >= 100)
             {
                 punch_last = _now;
-                send_all(NET_PK.punch);
-            }
-            // On a home network, shout for the host on its usual port too.
-            if (role == "join" && _now - broadcast_last >= 500)
-            {
-                broadcast_last = _now;
-                begin_packet(NET_PK.punch);
-                var _size = buffer_tell(out_buf);
-                buffer_write(out_buf, buffer_text, packet_tag(out_buf, 0, _size));
-                network_send_broadcast(sock, NET_PORT, out_buf, _size + 8);
+                punch_all();
             }
             var _waited = _now - punch_started;
             if (_waited > 8000) detail = "Still trying... (" + string(_waited div 1000) + " s)";
@@ -52,7 +51,8 @@ switch (state)
             {
                 state = "failed";
                 status = "Couldn't connect.";
-                detail = "Your routers may block direct links (CGNAT / symmetric NAT). Try joining by IP.";
+                detail = (os_type == os_macosx) ? "Mac: allow this game in System Settings > Privacy & Security > Local Network."
+                    : "A firewall may be blocking the game, or your routers block direct links (CGNAT).";
             }
         }
         else if (role == "join" && offer_found == false && _now - stun_started > 60000)

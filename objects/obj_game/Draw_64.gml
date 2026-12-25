@@ -327,7 +327,10 @@ switch (state)
                     // the other (the same snake can't be in a game twice).
                     hud_text(320, 66, "ROOM " + _n.code, 0.55, fa_center, _gold);
                     var _ping = (_n.ping_ms < 0) ? "..." : string(round(_n.ping_ms)) + " ms";
-                    body_text(320, 94, "Connected    Ping " + _ping + "    linked over " + _n.link, make_colour_rgb(140, 255, 140), fa_center);
+                    // Different versions still link up, but the players should know.
+                    if (_n.peer_version != 0 && _n.peer_version != NET_VERSION)
+                        body_text(320, 94, ((_n.peer_version < NET_VERSION) ? "Connected, but your friend has an OLDER copy of the game" : "Connected, but YOUR copy of the game is older") + ": some things may not match.", make_colour_rgb(255, 230, 140), fa_center);
+                    else body_text(320, 94, "Connected    Ping " + _ping + "    linked over " + _n.link, make_colour_rgb(140, 255, 140), fa_center);
                     var _host_c = (_n.role == "host") ? character : net_lobby_c;
                     var _my_c = (_n.role == "host") ? _host_c : 1 - _host_c;
                     body_text(320, 114, (_n.role == "host") ? "Choose your snake. Your friend gets the other one." : "Your friend (the host) chooses the snakes.", _hint_col, fa_center);
@@ -377,6 +380,7 @@ switch (state)
                 body_text(320, 168, _n.status, _col, fa_center);
                 if (_n.detail != "") body_text(320, 186, _n.detail, make_colour_rgb(255, 230, 140), fa_center);
                 var _me = (_n.pub_ip != "") ? _n.pub_ip + ":" + string(_n.pub_port) : "unknown";
+                if (array_length(_n.lan_ips) > 0) body_text(320, 278, "Your home address: " + string_join_ext("  or  ", _n.lan_ips), make_colour_rgb(170, 190, 230), fa_center);
                 body_text(320, 296, "Your internet address: " + _me + "    Local port: " + string(_n.lport), make_colour_rgb(170, 190, 230), fa_center);
                 body_text(320, 318, "Esc: leave the room", _hint_col, fa_center);
                 break;

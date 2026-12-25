@@ -9,12 +9,18 @@
 ///     alone shows nothing useful.
 ///  3. Both games send UDP packets straight to each other's addresses ("hole punching")
 ///     until one gets through. From then on they talk directly.
+/// Two computers in the same home: many routers don't pass packets sent to their own public
+/// address back in, so both games also shout on the home network (obj_net.lan_call) and swap
+/// their home addresses through the relay. Both sides send, because a firewall (Windows blocks
+/// strangers, often without a word) lets in the answers to what its own PC sent.
 /// Every packet carries a tag made with the code's key, so only someone with the code can
 /// join or interfere. This is not strong encryption: it keeps strangers out, nothing more.
 /// Known limit: if both players are behind a "symmetric" NAT or CGNAT, punching fails;
 /// joining by IP (over Tailscale or a forwarded port) is the way round it.
 
 #macro NET_PORT 52800               // the host listens here (joiners try it too, then the next ports)
+#macro NET_VERSION 2               // raise it when online play changes: the room tells players whose copy is older (1: the copies made before it was counted)
+#macro NET_LAN_PORTS 3             // the home-network shout goes to NET_PORT and the ports after it, this many
 #macro NET_SIGNAL_URL "https://ntfy.sh/"
 #macro NET_CODE_CHARS "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   // no 0/O or 1/I to mix up
 #macro NET_CODE_LEN 5
@@ -124,6 +130,21 @@ function net_is_private(_ip)
         return _second >= 16 && _second <= 31;
     }
     return false;
+}
+
+/// The "everyone" address of home address _ip's network: 192.168.1.11 -> 192.168.1.255.
+function net_everyone(_ip)
+{
+    var _p = string_split(_ip, ".");
+    return (array_length(_p) == 4) ? _p[0] + "." + _p[1] + "." + _p[2] + ".255" : "";
+}
+
+/// The "everyone" addresses of the usual home networks and phone hotspots, for a game that doesn't
+/// know its own home address yet.
+function net_usual_homes()
+{
+    return ["192.168.1.255", "192.168.0.255", "192.168.2.255", "192.168.8.255", "192.168.50.255", "192.168.86.255",
+        "192.168.100.255", "192.168.178.255", "10.0.0.255", "10.0.1.255", "172.20.10.15"];
 }
 
 // ---------- Online game (step 3) ----------

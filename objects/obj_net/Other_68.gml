@@ -27,12 +27,15 @@ var _type  = buffer_peek(_buf, _at + 3, buffer_u8);
 var _from  = buffer_peek(_buf, _at + 4, buffer_u32);
 var _body  = _at + 8;               // payload start
 var _bsize = _len - 8 - 8;          // payload size
-if (_from == nonce) exit;           // our own broadcast
+if (_from == nonce) { lan_heard(_ip); exit; }     // our own shout: that's our home address
 if (peer_nonce != 0 && _from != peer_nonce) exit;   // someone else with the code, once connected
 
 switch (_type)
 {
     case NET_PK.punch:
+        // (Two hosts, or two joiners, with the same code are not a pair. An older copy doesn't say.)
+        if (_bsize >= 1 && buffer_peek(_buf, _body, buffer_u8) == ((role == "host") ? 1 : 2)) exit;
+        peer_version = (_bsize >= 2) ? buffer_peek(_buf, _body + 1, buffer_u8) : 1;
         if (state == "signal" || state == "punch")
         {
             connected(_ip, _port, _from);
@@ -40,11 +43,13 @@ switch (_type)
         else if (state == "connected")
         {
             begin_packet(NET_PK.punch_ack);
+            buffer_write(out_buf, buffer_u8, NET_VERSION);
             send_to(_ip, _port);
         }
         break;
 
     case NET_PK.punch_ack:
+        peer_version = (_bsize >= 1) ? buffer_peek(_buf, _body, buffer_u8) : 1;
         if (state == "signal" || state == "punch") connected(_ip, _port, _from);
         break;
 
