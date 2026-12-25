@@ -21,6 +21,8 @@
 ///                         xmas_shown_word, xmas_draw_victory
 #macro XMAS_MODE "auto"
 #macro XMAS_MAX_WRONG 7         // the most wrong letters in Winter Wonderland
+#macro XMAS_SONG "snagman_mb.ogg"      // the song of the CHRISTMAS TIME screen (see xmas_menu_step)
+#macro XMAS_SONG_GAIN 0.6       // it's recorded louder than the game's own tunes
 #macro TREE_NEEDS 5             // the ornaments the big tree needs
 #macro CANNON_FULL 90           // steps of holding Tongue that fill a snowball cannon's meter
 #macro CANNON_GRAVITY 0.18      // how a cannon's snowball falls
@@ -337,9 +339,16 @@ function xmas_menu_step(_menu)
 {
     with (obj_game)
     {
+        // Its own song plays here, while the snakes are chosen, if this PC has it: the file goes in
+        // the game's save folder (it isn't in the project). Without it, the title's tune goes on.
+        if (file_exists(XMAS_SONG))
+        {
+            play_music(XMAS_SONG);
+            if (music_id != -1) audio_sound_gain(music_id, music_gain() * XMAS_SONG_GAIN, 0);
+        }
         if (_menu.left || _menu.right) { character = 1 - character; play_sfx(sfx.select); }
         else if (_menu.ok) { xmas_sfx("jingle"); xmas_start(); }
-        else if (_menu.back) menu_go("main");
+        else if (_menu.back) { menu_go("main"); play_music("mus_xmas.ogg"); }
     }
 }
 
