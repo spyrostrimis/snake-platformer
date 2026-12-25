@@ -52,8 +52,10 @@ finale_by = noone;      // the snake that opened the present
 finale_len = 660;
 scene_t = 0;            // steps left of the scene in which the Great Bell rings (the snakes wait)
 scene_len = 400;
-views = [];             // per snake's view: { k (0: the game's own view, 1: this one), x, y (its middle), z (how far out) }
-repeat (2) array_push(views, { k: 0, x: 0, y: 0, z: 1 });
+// Per snake's view: m (which kind of view, see view_for), x, y (its middle) and z (how far out);
+// fx, fy, fz: the view it comes from, while t goes from 0 to 1; left, top: where it shows now.
+views = [];
+repeat (2) array_push(views, { m: "", x: 0, y: 0, z: 1, fx: 0, fy: 0, fz: 1, t: 1, cam: 0, left: 0, top: 0 });
 lair = undefined;       // the reindeer's arena: { x1, x2, foot }
 with (obj_xmas_dreadnose) other.lair = { x1: arena_x1, x2: arena_x2 + 50, foot: foot_y };
 
@@ -70,24 +72,39 @@ bell_scene = function()
     obj_game.say("THE CHRISTMAS TREE IS READY!", 100);
 };
 
-/// Where the view of snake _who should be: its middle and how far out it zooms, or undefined for
-/// the game's own view. Wide for the sleigh ride, the wyverns' sky and the reindeer's lair, so
-/// both snakes see all of it.
-view_for = function(_who)
+/// Where the view of snake _who (its stats: _p) should be: its middle and how far out it zooms.
+/// Wide for the sleigh ride, the wyverns' sky and the reindeer's lair, so both snakes see all of
+/// it; anywhere else it follows the snake.
+view_for = function(_who, _p)
 {
     if (!is_undefined(lair))
     {
         var _z = 1.8;
-        var _lair = { x: (lair.x1 + lair.x2) / 2, y: lair.foot + 44 - SPLIT_VIEW_H * _z / 2, z: _z };
+        var _lair = { m: "lair", x: (lair.x1 + lair.x2) / 2, y: lair.foot + 44 - SPLIT_VIEW_H * _z / 2, z: _z };
         if (scene_t > 0 && scene_t < scene_len - 100) return _lair;
         if (_who.x > lair.x1 - 130) return _lair;
     }
-    with (obj_xmas_sled) if (state != "done" && xmas_seat_of(_who) == id && go_t > 0) return { x: x + 40 + vx * 16, y: y - 30 + max(0, vy) * 10, z: 1.35 };
-    with (obj_xmas_skyzone) if (_who.x > x && _who.x < x2) return { x: (x + x2) / 2, y: floor_y + 44 - SPLIT_VIEW_H * 2 / 2, z: 2 };
-    return undefined;
+    with (obj_xmas_sled) if (state != "done" && xmas_seat_of(_who) == id && go_t > 0) return { m: "sled", x: x + 40 + vx * 16, y: y - 30 + max(0, vy) * 10, z: 1.35 };
+    with (obj_xmas_skyzone) if (_who.x > x && _who.x < x2) return { m: "sky", x: (x + x2) / 2, y: floor_y + 44 - SPLIT_VIEW_H * 2 / 2, z: 2 };
+    return follow_view(_who, _p);
 };
 
-/// Moves the views gently between the game's own and view_for's.
+/// The view that follows a snake: far enough out to show the ground under it, with its spikes and
+/// chasms, and the platforms over it. Higher up it zooms out a little more, to keep both in sight.
+follow_view = function(_who, _p)
+{
+    // The bottom of the view: a little under the ground of this part of the level.
+    var _bottom = 25 * TILE + 62;
+    if (_who.y > 26 * TILE) _bottom = obj_game.lvl_h * TILE;                                    // the secret passage
+    else if (_who.y < 12 * TILE && _who.x > 320 * TILE) _bottom = 9 * TILE + 100;               // the clouds
+    with (obj_xmas_slide) if (_who.x < x2) _bottom = surface(_who.x + 240) + 62;                // the first hill
+    var _top = min(_bottom - SPLIT_VIEW_H * 1.1, _who.y - 75);
+    var _z = clamp((_bottom - _top) / SPLIT_VIEW_H, 1.1, 1.45);
+    // (A snake even higher than that: the view goes up with it.)
+    return { m: "follow", x: _p.cam_x + SPLIT_VIEW_W / 2, y: _top + SPLIT_VIEW_H * _z / 2, z: _z };
+};
+
+/// Moves both snakes' views, gently from one kind of view to the next.
 views_step = function()
 {
     var _g = obj_game;
@@ -97,24 +114,44 @@ views_step = function()
         var _p = _g.pl[_k], _v = views[_k];
         var _who = _p.inst;
         if (!instance_exists(_who)) { var _m = _g.any_player_in(); _who = is_undefined(_m) ? noone : _m.inst; }
-        var _want = instance_exists(_who) ? view_for(_who) : undefined;
-        if (_g.state == "play")
+        if (instance_exists(_who) && (_g.state == "play" || _v.m == ""))
         {
-            if (!is_undefined(_want))
+            var _want = view_for(_who, _p);
+            // (The game's own camera jumps when the snake is suddenly somewhere else: so does this.)
+            var _jump = (_v.m == "" || abs(_p.cam_x - _v.cam) > 300);
+            _v.cam = _p.cam_x;
+            if (_jump || _want.m != _v.m)
             {
-                var _q = (_v.k == 0) ? 1 : 0.14;
-                _v.x = lerp(_v.x, _want.x, _q);
+                var _e0 = _v.t * _v.t * (3 - 2 * _v.t);
+                _v.fx = lerp(_v.fx, _v.x, _e0);
+                _v.fy = lerp(_v.fy, _v.y, _e0);
+                _v.fz = lerp(_v.fz, _v.z, _e0);
+                _v.t = _jump ? 1 : 0;
+                _v.m = _want.m;
+                _v.x = _want.x;
+                _v.y = _want.y;
+                _v.z = _want.z;
+            }
+            else
+            {
+                var _follow = (_v.m == "follow");
+                var _q = _follow ? 0.08 : 0.14;
+                _v.x = _follow ? _want.x : lerp(_v.x, _want.x, _q);
                 _v.y = lerp(_v.y, _want.y, _q);
                 _v.z = lerp(_v.z, _want.z, _q);
+                // However fast it flies up or falls, the snake stays in sight.
+                var _half = SPLIT_VIEW_H * _v.z / 2;
+                if (_follow) _v.y = clamp(_v.y, _who.y + 70 - _half, _who.y - 70 + _half);
             }
-            _v.k = approach(_v.k, is_undefined(_want) ? 0 : 1, 0.025);
+            _v.t = approach(_v.t, 1, 0.025);
         }
-        if (_v.k <= 0) continue;
-        var _e = _v.k * _v.k * (3 - 2 * _v.k);
-        var _z = lerp(1, _v.z, _e);
+        if (_v.m == "") continue;
+        var _e = _v.t * _v.t * (3 - 2 * _v.t);
+        var _z = lerp(_v.fz, _v.z, _e);
         var _w = SPLIT_VIEW_W * _z, _h = SPLIT_VIEW_H * _z;
-        var _x = clamp(lerp(_p.cam_x + SPLIT_VIEW_W / 2, _v.x, _e) - _w / 2, 0, _g.lvl_w * TILE - _w);
-        var _y = clamp(lerp(_p.cam_y + SPLIT_VIEW_H / 2, _v.y, _e) - _h / 2, 0, _g.lvl_h * TILE - _h);
+        _v.left = clamp(lerp(_v.fx, _v.x, _e) - _w / 2, 0, _g.lvl_w * TILE - _w);
+        _v.top = clamp(lerp(_v.fy, _v.y, _e) - _h / 2, 0, _g.lvl_h * TILE - _h);
+        var _x = _v.left, _y = _v.top;
         if (_g.shake_t > 0 && _g.state == "play") { _x += irandom_range(-5, 5); _y += irandom_range(-4, 4); }
         camera_set_view_size(view_camera[_k], _w, _h);
         camera_set_view_pos(view_camera[_k], round(_x), round(_y));

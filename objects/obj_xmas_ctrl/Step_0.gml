@@ -8,9 +8,9 @@ if (--santa_t <= 0)
     var _x = _g.cam_x, _y = _g.cam_y + 40;
     if (_g.state == "play")
     {
-        var _p = _g.pl[irandom(array_length(_g.pl) - 1)];
-        _x = _p.cam_x;
-        _y = _p.cam_y + 34;
+        var _v = views[irandom(array_length(_g.pl) - 1)];
+        _x = _v.left;
+        _y = _v.top + 95;
     }
     xmas_make(_x - 260, _y, obj_xmas_santa, {}, 60);
 }

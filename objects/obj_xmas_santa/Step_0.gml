@@ -16,4 +16,4 @@ if (_g.state == "play")
     }
 }
 if (_g.frame mod 3 == 0) part_particles_create_colour(_g.ps, x - 110, y + 30, _g.pt_spark, make_colour_hsv(irandom(255), 120, 255), 1);
-if (t > 330) instance_destroy();
+if (t > 400) instance_destroy();
