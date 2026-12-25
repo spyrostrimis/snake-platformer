@@ -1,4 +1,5 @@
-/// Snow, near and far, falling in front of everything (only what the view shows).
+/// The front of the sleigh, over the snakes in it. Then the snow, near and far, falling in front of everything (only what the view shows).
+with (obj_xmas_sled) draw_front();
 var _cam = view_camera[view_current];
 var _cx = camera_get_view_x(_cam), _cy = camera_get_view_y(_cam);
 var _cw = camera_get_view_width(_cam), _ch = camera_get_view_height(_cam);

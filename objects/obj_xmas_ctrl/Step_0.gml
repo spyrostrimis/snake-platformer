@@ -16,6 +16,29 @@ if (--santa_t <= 0)
 }
 if (_g.state != "play") exit;
 
+// Two bosses in one level: the game follows (its health bar, its sleep) the one that's awake.
+with (obj_xmas_dreadnose) _g.boss = id;
+with (obj_xmas_boss) if (active || !instance_exists(obj_xmas_dreadnose)) _g.boss = id;
+
+// The Great Bell rings, the shield breaks, the reindeer wakes up.
+if (scene_t > 0)
+{
+    scene_t--;
+    var _s = scene_len - scene_t;
+    if (_s == 150 || _s == 195 || _s == 240)
+    {
+        with (obj_xmas_greatbell) ring();
+        if (_s == 150) { _g.clear_messages(); _g.say("THE GREAT BELL RINGS!", 80); }
+        with (obj_xmas_dreadnose) if (asleep) shield = (_s == 150) ? 0.7 : 0.4;
+    }
+    if (_s == 270)
+    {
+        with (obj_xmas_dreadnose) { wake(); quote = "WHO... WOKE... ME?!"; quote_t = 120; }
+        _g.clear_messages();
+        _g.say("DREADNOSE IS AWAKE! HE HAS THE LAST LETTER!", 150);
+    }
+}
+
 // His gems float down until they are just above something to stand on.
 for (var _i = array_length(drops) - 1; _i >= 0; _i--)
 {

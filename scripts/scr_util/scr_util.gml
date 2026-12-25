@@ -4,6 +4,7 @@
 #macro TILE 32
 #macro PICKUP_X 18       // an item is taken when the snake's middle is this near it, side to side
 #macro PICKUP_Y 20       // ...and up and down
+#macro BODY_MAX 9        // the longest a snake looks, in pieces of body, however many letters it has eaten
 #macro T_EMPTY 0
 #macro T_SOLID 1
 #macro T_ONEWAY 2

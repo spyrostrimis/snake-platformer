@@ -16,16 +16,20 @@
 /// (obj_xmas_*, spr_xmas_*, ts_xmas*, the room) and mus_xmas.ogg. The rest of the game only calls:
 ///     obj_game Create     xmas_init
 ///     obj_game Step       xmas_menu_items, xmas_menu_step
+///     obj_player Step     xmas_snake_step
 ///     obj_game Draw GUI   xmas_menu_items, xmas_draw_title, xmas_menu_draw, xmas_draw_phrase,
 ///                         xmas_shown_word, xmas_draw_victory
 #macro XMAS_MODE "auto"
 #macro XMAS_MAX_WRONG 7         // the most wrong letters in Winter Wonderland
+#macro TREE_NEEDS 5             // the ornaments the big tree needs
+#macro CANNON_FULL 90           // steps of holding Tongue that fill a snowball cannon's meter
+#macro CANNON_GRAVITY 0.18      // how a cannon's snowball falls
 
 /// The phrases, one picked at random each time (never the same twice in a row).
 function xmas_phrases()
 {
     return ["MERRY CHRISTMAS", "LITTLE LOVE", "SANTA CLAUS", "CHRISTMAS TREE",
-            "JINGLE BELLS", "MISTLETOE KISSES", "JOYFULL TIDINGS", "HAPPY HOLIDAYS"];
+            "JINGLE BELLS", "MISTLETOE KISSES", "JOYFUL TIDINGS", "HAPPY HOLIDAYS"];
 }
 
 /// True if Christmas is on now (see XMAS_MODE).
@@ -56,6 +60,10 @@ function xmas_init()
         kiss: sfx_sweep(700, 2100, "sine", 0.16, 0.35),
         boom: sfx_sweep(0, 0, "noise", 0.45, 0.16),
         whizz: sfx_sweep(500, 1900, "sine", 0.4, 0.08),
+        cannon: sfx_sweep(320, 60, "triangle", 0.28, 0.6),
+        glass: sfx_notes([3136, 2349, 3951, 2093, 2794, 1760], "triangle", 0.3, 0.3),
+        howl: sfx_sweep(150, 560, "saw", 1.1, 0.24),
+        bell: xmas_bell_sound(),
         magic: sfx_notes([784, 988, 1175, 1568, 1976, 2349], "triangle", 0.6, 0.3),
     };
     // A firework's sparks: far and slow to fall.
@@ -126,6 +134,10 @@ function xmas_start()
         say = function(_text, _frames = 150, _p = undefined)
         {
             _text = string_replace_all(_text, word, xmas.phrase);
+            // (Winter Wonderland has a bell instead of a door.)
+            _text = string_replace(_text, "OPEN THE DOOR", "RING THE GREAT BELL");
+            _text = string_replace(_text, "THE DOOR IS OPEN", "RING THE GREAT BELL");
+            _text = string_replace(_text, "LOCKED!", "THE BELL IS SILENT!");
             xmas.keep.say(string_replace_all(_text, "WORD", "PHRASE"), _frames, _p);
         };
         boss_start = function(_b)
@@ -133,7 +145,7 @@ function xmas_start()
             play_music(_b.music);
             clear_messages();
             say("WATCH OUT! IT'S " + _b.boss_name + "!", 150);
-            say("HE GUARDS A PRESENT...", 120);
+            say((_b.object_index == obj_xmas_boss) ? "HE GUARDS A PRESENT..." : "HE HOLDS THE LAST LETTER!", 120);
         };
 
         players_n = 2;
@@ -155,6 +167,21 @@ function xmas_end()
     }
 }
 
+/// A great bell's stroke: a deep note and the higher ones that ring along with it.
+function xmas_bell_sound()
+{
+    var _n = floor(SFX_RATE * 2.4);
+    var _buffer = buffer_create(_n * 2, buffer_fixed, 2);
+    var _f = [110, 220, 264, 330, 440], _a = [0.3, 0.28, 0.2, 0.14, 0.1];
+    for (var _i = 0; _i < _n; _i++)
+    {
+        var _t = _i / SFX_RATE, _v = 0;
+        for (var _k = 0; _k < 5; _k++) _v += _a[_k] * sin(_t * _f[_k] * 2 * pi) * exp(-_t * (1.2 + _k * 0.7));
+        buffer_write(_buffer, buffer_s16, round(_v * min(1, _i / 60) * min(1, (_n - _i) / 2000) * 0.75 * 32767));
+    }
+    return { sound: audio_create_buffer_sound(_buffer, buffer_s16, SFX_RATE, 0, _n * 2, audio_mono), buffer: _buffer };
+}
+
 /// Makes _obj at (_x, _y) as a part of the level: it goes away with the level.
 function xmas_make(_x, _y, _obj, _vars = {}, _depth = undefined)
 {
@@ -170,7 +197,8 @@ function xmas_level_made(_with_player)
     {
         xmas_make(0, 0, obj_xmas_back, {}, 995);
         xmas_make(0, 0, obj_xmas_ctrl, {}, -700);
-        if (!_with_player) return;
+        // (The title's view starts where the slide ends: before that there's only the hill.)
+        if (!_with_player) { with (obj_xmas_slide) other.title_pan = max(other.title_pan, x2); return; }
         // The boss of the secret place isn't placed in the room itself: then it would hold a letter.
         with (obj_xmas_arena)
         {
@@ -178,7 +206,6 @@ function xmas_level_made(_with_player)
             var _b = xmas_make(x + _w * 0.6, _floor - 80, obj_xmas_boss);
             _b.arena_x1 = x + 50;
             _b.arena_x2 = x + _w - 50;
-            other.boss = _b;
         }
         // Not too many wrong letters.
         var _wrong = [];
@@ -352,6 +379,49 @@ function xmas_menu_draw()
 }
 
 // ---------- During the Christmas game ----------
+
+/// What snake _p sits in: the sleigh or a snowball cannon (noone: nothing).
+function xmas_seat_of(_p)
+{
+    if (!variable_instance_exists(_p, "xmas_seat")) _p.xmas_seat = noone;
+    if (_p.xmas_seat != noone && !instance_exists(_p.xmas_seat)) _p.xmas_seat = noone;
+    return _p.xmas_seat;
+}
+
+/// One step of this snake (obj_player) where Christmas has it: in the sleigh, at a cannon, or
+/// waiting while the Great Bell rings. Returns true when it took over the step, so the normal
+/// running and jumping don't happen. (_in: its controls.)
+function xmas_snake_step(_in)
+{
+    var _g = obj_game;
+    if (!_g.xmas.playing) return false;
+    var _scene = false;
+    with (obj_xmas_ctrl) if (scene_t > 0) _scene = true;
+    if (_scene)
+    {
+        invuln = max(invuln, 2);
+        if (xmas_seat_of(id) != noone || snug != "" || sling != "") return true;
+        vx = 0;
+        ball = false;
+        boost_t = 0;
+        tongue_t = 0;
+        tongue_len = 0;
+        vy = min(vy + gravity_pull, fall_max);
+        entity_move();
+        update_body();
+        return true;
+    }
+    var _seat = xmas_seat_of(id);
+    if (_seat != noone) return _seat.ride(id, _in);
+    // Tongue at a free cannon: climb on (until the tree is done).
+    with (obj_xmas_bigtree) if (done) return false;
+    if (!_in.tongue || !on_ground || snug != "" || sling != "" || _in.roll_held) return false;
+    var _free = noone;
+    with (obj_xmas_cannon) if (gunner == noone || !instance_exists(gunner)) if (abs(x - other.x) < 60 && abs(y - other.y) < 50) _free = id;
+    if (_free == noone) return false;
+    _free.mount(id);
+    return true;
+}
 
 /// The word as it's shown: the phrase with its space in the Christmas game.
 function xmas_shown_word(_word) { return obj_game.xmas.playing ? obj_game.xmas.phrase : _word; }

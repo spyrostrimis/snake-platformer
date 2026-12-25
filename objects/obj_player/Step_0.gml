@@ -94,6 +94,14 @@ if (talk_t > 0) talk_t--;
 if (boss_safe_t > 0) boss_safe_t--;
 if (bitten_t > 0) bitten_t--;
 
+// Christmas: on the sleigh, at a snowball cannon, or waiting while the Great Bell rings (see scr_xmas;
+// never in the normal game).
+if (xmas_snake_step(_in))
+{
+    image_index = (invuln > 90) ? 3 : ((blink > 0) ? 1 : 0);
+    exit;
+}
+
 // ---------- SNUG-ATTACK (two players): calling, snugging, caught or flung, it runs this step ----------
 if (snug_step(_in))
 {

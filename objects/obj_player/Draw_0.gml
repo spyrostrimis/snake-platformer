@@ -34,7 +34,7 @@ if (ball)
 
 // Body: from the tail forward, so the segments nearest the head are on top.
 var _moving = abs(vx) > 0.3 && on_ground;
-var _n = body_len;
+var _n = body_shown();
 // Out of a scorched egg: sooty for a while.
 var _soot = (smoke_t > 0) ? merge_colour(c_white, make_colour_rgb(90, 84, 80), min(1, smoke_t / 90) * 0.7) : c_white;
 var _bob = (on_ground && abs(vx) > 0.5) ? sin(_g.frame * 0.4) : 0;
@@ -91,7 +91,7 @@ if (honey_t > 0)
     draw_set_alpha(0.85);
     draw_circle(_hx, _hy - 10, 11, false);
     draw_circle(_hx - facing * 9, _hy - 4, 8, false);
-    for (var _k = 0; _k < 3 && _k < body_len; _k++) draw_circle(segs[_k][0], segs[_k][1] - 4, 7, false);
+    for (var _k = 0; _k < 3 && _k < _n; _k++) draw_circle(segs[_k][0], segs[_k][1] - 4, 7, false);
     for (var _d = 0; _d < 3; _d++)
     {
         var _dx = _hx - 8 + _d * 8;

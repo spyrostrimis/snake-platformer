@@ -1,0 +1,2 @@
+lines = ["IT IS NOT A CHRISTMAS,", "WITHOUT A CHRISTMAS TREE"];
+reach = 150;

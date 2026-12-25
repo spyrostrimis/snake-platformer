@@ -141,8 +141,9 @@ parry_seg_pos = function(_i)
     var _front = (facing > 0) ? 0 : 180;
     // The neck starts at the bottom end of the arc and the tail ends at the top end, the arc
     // centred on the front (a full circle starts behind the head).
-    var _step = _arc / max(1, body_len - 1);
-    if (_arc >= 360) _step = 360 / body_len;
+    var _n = body_shown();
+    var _step = _arc / max(1, _n - 1);
+    if (_arc >= 360) _step = 360 / _n;
     var _a = _front - facing * (_arc / 2 - _step * _i);
     if (_arc >= 360) _a = _front + 180 - facing * _step * (_i + 0.5);
     return [x + lengthdir_x(PARRY_RADIUS, _a), y - 4 + lengthdir_y(PARRY_RADIUS, _a)];
@@ -212,9 +213,12 @@ fall_max = 9;
 
 // The body is a little rope: each segment keeps a set distance from the one in front,
 // falls with gravity and rests on the ground, so it trails, drapes and dangles naturally.
+// body_len grows with every right letter (the tail shield reaches further round with it), but the
+// snake never looks longer than BODY_MAX pieces: a long word would make it far too big.
 body_len = 5;
 seg_gap = 11;
 segs = [];
+body_shown = function() { return min(body_len, BODY_MAX); };
 
 reset_body = function()
 {
@@ -225,13 +229,14 @@ reset_body();
 
 update_body = function()
 {
+    var _n = body_shown();
     // Parrying: the tail lies curled round the head as a shield (afterwards it trails off again
     // from there, like a rope).
     // (In the wind-up it swings round, reaching its place just as the shield goes up.)
     if (parry_t > 0)
     {
         var _k = parry_up() ? 1 : 1 / max(1, PARRY_WIND + 1 - parry_t);
-        for (var _i = 0; _i < body_len; _i++)
+        for (var _i = 0; _i < _n; _i++)
         {
             var _sp = parry_seg_pos(_i);
             var _s = segs[_i];
@@ -242,11 +247,11 @@ update_body = function()
     }
     var _px = x - facing * 9;
     var _py = y + 5;
-    for (var _i = 0; _i < body_len; _i++)
+    for (var _i = 0; _i < _n; _i++)
     {
         var _s = segs[_i];
-        var _r = (_i == body_len - 1) ? 5 : 8;
-        _s[@ 1] += copter && _i == body_len - 1 ? 0.5 : 2.2;
+        var _r = (_i == _n - 1) ? 5 : 8;
+        _s[@ 1] += copter && _i == _n - 1 ? 0.5 : 2.2;
         // Rest on solid ground (and on logs, from above).
         var _t = tile_at(_s[0], _s[1] + _r);
         if (is_blocking(_t) || (_t == T_ONEWAY && _s[1] + _r - 3 < floor((_s[1] + _r) / TILE) * TILE + 4))
