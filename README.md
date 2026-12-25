@@ -85,7 +85,7 @@ Fire (a dragon's breath, an imp's fireball, a drop of lava) can **scorch** an eg
 From 1 December to 6 January the title screen is decorated and its menu has **CHRISTMAS TIME**: two players on one PC play **WINTER WONDERLAND**, a level about four times the usual size (750 tiles wide, 30 screens), with Christmas hats and a secret *phrase* instead of a word. The level also has a secret place, with a boss, a present and a doorway back. It has no letters in it, so it's never needed to win. (Hint: a chimney with an ice lid breaks if you land on it rolled up.)
 
 - **The sleigh:** the level starts on a hill. The sleigh only goes down the snow slide with both snakes on it (a snake that is alone in the game can go by itself). Jump hops off.
-- **The snowball cannons:** Tongue climbs on, Left / Right / Up / Down aim, hold Tongue and let go to fire, Roll or Boost climbs off. The Proud Wyverns bat some snowballs back; Parry sends them up again. The tree needs 5 ornaments, so hit the wyverns right above it.
+- **The snowball cannons:** Tongue climbs on, Left / Right / Up / Down aim, hold Tongue and let go to fire, Roll or Boost climbs off. The three Proud Wyverns bat some snowballs back (Parry sends them up again) and dodge others; one that is hit drops its ornament and flies off. The tree needs 5 ornaments, so hit the wyverns right above it.
 - **The Great Bell** is there instead of a door. When the tree has its ornaments it rings, the reindeer's shield breaks, and **DREADNOSE**, who holds the last letter, wakes up. With the phrase found, ring the bell to finish.
 
 - **The switch** is `XMAS_MODE` at the top of `scripts/scr_xmas/scr_xmas.gml`: `"auto"` (by this PC's date), `"on"` or `"off"`.

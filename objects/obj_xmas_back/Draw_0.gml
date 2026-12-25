@@ -36,6 +36,7 @@ gpu_set_blendmode(bm_normal);
 // The widest views (the wyverns' sky) see past the foot of the snowy hills: more snow there.
 if (_cw > SPLIT_VIEW_W * 1.55)
 {
+    draw_set_alpha(1);
     draw_set_colour(make_colour_rgb(198, 220, 248));
     draw_rectangle(_cx - 8, _cy + _ch * 0.72, _cx + _cw + 8, _cy + _ch + 8, false);
 }

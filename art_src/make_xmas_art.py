@@ -464,52 +464,166 @@ save("spr_xmas_barrel_0", 104, 48, f"""<clipPath id="brl"><path d="M14 8 Q2 10 2
 
 
 # ---------- DREADNOSE, the evil reindeer ----------
-# 0, 1 stand; 2, 3 gallop; 4 head down to charge; 5 leap; 6 dizzy; 7 asleep; 8 howls, his nose alight
+# 0, 1 stand; 2, 3 gallop; 4 head down to charge; 5 leap; 6 dizzy; 7 asleep; 8 howls, his nose alight.
+# Built from joints: each part is a tapered curve; the parts of a group get one outline round them all.
+DN_INK = "#140c22"
+
+
+def taper(pts, widths, n=9):
+    """The outline of a smooth curve through pts, as wide as widths at each of them (round ends)."""
+    P, R = [], []
+    q = [pts[0]] + list(pts) + [pts[-1]]
+    for i in range(len(pts) - 1):
+        p0, p1, p2, p3 = q[i:i + 4]
+        for k in range(n + (i == len(pts) - 2)):
+            t = k / n
+            P.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(p0, p1, p2, p3)))
+            e = t * t * (3 - 2 * t); R.append((widths[i] * (1 - e) + widths[i + 1] * e) / 2)
+    left, right = [], []
+    for i, (x, y) in enumerate(P):
+        a, b = P[max(0, i - 1)], P[min(len(P) - 1, i + 1)]
+        L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1; nx, ny = (b[1] - a[1]) / L, -(b[0] - a[0]) / L
+        left.append((x + nx * R[i], y + ny * R[i])); right.append((x - nx * R[i], y - ny * R[i]))
+    f = lambda v: " ".join(f"{x:.1f} {y:.1f}" for x, y in v)
+    r0, r1 = R[0], R[-1]
+    return f"M{f(left)} A{r1:.1f} {r1:.1f} 0 0 1 {f(right[::-1][:1])} L{f(right[::-1])} A{r0:.1f} {r0:.1f} 0 0 1 {f(left[:1])} Z"
+
+
+def group(parts, fill, ink=2.6):
+    """Paths with one outline round all of them together."""
+    return "".join(f'<path d="{d}" fill="{DN_INK}" stroke="{DN_INK}" stroke-width="{ink * 2}" stroke-linejoin="round"/>' for d in parts) + "".join(f'<path d="{d}" fill="{fill}"/>' for d in parts)
+
+
+def lock(x, y, deg, length, w):
+    """A pointed, slightly curled lock of fur, from (x, y) towards deg (90: down)."""
+    a = math.radians(deg); ux, uy = math.cos(a), math.sin(a); nx, ny = -uy, ux
+    p = lambda s, t: f"{x + ux * s + nx * t:.1f} {y + uy * s + ny * t:.1f}"
+    return f"M{p(-w * .3, -w * .5)} Q{p(length * .5, -w * .75)} {p(length, w * .25)} Q{p(length * .45, w * .55)} {p(-w * .3, w * .5)} Z"
+
+
 def dreadnose(f):
-    fur, dark = "url(#fur)", "#1c1020"
+    legs = {   # hip, stifle, hock, fetlock: rear near, rear far; shoulder, knee, shin, fetlock: front near, front far
+        0: [[(72, 124), (82, 148), (62, 168), (66, 189)], [(88, 122), (98, 148), (82, 168), (86, 189)], [(136, 126), (141, 152), (138, 171), (138, 189)], [(150, 124), (160, 150), (157, 171), (157, 189)]],
+        2: [[(68, 116), (54, 138), (35, 146), (22, 162)], [(80, 116), (70, 142), (51, 153), (40, 171)], [(138, 120), (164, 138), (184, 150), (201, 164)], [(150, 116), (180, 128), (201, 134), (221, 145)]],
+        3: [[(72, 120), (94, 142), (98, 162), (116, 177)], [(84, 118), (106, 138), (116, 157), (134, 168)], [(136, 124), (148, 148), (130, 162), (112, 171)], [(148, 120), (166, 142), (150, 160), (133, 163)]],
+        4: [[(66, 122), (72, 148), (48, 166), (50, 189)], [(82, 120), (90, 148), (72, 168), (75, 189)], [(136, 134), (148, 157), (139, 173), (141, 189)], [(150, 130), (174, 145), (171, 165), (156, 176)]],
+        5: [[(66, 132), (58, 152), (36, 160), (22, 178)], [(80, 132), (78, 155), (58, 167), (46, 185)], [(140, 114), (166, 124), (166, 144), (151, 154)], [(152, 108), (182, 112), (187, 132), (174, 144)]],
+        6: [[(70, 126), (60, 150), (44, 169), (39, 189)], [(86, 124), (96, 148), (88, 169), (97, 189)], [(134, 132), (126, 156), (122, 173), (113, 189)], [(150, 130), (167, 153), (169, 173), (178, 189)]],
+    }
+    legs[1] = [[(x, y + (2 if i == 0 else 1 if i == 1 else 0)) for i, (x, y) in enumerate(l)] for l in legs[0]]; legs[8] = legs[0]
+    dy, turn = {0: (0, 0), 1: (2, 0), 2: (-7, 2), 3: (-4, -3), 4: (2, 7), 5: (-4, -13), 6: (3, 2), 7: (43, 0), 8: (0, -4)}[f]
+    hx, hy, rot = {0: (180, 78, 2), 1: (180, 81, 5), 2: (187, 82, 10), 3: (186, 86, 14), 4: (176, 126, 37), 5: (180, 84, -4), 6: (170, 108, 26), 7: (186, 169, 7), 8: (168, 94, -34)}[f]
     lie = f == 7
-    up = {0: 0, 1: 2, 2: -4, 3: 0, 4: 6, 5: -8, 6: 6, 7: 48, 8: 0}[f]
-    legs = {0: [(70, 66, 72), (84, 88, 90), (128, 124, 128), (142, 148, 146)], 2: [(70, 44, 30), (84, 62, 52), (128, 160, 176), (142, 176, 194)],
-            3: [(70, 84, 104), (84, 98, 118), (128, 112, 96), (142, 128, 112)], 4: [(70, 52, 50), (84, 74, 74), (128, 136, 148), (142, 158, 150)],
-            5: [(70, 50, 34), (84, 70, 56), (128, 154, 146), (142, 172, 164)], 6: [(70, 58, 50), (84, 86, 92), (128, 118, 112), (142, 156, 164)]}
-    legs[1] = legs[8] = legs[0]
-    s = ""
-    def leg(h, k, o, back):
-        top = 122 + up; bot = {5: 156, 2: 172 if back else 166}.get(f, 184)
-        mid = (top + bot) / 2 + 2
-        c = "#34202e" if back else "#4c2c3c"
-        p = f"M{h} {top} L{k} {mid:.0f} L{o} {bot-5}"
-        return f'<path d="{p}" stroke="{dark}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="{p}" stroke="{c}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M{o-8} {bot} L{o-5} {bot-11} H{o+6} L{o+10} {bot} Z" fill="#8ad8ff" stroke="{dark}" stroke-width="2" stroke-linejoin="round"/>'
-    if not lie:
-        for i in (1, 3): s += leg(*legs[f][i], True)
-    hx, hy, rot = {0: (166, 72, 0), 1: (166, 75, 2), 2: (174, 74, 12), 3: (172, 80, 16), 4: (172, 118, 52), 5: (170, 60, -8), 6: (160, 92, 26), 7: (164, 158, 24), 8: (156, 62, -38)}[f]
-    by = 104 + up
-    s += f'<path d="M56 {by-6} Q36 {by-20} 34 {by-32} Q48 {by-30} 62 {by-16} Z" fill="#e8f2ff" stroke="{dark}" stroke-width="2"/>'
-    s += f'<path d="M50 {by} Q50 {by-30} 92 {by-28} Q124 {by-34} 146 {by-24} Q166 {by-8} 154 {by+16} Q140 {by+30} 108 {by+24} Q84 {by+34} 64 {by+24} Q50 {by+16} 50 {by} Z" fill="{fur}" stroke="{dark}" stroke-width="3"/>'
-    s += f'<path d="M74 {by-18} l10 14 M94 {by-20} l10 14 M114 {by-20} l8 14" stroke="#8ad8ff" stroke-width="3" stroke-linecap="round" opacity="0.75"/>'
-    if lie: s += f'<path d="M60 {by+24} H112 M126 {by+22} H176" stroke="{dark}" stroke-width="16" stroke-linecap="round"/><path d="M60 {by+24} H112 M126 {by+22} H176" stroke="#4c2c3c" stroke-width="11" stroke-linecap="round"/>'
-    else:
-        for i in (0, 2): s += leg(*legs[f][i], False)
-    # neck and a shaggy white mane
-    s += f'<path d="M126 {by-20} L{hx-20} {hy-6} L{hx+6} {hy+16} L152 {by+12} Z" fill="{fur}" stroke="{dark}" stroke-width="3" stroke-linejoin="round"/>'
-    mx, my = (138 + hx) / 2, (by + hy) / 2
-    s += f'<path d="M{mx-20:.0f} {my-14:.0f} L{mx-16:.0f} {my+16:.0f} L{mx-6:.0f} {my+6:.0f} L{mx:.0f} {my+30:.0f} L{mx+8:.0f} {my+12:.0f} L{mx+18:.0f} {my+30:.0f} L{mx+20:.0f} {my+4:.0f} Z" fill="#dfe9f6" stroke="{dark}" stroke-width="2.2" stroke-linejoin="round"/>'
-    s += "".join(f'<circle cx="{mx+a:.0f}" cy="{my+b:.0f}" r="4.6" fill="url(#gold)" stroke="{dark}" stroke-width="1.6"/>' for a, b in ((-15, 1), (0, 8), (15, 6)))
-    # head: jagged antlers of ice, burning eyes and that nose
-    horn = lambda ox, op: f'<path d="M{ox} -14 L{ox-8} -34 L{ox-26} -44 L{ox-10} -44 L{ox-18} -64 L{ox-2} -50 L{ox+4} -74 L{ox+8} -46 L{ox+22} -58 L{ox+12} -34 L{ox+8} -14 Z" fill="url(#ice)" stroke="#1f4f86" stroke-width="2.4" stroke-linejoin="round" opacity="{op}"/><path d="M{ox+3} -20 L{ox} -42 L{ox+3} -60" stroke="#fff" stroke-width="2" fill="none" opacity="0.8"/>'
-    if f == 6: eyes = '<path d="M-3 -10 l9 9 m0 -9 l-9 9 M11 -10 l8 9 m0 -9 l-8 9" stroke="#ffd84a" stroke-width="3" stroke-linecap="round"/>'
-    elif f == 7: eyes = '<path d="M-3 -4 Q3 1 9 -4" stroke="#ff8a94" stroke-width="3" fill="none" stroke-linecap="round"/>'
-    else: eyes = '<path d="M-6 -12 L12 -5 Q8 4 0 2 Q-6 -2 -6 -12 Z" fill="#ff2a3a" stroke="#1c1020" stroke-width="1.8"/><path d="M-1 -6 L7 -3" stroke="#fff6a0" stroke-width="3" stroke-linecap="round"/><path d="M-10 -15 L13 -8" stroke="#1c1020" stroke-width="4.4" stroke-linecap="round"/>'
-    mouth = '<path d="M12 15 Q24 18 36 12" stroke="#1c1020" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M16 15.4 l3 6 l3 -5 M26 15 l3 5.6 l3 -6.4" fill="#fff" stroke="#1c1020" stroke-width="1.2"/>' if f != 8 else '<path d="M12 12 Q22 30 36 14 Z" fill="#7a1026" stroke="#1c1020" stroke-width="2.2"/><path d="M16 14 l3 6 l3 -5 M27 15 l3 5 l3 -6" fill="#fff"/>'
-    glow = 24 if f == 8 else 15
-    nose = f'<circle cx="37" cy="3" r="{glow}" fill="#ff2a3a" opacity="{0.4 if f != 7 else 0.15}"/><circle cx="37" cy="3" r="{10 if f == 8 else 8}" fill="{"#ff3a4a" if f != 7 else "#a83a48"}" stroke="#1c1020" stroke-width="2"/><circle cx="34" cy="0" r="2.6" fill="#fff"/>'
-    s += f'<g transform="translate({hx} {hy}) rotate({rot})">{horn(6, 0.75)}<path d="M-16 -8 L-34 -14 L-20 4 Z" fill="#4c2c3c" stroke="{dark}" stroke-width="2.2" stroke-linejoin="round"/><path d="M-20 0 Q-18 -20 4 -20 Q18 -18 24 -8 Q42 -8 40 6 Q38 18 20 18 Q0 24 -12 16 Q-20 10 -20 0 Z" fill="{fur}" stroke="{dark}" stroke-width="3"/>{horn(-12, 1)}{eyes}{mouth}{nose}</g>'
-    if f == 6: s += "".join(star(hx + math.cos(a) * 40, hy - 62 + math.sin(a) * 9, 7) for a in (0.4, 2.0, 3.6, 5.2))
+    ca, sa = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    at = lambda x, y: (106 + (x - 106) * ca - (y - 114) * sa, 114 + dy + (x - 106) * sa + (y - 114) * ca)          # a place on the body
+    cr, sr = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    on = lambda x, y: (hx + x * cr - y * sr, hy + x * sr + y * cr)                                            # a place on the head
+    body = f'transform="translate(0 {dy}) rotate({turn} 106 114)"'
+
+    def leg(k, back):
+        L = legs[f][k]; rear = k < 2
+        (ax, ay), (bx, by) = L[2], L[3]
+        a = math.degrees(math.atan2(by - ay, bx - ax)) - 90
+        if f in (0, 1, 8, 4, 6) and not (f == 4 and k == 3): a *= 0.25
+        limb = taper(L, [37, 23, 10, 8.4] if rear else [33, 16, 9.6, 8.4])
+        s = group([limb], "url(#dnfar)" if back else "url(#dncoat)")
+        # hoof of ice, and a tuft of frost over it
+        s += f'<g transform="translate({bx} {by}) rotate({a:.0f})"><path d="M-6 0 H6 L10.5 13 H-7.5 Z" fill="url(#dnhoof)" stroke="{DN_INK}" stroke-width="2.6" stroke-linejoin="round" opacity="1"/><path d="M1.5 3 L3.4 12" stroke="#1c4a80" stroke-width="1.6"/>'
+        s += group([lock(-3.5, -3, 112, 11, 7), lock(1, -3, 92, 11, 7), lock(4.5, -3, 70, 10, 7)], "#8fa9d6" if back else "#e4eefc", 1.5) + "</g>"
+        if not back:      # muscle light down the leg, frost on the joint
+            (sx, sy), (kx, ky) = L[0], L[1]
+            s += f'<path d="M{sx + 9:.0f} {sy - 2:.0f} Q{(sx + kx) / 2 + 13:.0f} {(sy + ky) / 2:.0f} {kx + 5:.0f} {ky:.0f}" stroke="#8d82cf" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.55"/>'
+        return s
+
+    s = "" if lie else leg(1, True) + leg(3, True)
+    # tail
+    tx, ty = at(60, 104)
+    s += group([lock(tx, ty, d + turn, n, 13) for d, n in ((236, 34), (214, 32), (196, 26))], "url(#dnfrost)", 2)
+    # body and neck, one outline
+    torso = "M58 108 Q54 91 76 88 Q102 92 124 82 Q148 74 160 92 Q170 112 160 131 Q150 147 128 142 Q106 134 90 137 Q66 140 60 126 Q56 118 58 108 Z"
+    bx, by = at(140, 112); mx, my = at(162, 94); nx, ny = on(-6, 6)
+    if lie: mx, my = 166, 158
+    neck = taper([(bx, by), ((mx + nx) / 2, (my + ny) / 2 - (0 if lie else 2)), (nx, ny)], [58, 46, 34])
+    s += f'<g {body}><path d="{torso}" fill="{DN_INK}" stroke="{DN_INK}" stroke-width="5.6" stroke-linejoin="round"/></g><path d="{neck}" fill="{DN_INK}" stroke="{DN_INK}" stroke-width="5.6"/>'
+    s += f'<path d="{neck}" fill="url(#dncoat)"/><g {body}><path d="{torso}" fill="url(#dncoat)"/>'
+    s += '<path d="M64 126 Q74 136 92 131 Q112 128 130 136 Q148 140 158 128 Q150 146 128 142 Q106 134 90 137 Q70 140 64 126 Z" fill="#0f0a22" opacity="0.5"/>'
+    s += '<path d="M62 103 Q64 94 78 92.5 M126 85.5 Q142 79.5 151 87" stroke="#a79cf0" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8"/></g>'
+    if lie:
+        s += group([taper([(82, 158), (90, 181), (122, 194)], [50, 32, 11])], "url(#dncoat)")
+        s += f'<g transform="translate(120 194.500) rotate(-90)"><path d="M-6 0 H5 L7 13 H-7 Z" fill="url(#dnhoof)" stroke="{DN_INK}" stroke-width="2.4" stroke-linejoin="round"/>' + group([lock(-3, -3, 112, 10, 6), lock(1, -3, 90, 10, 6), lock(4, -3, 72, 9, 6)], "#e4eefc", 1.4) + '</g>'
+        s += '<path d="M92 150 Q106 160 104 176" stroke="#8d82cf" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.5"/>'
+    else: s += leg(0, False) + leg(2, False)
+    # magic burning blue under his skin
+    rune = "M74 101 l7 9 l-6 6 l9 11 M80 110 l8 -1" if not lie else "M66 104 l6 9 l-6 5 l7 10 M71 113 l8 -2"
+    s += f'<g {body}><path d="{rune}" stroke="#1f7fd0" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/><path d="{rune}" stroke="#9cf2ff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+    # a torn royal cape with a golden hem
+    hem = "L132 116 L124 109 L119 129 L110 112 L104 132 L97 113 L88 127 L83 110"
+    s += f'<path d="M84 88 Q106 90 128 81 {hem} Z" fill="url(#dncape)" stroke="{DN_INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M131 111 L123.4 104.400 L118.4 122.600 L110 106.400 L103.6 125.400 L97 107.400 L88.8 120 L83.8 105.400" stroke="url(#gold)" stroke-width="2.6" fill="none" stroke-linejoin="round"/>'
+    s += f'<path d="M97 91 Q97 98 95 102 M112 89 Q114 97 113 101" stroke="#6a0a20" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.7"/>'
+    s += group([f"M{x - 5} {y} a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0" for x, y in ((87, 88), (94.5, 89), (102, 89), (109.5, 87.6), (117, 85.6), (124.5, 82.6))], "url(#snow)", 1.6) + "</g>"
+    # crest down the back of his neck
+    c0, c1 = on(-14, -12), at(134, 84)
+    away = math.degrees(math.atan2(c1[1] - c0[1], c1[0] - c0[0]))
+    s += group([lock(c0[0] + (c1[0] - c0[0]) * t, c0[1] + (c1[1] - c0[1]) * t, away + 34 - 14 * t, 25 - 5 * t, 13) for t in (0.95, 0.72, 0.48, 0.24, 0.02)], "url(#dncrest)", 2)
+    # the great mane of frost: a shaded row behind, white locks in front
+    t0, t1 = on(2, 20), at(156, 134)
+    if lie: t0, t1 = on(0, 14), (138, 168)
+    row = lambda sx, sy, k, n, w, d: [lock(t0[0] + (t1[0] - t0[0]) * i / k + sx, t0[1] + (t1[1] - t0[1]) * i / k + sy, d + 10 * math.sin(i * 2.1) + i * 3, n + 5 * math.sin(i * 1.7), w) for i in range(k + 1)]
+    lean = {2: 128, 3: 118, 4: 84, 5: 122, 7: 138}.get(f, 96)
+    far, near = (26, 23) if not lie else (17, 14)
+    s += group(row(7, -5, 5, far + 4, 18, lean - 22) + row(-1, -4, 5, far + 5, 17, lean - 4), "#7f97cc", 2.4) + group(row(-9, -8, 5, near + 5, 17, lean + 4), "url(#dnfrost)", 1.7) + group(row(-19, -9, 4, near, 14, lean + 12), "url(#dnfrost)", 1.5)
+    # three old sleigh bells on a chain
+    b0, b1 = on(-18, 14), on(12, 24)
+    cx0, cy0 = (b0[0] + b1[0]) / 2 - sr * (13 if not lie else 4), (b0[1] + b1[1]) / 2 + cr * (13 if not lie else 4)
+    if not lie: s += f'<path d="M{b0[0]:.0f} {b0[1]:.0f} Q{cx0:.0f} {cy0:.0f} {b1[0]:.0f} {b1[1]:.0f}" stroke="{DN_INK}" stroke-width="6.4" fill="none" stroke-linecap="round"/><path d="M{b0[0]:.0f} {b0[1]:.0f} Q{cx0:.0f} {cy0:.0f} {b1[0]:.0f} {b1[1]:.0f}" stroke="#b01c36" stroke-width="3.4" fill="none" stroke-linecap="round"/>'
+    for t in (() if lie else (0.2, 0.52, 0.84)):
+        x = (1 - t) ** 2 * b0[0] + 2 * t * (1 - t) * cx0 + t * t * b1[0]; y = (1 - t) ** 2 * b0[1] + 2 * t * (1 - t) * cy0 + t * t * b1[1] + 3
+        s += f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.2" fill="url(#gold)" stroke="{DN_INK}" stroke-width="1.8"/><path d="M{x - 3:.1f} {y + 1:.1f} h6" stroke="{DN_INK}" stroke-width="1.3"/><circle cx="{x - 1.6:.1f}" cy="{y - 2:.1f}" r="1.2" fill="#fff"/>'
+
+    # ---- the head
+    def antler(m, x0, far):
+        X = lambda pts: [(x0 + m * x, y) for x, y in pts]
+        parts = [taper(X([(0, -13), (-13, -27), (-22, -45), (-13, -67)]), [11, 8.5, 6.5, 1.4]), taper(X([(-5, -19), (8, -29), (10, -43)]), [7, 5, 1.2]),
+                 taper(X([(-17, -34), (-33, -38), (-43, -51)]), [7, 5, 1.2]), taper(X([(-21, -47), (-34, -56), (-37, -68)]), [6, 4.4, 1.2]), taper(X([(-20, -45), (-5, -50), (0, -61)]), [6, 4.4, 1.2])]
+        g = group(parts, "url(#dnhorn)" if not far else "url(#dnhornfar)", 2.2)
+        if not far: g += f'<path d="M{x0 - m * 3} -18 Q{x0 - m * 15} -31 {x0 - m * 20} -46 M{x0 - m * 21} -37 L{x0 - m * 33} -41 M{x0 + m * 2} -25 L{x0 + m * 8} -33" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" opacity="0.85"/>'
+        return g
+    h = antler(-1, 9, True)
+    h += group([lock(-10, -9, 205, 25, 13)], "url(#dnfar)", 2.4)
+    if f == 8: h += group(["M6 15 Q20 40 40 34 Q50 30 46 23 Q30 22 20 12 Z"], "url(#dnfar)", 2.4) + '<path d="M13 14 Q24 33 40 29 L46 18 L22 10 Z" fill="#7a0c26"/><path d="M24 29 Q32 23 41 28 Q34 33 24 29 Z" fill="#ff6a7c"/><path d="M27 29.5 l2.6 -7 l3.4 7.4 M37 30 l2 -6.4 l3.6 5.4" fill="#fff"/>'
+    skull = "M-17 -2 Q-17 -20 2 -21 Q16 -21 24 -13 Q36 -11 47 -8 Q59 -4 59 9 Q58 23 45 24.5 Q34 25 27 22.5 Q14 29 -2 24 Q-17 16 -17 -2 Z"
+    h += group([skull], "url(#dnface)")
+    h += '<path d="M26 -11.500 Q40 -9 47 -6.500 Q57 -2 57 9 Q56 21 45 22.800 Q34 23.500 26 20.500 Z" fill="url(#dnmuz)"/><path d="M-9 -13 Q0 -19 12 -16" stroke="#b9aefc" stroke-width="2.600" fill="none" stroke-linecap="round" opacity="0.8"/><path d="M-12 8 Q-6 20 10 20" stroke="#0f0a22" stroke-width="4" fill="none" opacity="0.35" stroke-linecap="round"/>'
+    h += "".join(f'<path d="{lock(x, y, d, n, 8)}" fill="#cfdcf4" stroke="{DN_INK}" stroke-width="1.4" stroke-linejoin="round"/>' for x, y, d, n in ((-11, 10, 128, 16), (-5, 16, 112, 17), (3, 19, 98, 14)))       # a beard on his cheek
+    h += antler(1, -5, False)
+    if f == 6: h += f'<circle cx="11" cy="-3" r="8.5" fill="#fff" stroke="{DN_INK}" stroke-width="2"/><path d="M11 -3 q2.500 -2 3 1 q-1 4 -5 2.500 q-4 -3 -1 -7 q5 -3.500 8.500 1" stroke="#c01c3c" stroke-width="1.800" fill="none" stroke-linecap="round"/><path d="M0 -13 Q8 -18 19 -13" stroke="{DN_INK}" stroke-width="3.400" fill="none" stroke-linecap="round"/>'
+    elif f == 7: h += f'<path d="M2 -3 Q10 4 19 -1" stroke="{DN_INK}" stroke-width="3.400" fill="none" stroke-linecap="round"/><path d="M5 1 l-2 4 M11 2.500 l0 4 M16 1.500 l2 3.600" stroke="{DN_INK}" stroke-width="1.800" stroke-linecap="round"/><path d="M0 -10 Q9 -11 19 -6" stroke="{DN_INK}" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7"/>'
+    else: h += f'<path d="M4 -6 Q-8 -14 -22 -11 Q-13 -7 -17 -2 Q-8 -6 2 0 Z" fill="#ff5a2a" opacity="0.75"/><path d="M0 -10 L20 -2 Q17 7 8 5 Q0 2 0 -10 Z" fill="#ff2436" stroke="{DN_INK}" stroke-width="2.200" stroke-linejoin="round"/><path d="M4 -5 L16 -0.500 Q13 4 8 2.500 Q4 0 4 -5 Z" fill="#ffd23a"/><path d="M10.500 -3 L11 3" stroke="{DN_INK}" stroke-width="2.200" stroke-linecap="round"/><path d="M-5 -16 Q8 -13 23 -3.500" stroke="{DN_INK}" stroke-width="5.400" fill="none" stroke-linecap="round"/>'
+    if f == 6: h += f'<path d="M22 14 Q32 11 44 15" stroke="{DN_INK}" stroke-width="2.600" fill="none" stroke-linecap="round"/><path d="M29 13 Q27 27 34 28 Q41 27 38 14 Z" fill="#ff7a8c" stroke="{DN_INK}" stroke-width="2"/>'
+    elif f != 8: h += f'<path d="M13 9 Q26 17 43 15.500 Q51 14.500 55 10" stroke="{DN_INK}" stroke-width="2.800" fill="none" stroke-linecap="round"/><path d="M20 13 l3.400 9 l3.800 -7.200 M41 15.500 l3.200 7.800 l3.800 -8.800" fill="#fff" stroke="{DN_INK}" stroke-width="1.400" stroke-linejoin="round"/>'
+    glow, r = {8: (30, 11.5), 7: (13, 8.5)}.get(f, (19, 9.5))
+    h += f'<circle cx="56" cy="-2" r="{glow}" fill="url(#dnglow)" opacity="{0.45 if lie else 1}"/><circle cx="56" cy="-2" r="{r}" fill="url(#{"dnnoseoff" if lie else "dnnose"})" stroke="{DN_INK}" stroke-width="2.200"/><ellipse cx="52.500" cy="-5.500" rx="3" ry="2.200" fill="#fff" opacity="{0.6 if lie else 1}"/>'
+    if f == 4: h += '<g fill="#fff" opacity="0.8"><circle cx="58" cy="16" r="5"/><circle cx="65" cy="20" r="3.600"/><circle cx="52" cy="22" r="3.400"/></g>'
+    s += f'<g transform="translate({hx} {hy}) rotate({rot})">{h}</g>'
+    if f == 6:
+        ox, oy = on(-4, -60); s += "".join(star(min(248, ox + math.cos(a) * 34), max(9, oy + math.sin(a) * 9), 8) for a in (0.4, 2.0, 3.6, 5.2))
     return s
 
 
-DEFS += '<linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a4a5c"/><stop offset="0.5" stop-color="#5a3044"/><stop offset="1" stop-color="#34202e"/></linearGradient>'
-for f in range(9): save(f"spr_xmas_dreadnose_{f}", 260, 206, f'<g transform="translate(8 18)">{dreadnose(f)}</g>')
+DEFS += """<linearGradient id="dncoat" gradientUnits="userSpaceOnUse" x1="0" y1="80" x2="0" y2="196"><stop offset="0" stop-color="#6a5cae"/><stop offset="0.45" stop-color="#41367a"/><stop offset="1" stop-color="#231b48"/></linearGradient>
+<linearGradient id="dnfar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#352b62"/><stop offset="1" stop-color="#191234"/></linearGradient>
+<linearGradient id="dnface" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7668bc"/><stop offset="0.55" stop-color="#4a3e88"/><stop offset="1" stop-color="#2c2356"/></linearGradient>
+<linearGradient id="dnfrost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#e2edfd"/><stop offset="1" stop-color="#9fbdec"/></linearGradient>
+<linearGradient id="dncrest" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfeaff"/><stop offset="0.6" stop-color="#5a86d8"/><stop offset="1" stop-color="#3a3f98"/></linearGradient>
+<linearGradient id="dnmuz" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a79fd6" stop-opacity="0"/><stop offset="0.6" stop-color="#a79fd6" stop-opacity="0.6"/><stop offset="1" stop-color="#b9b2e2" stop-opacity="0.75"/></linearGradient>
+<linearGradient id="dnhoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6fbff"/><stop offset="1" stop-color="#4aa4e4"/></linearGradient>
+<linearGradient id="dncape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ee3350"/><stop offset="1" stop-color="#8c0f2c"/></linearGradient>
+<linearGradient id="dnhorn" gradientUnits="userSpaceOnUse" x1="0" y1="-12" x2="0" y2="-68"><stop offset="0" stop-color="#4a5fb8"/><stop offset="0.35" stop-color="#58b4ee"/><stop offset="1" stop-color="#effdff"/></linearGradient>
+<linearGradient id="dnhornfar" gradientUnits="userSpaceOnUse" x1="0" y1="-12" x2="0" y2="-68"><stop offset="0" stop-color="#34408c"/><stop offset="1" stop-color="#7fbce8"/></linearGradient>
+<radialGradient id="dnglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff3040" stop-opacity="0.85"/><stop offset="0.5" stop-color="#ff3040" stop-opacity="0.35"/><stop offset="1" stop-color="#ff3040" stop-opacity="0"/></radialGradient>
+<radialGradient id="dnnose" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stop-color="#ff9a8a"/><stop offset="0.45" stop-color="#ff2f42"/><stop offset="1" stop-color="#a80a24"/></radialGradient>
+<radialGradient id="dnnoseoff" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stop-color="#d8707c"/><stop offset="1" stop-color="#7a1c30"/></radialGradient>"""
+for f in range(9): save(f"spr_xmas_dreadnose_{f}", 260, 206, dreadnose(f))
 
 # What he throws: a burning red orb from his nose, and the wave of ice his hooves send along the ground.
 save("spr_xmas_noseorb_0", 28, 28, f'<circle cx="14" cy="14" r="13.5" fill="#ff2a3a" opacity="0.35"/><circle cx="14" cy="14" r="9" fill="#ff3a4a" stroke="#7a0a1c" stroke-width="1.8"/><circle cx="11" cy="11" r="3.2" fill="#ffe0b0"/>')

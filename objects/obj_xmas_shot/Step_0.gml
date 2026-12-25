@@ -42,16 +42,16 @@ with (obj_xmas_wyvern)
 {
     if (flee) continue;
     // Close by: does it see it coming? (It decides once.)
-    if (point_distance(x, y, _shot.x, _shot.y) < 130 && !array_contains(_shot.judged, id))
+    if (point_distance(x, y, _shot.x, _shot.y) < 190 && !array_contains(_shot.judged, id))
     {
         array_push(_shot.judged, id);
-        guard();
+        guard(_shot);
     }
     if (abs(x - _shot.x) > 56 || abs(y - _shot.y) > 40) continue;
     if (parry_t > 0) bat_back(_shot);
     else
     {
-        shatter(stats_of(_shot.by));
+        drop_it(stats_of(_shot.by));
         with (_shot) instance_destroy();
     }
     break;

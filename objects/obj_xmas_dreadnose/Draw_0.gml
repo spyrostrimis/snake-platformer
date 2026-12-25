@@ -3,9 +3,14 @@ var _t = _g.frame;
 var _foot = y + hh;
 var _img = asleep ? 7 : image_index;
 var _flash = flash_white();
-// The glow of the lair, behind him.
+// The lair, behind him: a piece of night, so the lights shine on the snowy hills, and its glow.
 if (shield > 0)
 {
+    var _night = make_colour_rgb(14, 12, 54);
+    draw_primitive_begin(pr_trianglefan);
+    draw_vertex_colour(home_x, foot_y, _night, 0.4 * shield);
+    for (var _i = 0; _i <= 36; _i++) draw_vertex_colour(home_x + lengthdir_x(DREAD_SHIELD, _i * 5), foot_y + lengthdir_y(DREAD_SHIELD * 1.1, _i * 5), _night, 0.85 * shield);
+    draw_primitive_end();
     gpu_set_blendmode(bm_add);
     draw_circle_colour(home_x, foot_y - 40, 190, make_colour_rgb(20, 60, 70), c_black, false);
     gpu_set_blendmode(bm_normal);
@@ -26,13 +31,7 @@ if (_flash) gpu_set_fog(false, c_white, 0, 0);
 if (shield > 0)
 {
     // His magic lair: a dome of northern lights, with curtains of them up into the sky.
-    // (A piece of night first, so the lights shine on the snowy hills behind.)
     var _r = DREAD_SHIELD;
-    var _night = make_colour_rgb(14, 12, 54);
-    draw_primitive_begin(pr_trianglefan);
-    draw_vertex_colour(home_x, foot_y - 60, _night, 0.35 * shield);
-    for (var _i = 0; _i <= 36; _i++) draw_vertex_colour(home_x + lengthdir_x(_r, _i * 5), foot_y + lengthdir_y(_r * 1.1, _i * 5), _night, 0.85 * shield);
-    draw_primitive_end();
     gpu_set_blendmode(bm_add);
     for (var _c = 0; _c < 3; _c++)
     {
@@ -76,7 +75,7 @@ if (shield > 0)
     {
         hud_text(home_x, foot_y - 262 + sin(_t * 0.04) * 4, "IT IS NOT A CHRISTMAS,", 0.62, fa_center, make_colour_rgb(190, 255, 225));
         hud_text(home_x, foot_y - 234 + sin(_t * 0.04 + 0.4) * 4, "WITHOUT A CHRISTMAS TREE", 0.62, fa_center, make_colour_rgb(190, 255, 225));
-        speech_bubble(home_x + 40 * facing, foot_y - 112, (_t div 70) mod 2 == 0 ? "ZZZ..." : "ZZZ... NAUGHTY LIST...", make_colour_rgb(110, 30, 60));
+        speech_bubble(home_x + 40 * facing, foot_y - 126, (_t div 70) mod 2 == 0 ? "ZZZ..." : "ZZZ... NAUGHTY LIST...", make_colour_rgb(110, 30, 60));
     }
 }
-else if (quote_t > 0) speech_bubble(x + facing * 40, y - 104, quote, make_colour_rgb(140, 20, 40));
+else if (quote_t > 0) speech_bubble(x + facing * 40, y - 148, quote, make_colour_rgb(140, 20, 40));

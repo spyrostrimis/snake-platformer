@@ -7,8 +7,7 @@ var _me = id, _done = false;
 with (obj_xmas_bigtree)
 {
     if (done) break;
-    if (_me.stop_y < 0 && covers(_me.x, _me.y + 10, 4)) _me.stop_y = min(_me.y + random_range(6, 110), y - th * 0.24);
-    if (_me.stop_y >= 0 && _me.y >= _me.stop_y) { hang(_me.x, _me.y, _me.image_index, _me.by); _done = true; }
+    if (covers(_me.x, _me.y + 4, 2)) { hang(_me.x, _me.y, _me.image_index, _me.by); _done = true; }
 }
 if (!_done)
 {

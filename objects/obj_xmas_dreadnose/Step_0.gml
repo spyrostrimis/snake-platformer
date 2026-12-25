@@ -141,7 +141,7 @@ switch (state)
         if (timer <= 0)
         {
             var _t = target(shots mod 2 == 0);
-            var _nx = x + facing * 76, _ny = y - 74;
+            var _nx = x + facing * 94, _ny = y - 86;
             var _a = (_t != noone) ? point_direction(_nx, _ny, _t.x, _t.y) : ((facing > 0) ? 0 : 180);
             var _off = random_range(-34, 34);
             var _sp = 4 + phase * 0.6;
