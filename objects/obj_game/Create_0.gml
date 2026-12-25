@@ -1877,5 +1877,8 @@ net_update = function()
     net.send_game(_b, 0, buffer_tell(_b));
 };
 
+// Christmas (every December): see scr_xmas, which also has the switch to turn it on and off.
+xmas_init();
+
 // Start on the title screen, over level 1's scenery.
 load_level(0, false);

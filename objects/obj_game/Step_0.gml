@@ -67,20 +67,27 @@ switch (state)
         switch (menu_page)
         {
             case "main":
-                // 1 PLAYER, 2 PLAYERS, WORDS, OPTIONS, ABOUT, QUIT GAME.
-                if (_menu.up || _menu.down) { menu_sel.main = (menu_sel.main + (_menu.down ? 1 : 5)) mod 6; play_sfx(sfx.select); }
+                // (At Christmas, xmas_menu_items adds CHRISTMAS TIME.)
+                var _items = xmas_menu_items(["1 PLAYER", "2 PLAYERS", "WORDS", "OPTIONS", "ABOUT", "QUIT GAME"]);
+                var _items_n = array_length(_items);
+                if (_menu.up || _menu.down) { menu_sel.main = (menu_sel.main + (_menu.down ? 1 : _items_n - 1)) mod _items_n; play_sfx(sfx.select); }
                 else if (_menu.ok)
                 {
-                    switch (menu_sel.main)
+                    switch (_items[menu_sel.main])
                     {
-                        case 0: players_n = 1; menu_go("solo"); break;
-                        case 1: menu_go("duo"); break;
-                        case 2: words_page = 0; menu_go("words"); break;
-                        case 3: menu_go("options"); break;
-                        case 4: play_sfx(sfx.select); state = "credits"; break;
-                        case 5: settings_save(settings); game_end(); break;
+                        case "1 PLAYER":       players_n = 1; menu_go("solo"); break;
+                        case "2 PLAYERS":      menu_go("duo"); break;
+                        case "CHRISTMAS TIME": menu_go("xmas"); break;
+                        case "WORDS":          words_page = 0; menu_go("words"); break;
+                        case "OPTIONS":        menu_go("options"); break;
+                        case "ABOUT":          play_sfx(sfx.select); state = "credits"; break;
+                        case "QUIT GAME":      settings_save(settings); game_end(); break;
                     }
                 }
+                break;
+
+            case "xmas":
+                xmas_menu_step(_menu);
                 break;
 
             case "solo":

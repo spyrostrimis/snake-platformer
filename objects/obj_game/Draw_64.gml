@@ -48,7 +48,9 @@ switch (state)
         {
             case "main":
                 draw_sprite_ext(spr_logo, 0, 320, 92 + sin(frame * 0.04) * 4, 0.78, 0.78, sin(frame * 0.03) * 1.5, c_white, 1);
-                menu_list(320, 170, ["1 PLAYER", "2 PLAYERS", "WORDS", "OPTIONS", "ABOUT", "QUIT GAME"], menu_sel.main, 25, 0.55);
+                xmas_draw_title();
+                var _items = xmas_menu_items(["1 PLAYER", "2 PLAYERS", "WORDS", "OPTIONS", "ABOUT", "QUIT GAME"]);
+                menu_list(320, 170, _items, menu_sel.main, (array_length(_items) > 6) ? 22 : 25, 0.55);
                 body_text(320, 330, "Arrows: choose    Enter: OK    M: sound on / off", _hint_col, fa_center);
                 break;
 
@@ -108,6 +110,10 @@ switch (state)
                 if (settings.dev_level > 0) body_text(320, 264, "Starting at level " + string(settings.dev_level + 1) + " (Developer option)", make_colour_rgb(255, 170, 90), fa_center);
                 body_text(320, 286, "Keyboard or controller, and the keys: Options > Change keys (both on controllers: one each)", _hint_col, fa_center);
                 body_text(320, 330, "Left / Right: swap snakes    Enter: start    Esc: back", _hint_col, fa_center);
+                break;
+
+            case "xmas":
+                xmas_menu_draw();
                 break;
 
             case "words":
@@ -434,7 +440,8 @@ switch (state)
             }
 
             // The shared word, top centre: a bubble per letter.
-            var _n = string_length(word);
+            // (The Christmas game draws its phrase itself.)
+            var _n = xmas_draw_phrase(_oy) ? 0 : string_length(word);
             var _wx = 320 - (_n * 26) / 2 + 13;
             for (var _i = 0; _i < _n; _i++)
             {
@@ -604,7 +611,7 @@ switch (state)
             draw_roundrect(120, 80, 520, 290, false);
             draw_set_alpha(1);
             hud_text(320, 96, "LEVEL COMPLETE!", 0.8, fa_center, make_colour_rgb(160, 255, 140));
-            hud_text(320, 140, word, 0.7, fa_center, make_colour_rgb(255, 220, 90));
+            hud_text(320, 140, xmas_shown_word(word), 0.7, fa_center, make_colour_rgb(255, 220, 90));
             body_text(320, 178, (array_length(pl) == 1) ? "Letters x1000, time bonus, and 500 for every miss you saved" : "Letters each found x1000, time bonus, and 500 for every miss you didn't make", c_white, fa_center);
             var _done = true;
             for (var _k = 0; _k < array_length(pl); _k++)
@@ -627,7 +634,7 @@ switch (state)
 
     case "gameover":
         hud_text(320, 130, "GAME OVER", 1.1, fa_center, make_colour_rgb(255, 90, 110));
-        hud_text(320, 186, "THE WORD WAS " + word, 0.5, fa_center);
+        hud_text(320, 186, "THE WORD WAS " + xmas_shown_word(word), 0.5, fa_center);
         for (var _k = 0; _k < array_length(pl); _k++)
         {
             var _p = pl[_k];
@@ -638,6 +645,7 @@ switch (state)
         break;
 
     case "victory":
+        if (xmas_draw_victory()) break;
         draw_set_colour(c_black);
         draw_set_alpha(0.4);
         draw_rectangle(0, 0, 640, 360, false);

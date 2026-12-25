@@ -1,0 +1,403 @@
+/// CHRISTMAS TIME: everything Christmassy in the game, kept apart from the rest of it.
+///
+/// *** THE SWITCH ***  XMAS_MODE below:
+///     "auto"  on by itself every year from 1 December to 6 January (this PC's date), off after it
+///     "on"    always on
+///     "off"   always off
+/// While it's off, the game is exactly as it is without Christmas.
+///
+/// While it's on, the title screen is decorated and its menu has CHRISTMAS TIME: two players on
+/// this PC in WINTER WONDERLAND (the room rm_winter_wonderland). Only that game has phrases, the
+/// snakes' hats and the rest: xmas_start lends obj_game what it needs (its level, the snakes with
+/// hats, the phrases) and xmas_end gives everything back, on every way back to the title. The
+/// phrases never touch the word list, the WORDS page or the unlocked words.
+///
+/// What belongs to Christmas: this script, the "Christmas" folder in the Asset Browser
+/// (obj_xmas_*, spr_xmas_*, ts_xmas*, the room) and mus_xmas.ogg. The rest of the game only calls:
+///     obj_game Create     xmas_init
+///     obj_game Step       xmas_menu_items, xmas_menu_step
+///     obj_game Draw GUI   xmas_menu_items, xmas_draw_title, xmas_menu_draw, xmas_draw_phrase,
+///                         xmas_shown_word, xmas_draw_victory
+#macro XMAS_MODE "auto"
+#macro XMAS_MAX_WRONG 7         // the most wrong letters in Winter Wonderland
+
+/// The phrases, one picked at random each time (never the same twice in a row).
+function xmas_phrases()
+{
+    return ["MERRY CHRISTMAS", "LITTLE LOVE", "SANTA CLAUS", "CHRISTMAS TREE",
+            "JINGLE BELLS", "MISTLETOE KISSES", "JOYFULL TIDINGS", "HAPPY HOLIDAYS"];
+}
+
+/// True if Christmas is on now (see XMAS_MODE).
+function xmas_in_season()
+{
+    if (XMAS_MODE == "on") return true;
+    if (XMAS_MODE != "auto") return false;
+    var _now = date_current_datetime();
+    var _m = date_get_month(_now);
+    return _m == 12 || (_m == 1 && date_get_day(_now) <= 6);
+}
+
+/// Sets Christmas up. Called by obj_game at the end of its Create event, before the title's level.
+function xmas_init()
+{
+    xmas = { on: xmas_in_season(), playing: false, phrase: "", last: "", keep: undefined };
+    if (!xmas.on) return;
+
+    music_loops[$ "mus_xmas.ogg"] = [24.595455, 111.868182];    // (printed by art_src/make_xmas_music.py)
+    xmas.sfx =
+    {
+        // Jingle Bells, a note a bell.
+        notes: [sfx_notes([1319], "triangle", 0.5, 0.35), sfx_notes([1568], "triangle", 0.5, 0.35),
+                sfx_notes([1047], "triangle", 0.5, 0.35), sfx_notes([1175], "triangle", 0.5, 0.35)],
+        tune: [0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 0],
+        hoho: sfx_notes([165, 131, 165, 131, 147, 110], "saw", 0.95, 0.22),
+        jingle: sfx_notes([2637, 3136, 2637, 3136, 2637, 3136, 2637, 3136], "triangle", 0.7, 0.12),
+        kiss: sfx_sweep(700, 2100, "sine", 0.16, 0.35),
+        boom: sfx_sweep(0, 0, "noise", 0.45, 0.16),
+        whizz: sfx_sweep(500, 1900, "sine", 0.4, 0.08),
+        magic: sfx_notes([784, 988, 1175, 1568, 1976, 2349], "triangle", 0.6, 0.3),
+    };
+    // A firework's sparks: far and slow to fall.
+    xmas.pt_fire = part_type_create();
+    part_type_shape(xmas.pt_fire, pt_shape_star);
+    part_type_size(xmas.pt_fire, 0.16, 0.34, -0.004, 0);
+    part_type_speed(xmas.pt_fire, 1.5, 5.5, -0.07, 0);
+    part_type_direction(xmas.pt_fire, 0, 360, 0, 0);
+    part_type_gravity(xmas.pt_fire, 0.04, 270);
+    part_type_alpha3(xmas.pt_fire, 1, 0.9, 0);
+    part_type_blend(xmas.pt_fire, true);
+    part_type_life(xmas.pt_fire, 40, 75);
+
+    // The snakes again, with hats: copies, so the ordinary snakes never wear one.
+    xmas.snakes = [];
+    for (var _i = 0; _i < array_length(snakes); _i++)
+    {
+        var _s = variable_clone(snakes[_i], 0);
+        _s.head = xmas_hat_sprite(_s.head, _i, 3, -15, 8, 0.78);
+        _s.ball = xmas_hat_sprite(_s.ball, _i, 2, -22, 0, 0.8);
+        array_push(xmas.snakes, _s);
+    }
+
+    // Every way back to the title goes through load_level(0, false): Christmas ends there, and the
+    // title shows Winter Wonderland behind it.
+    xmas.load_level = load_level;
+    load_level = function(_i, _with_player)
+    {
+        if (!_with_player)
+        {
+            xmas_end();
+            var _levels = levels;
+            levels = [rm_winter_wonderland];
+            xmas.load_level(0, false);
+            levels = _levels;
+            play_music("mus_xmas.ogg");
+        }
+        else xmas.load_level(_i, true);
+        if (xmas.playing || !_with_player) xmas_level_made(_with_player);
+    };
+}
+
+/// CHRISTMAS TIME was chosen: two players on this PC play Winter Wonderland.
+function xmas_start()
+{
+    with (obj_game)
+    {
+        xmas_end();
+        xmas.keep =
+        {
+            levels: levels, level_names: level_names, snakes: snakes, last_word: last_word,
+            next_word: next_word, unlock_word: unlock_word, say: say, boss_start: boss_start,
+        };
+        xmas.playing = true;
+        levels = [rm_winter_wonderland];
+        level_names = ["WINTER WONDERLAND"];
+        snakes = xmas.snakes;
+
+        // A random phrase. The rules of the game take it without its space, as one long word.
+        next_word = function(_level)
+        {
+            var _all = xmas_phrases();
+            do { xmas.phrase = _all[irandom(array_length(_all) - 1)]; } until (xmas.phrase != xmas.last);
+            xmas.last = xmas.phrase;
+            return string_replace_all(xmas.phrase, " ", "");
+        };
+        unlock_word = function() {};        // (a phrase is never used up, and never on the WORDS page)
+        say = function(_text, _frames = 150, _p = undefined)
+        {
+            _text = string_replace_all(_text, word, xmas.phrase);
+            xmas.keep.say(string_replace_all(_text, "WORD", "PHRASE"), _frames, _p);
+        };
+        boss_start = function(_b)
+        {
+            play_music(_b.music);
+            clear_messages();
+            say("WATCH OUT! IT'S " + _b.boss_name + "!", 150);
+            say("HE GUARDS A PRESENT...", 120);
+        };
+
+        players_n = 2;
+        new_game(0);
+    }
+}
+
+/// Gives back all that xmas_start lent. (Safe to call at any time.)
+function xmas_end()
+{
+    with (obj_game)
+    {
+        xmas.playing = false;
+        if (is_undefined(xmas.keep)) return;
+        var _names = variable_struct_get_names(xmas.keep);
+        for (var _i = 0; _i < array_length(_names); _i++) variable_instance_set(id, _names[_i], xmas.keep[$ _names[_i]]);
+        xmas.keep = undefined;
+        pl = [];
+    }
+}
+
+/// Makes _obj at (_x, _y) as a part of the level: it goes away with the level.
+function xmas_make(_x, _y, _obj, _vars = {}, _depth = undefined)
+{
+    var _i = is_undefined(_depth) ? instance_create_layer(_x, _y, "Instances", _obj, _vars) : instance_create_depth(_x, _y, _depth, _obj, _vars);
+    array_push(obj_game.room_things, _i);
+    return _i;
+}
+
+/// Winter Wonderland was just built (for a game, or as the title's scenery).
+function xmas_level_made(_with_player)
+{
+    with (obj_game)
+    {
+        xmas_make(0, 0, obj_xmas_back, {}, 995);
+        xmas_make(0, 0, obj_xmas_ctrl, {}, -700);
+        if (!_with_player) return;
+        // The boss of the secret place isn't placed in the room itself: then it would hold a letter.
+        with (obj_xmas_arena)
+        {
+            var _w = 32 * image_xscale, _floor = y + 32 * image_yscale;
+            var _b = xmas_make(x + _w * 0.6, _floor - 80, obj_xmas_boss);
+            _b.arena_x1 = x + 50;
+            _b.arena_x2 = x + _w - 50;
+            other.boss = _b;
+        }
+        // Not too many wrong letters.
+        var _wrong = [];
+        with (obj_letter) if (!word_has_letter(other.word, ch)) array_push(_wrong, id);
+        _wrong = array_shuffle(_wrong);
+        while (array_length(_wrong) > XMAS_MAX_WRONG) instance_destroy(array_pop(_wrong));
+    }
+}
+
+/// A copy of a snake's sprite with a hat on every frame. _hat: 0 red, 1 green; the hat's middle is
+/// (_dx, _dy) from the sprite's origin, turned _angle, at size _scale.
+function xmas_hat_sprite(_spr, _hat, _dx, _dy, _angle, _scale)
+{
+    var _pad = 26;
+    var _w = sprite_get_width(_spr) + _pad * 2, _h = sprite_get_height(_spr) + _pad * 2;
+    var _xo = sprite_get_xoffset(_spr) + _pad, _yo = sprite_get_yoffset(_spr) + _pad;
+    var _surf = surface_create(_w, _h);
+    var _new = -1;
+    for (var _f = 0; _f < sprite_get_number(_spr); _f++)
+    {
+        surface_set_target(_surf);
+        draw_clear_alpha(c_black, 0);
+        gpu_set_blendmode_ext(bm_one, bm_zero);
+        draw_sprite(_spr, _f, _xo, _yo);
+        gpu_set_blendmode_ext_sepalpha(bm_src_alpha, bm_inv_src_alpha, bm_one, bm_inv_src_alpha);
+        draw_sprite_ext(spr_xmas_hat, _hat, _xo + _dx, _yo + _dy, _scale, _scale, _angle, c_white, 1);
+        gpu_set_blendmode(bm_normal);
+        surface_reset_target();
+        if (_f == 0) _new = sprite_create_from_surface(_surf, 0, 0, _w, _h, false, false, _xo, _yo);
+        else sprite_add_from_surface(_new, _surf, 0, 0, _w, _h, false, false);
+    }
+    surface_free(_surf);
+    return _new;
+}
+
+/// Plays one of the Christmas sounds.
+function xmas_sfx(_name) { obj_game.play_sfx(obj_game.xmas.sfx[$ _name]); }
+
+/// A firework goes off at (_x, _y).
+function xmas_firework(_x, _y, _quiet = false)
+{
+    var _g = obj_game;
+    var _hue = irandom(255);
+    part_particles_create_colour(_g.ps, _x, _y, _g.xmas.pt_fire, make_colour_hsv(_hue, 190, 255), 34);
+    part_particles_create_colour(_g.ps, _x, _y, _g.xmas.pt_fire, make_colour_hsv((_hue + 90) mod 256, 120, 255), 16);
+    if (!_quiet) xmas_sfx("boom");
+}
+
+/// _text in dancing letters of every colour, centred on (_x, _y); only the first _shown of them.
+function xmas_rainbow_text(_x, _y, _text, _scale, _shown = 999, _alpha = 1)
+{
+    draw_set_font(obj_game.font_hud);
+    var _t = obj_game.frame;
+    var _lx = _x - string_width(_text) * _scale / 2;
+    for (var _i = 1; _i <= min(_shown, string_length(_text)); _i++)
+    {
+        var _ch = string_char_at(_text, _i);
+        var _cw = string_width(_ch) * _scale;
+        var _col = make_colour_hsv((_i * 23 + _t * 3) mod 256, 170, 255);
+        hud_text(_lx + _cw / 2, _y + sin(_t * 0.12 + _i * 0.6) * 6 * _scale, _ch, _scale, fa_center, _col, _alpha);
+        _lx += _cw;
+        draw_set_font(obj_game.font_hud);
+    }
+}
+
+/// A string of Christmas lights from (_x1, _y1) to (_x2, _y2), hanging _sag lower in the middle.
+function xmas_lights(_x1, _y1, _x2, _y2, _sag, _n, _size = 3)
+{
+    static _cols = [make_colour_rgb(255, 70, 80), make_colour_rgb(255, 216, 74), make_colour_rgb(80, 220, 120), make_colour_rgb(90, 184, 255), make_colour_rgb(255, 138, 216)];
+    var _px = _x1, _py = _y1;
+    for (var _i = 1; _i <= _n; _i++)
+    {
+        var _k = _i / _n;
+        var _nx = lerp(_x1, _x2, _k), _ny = lerp(_y1, _y2, _k) + _sag * 4 * _k * (1 - _k);
+        draw_set_colour(make_colour_rgb(16, 60, 40));
+        draw_line_width(_px, _py, _nx, _ny, 1.5);
+        _px = _nx;
+        _py = _ny;
+        if (_i == _n) break;
+        var _on = ((_i + obj_game.frame div 20) mod 3) != 0;
+        var _c = _cols[_i mod 5];
+        if (_on)
+        {
+            gpu_set_blendmode(bm_add);
+            draw_set_alpha(0.3);
+            draw_circle_colour(_nx, _ny + _size, _size * 3, _c, c_black, false);
+            draw_set_alpha(1);
+            gpu_set_blendmode(bm_normal);
+        }
+        draw_set_colour(_on ? _c : merge_colour(_c, c_black, 0.55));
+        draw_circle(_nx, _ny + _size, _size, false);
+    }
+    draw_set_colour(c_white);
+}
+
+// ---------- The title screen ----------
+
+/// The main menu's items _items, with CHRISTMAS TIME after 2 PLAYERS while Christmas is on.
+function xmas_menu_items(_items)
+{
+    if (obj_game.xmas.on) array_insert(_items, 2, "CHRISTMAS TIME");
+    return _items;
+}
+
+/// The main menu's Christmas decorations (before its items are drawn).
+function xmas_draw_title()
+{
+    var _g = obj_game;
+    if (!_g.xmas.on) return;
+    var _t = _g.frame;
+    for (var _i = 0; _i < 4; _i++) xmas_lights(_i * 160, 4, _i * 160 + 160, 4, 14, 9);
+    // The snakes in their hats, either side of the menu.
+    for (var _i = 0; _i < 2; _i++)
+    {
+        var _s = _g.xmas.snakes[_i];
+        var _x = (_i == 0) ? 112 : 528;
+        var _bob = abs(sin(_t * 0.07 + _i * 1.5)) * 12;
+        draw_sprite_ext(_s.head, ((_t + _i * 70) mod 150 < 10) ? 1 : 0, _x, 262 - _bob, (_i == 0) ? 2 : -2, 2, sin(_t * 0.07 + _i) * 6, c_white, 1);
+    }
+    var _says = ["HO HO HO!", "HISS-MAS TIME!", "SNOW WAY!", "MERRY HISS-MAS!"];
+    var _n = (_t div 150) mod 4;
+    speech_bubble((_n mod 2 == 0) ? 112 : 528, 216, _says[_n], make_colour_rgb(190, 30, 50));
+    // A hat on the logo's first letter.
+    draw_sprite_ext(spr_xmas_hat, 0, 102, 48 + sin(_t * 0.04) * 4, 1.5, 1.5, 14, c_white, 1);
+}
+
+/// The CHRISTMAS TIME page: Left / Right swaps who plays which snake, Enter starts.
+function xmas_menu_step(_menu)
+{
+    with (obj_game)
+    {
+        if (_menu.left || _menu.right) { character = 1 - character; play_sfx(sfx.select); }
+        else if (_menu.ok) { xmas_sfx("jingle"); xmas_start(); }
+        else if (_menu.back) menu_go("main");
+    }
+}
+
+function xmas_menu_draw()
+{
+    with (obj_game)
+    {
+        var _hint = make_colour_rgb(190, 210, 255);
+        var _blink = (frame div 25) mod 2 == 0;
+        draw_set_colour(make_colour_rgb(20, 10, 50));
+        draw_set_alpha(0.5);
+        draw_rectangle(0, 0, 640, 360, false);
+        draw_set_alpha(1);
+        draw_set_colour(c_white);
+        for (var _i = 0; _i < 4; _i++) xmas_lights(_i * 160, 4, _i * 160 + 160, 4, 14, 9);
+        xmas_rainbow_text(320, 30, "CHRISTMAS TIME", 0.85);
+        body_text(320, 68, "Two players, one keyboard (or controllers), one WINTER WONDERLAND.", c_white, fa_center);
+        body_text(320, 84, "Find the letters of the secret Christmas phrase together!", _hint, fa_center);
+        for (var _i = 0; _i < 2; _i++)
+        {
+            var _sn = xmas.snakes[(_i == 0) ? character : 1 - character];
+            var _x = 180 + _i * 280;
+            var _ks = (_i == 0) ? "p1" : "p2";
+            draw_sprite_ext(_sn.head, 0, _x, 148 + sin(frame * 0.1 + _i * 3) * 3, 1.9, 1.9, 0, c_white, 1);
+            hud_text(_x, 178, "P" + string(_i + 1) + " " + _sn.name, 0.48, fa_center, _sn.colour);
+            body_text(_x, 194, set_uses_pad(_ks) ? "CONTROLLER" : "KEYBOARD", c_white, fa_center);
+            body_text(_x, 210, "Move: " + act_text(_ks, "left") + ", " + act_text(_ks, "right") + "    Down: " + act_text(_ks, "down"), c_white, fa_center);
+            body_text(_x, 226, "Jump: " + act_text(_ks, "jump") + "    Tongue: " + act_text(_ks, "tongue") + "    Parry: " + act_text(_ks, "parry"), c_white, fa_center);
+            body_text(_x, 242, "Roll (hold): " + act_text(_ks, "roll") + "    Boost: " + act_text(_ks, "boost"), c_white, fa_center);
+        }
+        title_arrow(310, 152, -1, _blink ? c_white : _hint);
+        title_arrow(330, 152, 1, _blink ? c_white : _hint);
+        if (_blink) hud_text(320, 276, "PRESS ENTER TO START", 0.45, fa_center);
+        body_text(320, 304, "Psst... Santa isn't the only one who fits down a chimney.", make_colour_rgb(255, 210, 120), fa_center);
+        body_text(320, 330, "Left / Right: swap snakes    Enter: start    Esc: back", _hint, fa_center);
+    }
+}
+
+// ---------- During the Christmas game ----------
+
+/// The word as it's shown: the phrase with its space in the Christmas game.
+function xmas_shown_word(_word) { return obj_game.xmas.playing ? obj_game.xmas.phrase : _word; }
+
+/// Draws the phrase on a snake's HUD (its part of the screen starts at _oy): a bubble a letter,
+/// with a gap between the words. False when it isn't the Christmas game (then the game draws its word).
+function xmas_draw_phrase(_oy)
+{
+    var _g = obj_game;
+    if (!_g.xmas.playing) return false;
+    var _text = _g.xmas.phrase;
+    var _n = string_length(_text);
+    var _step = 24, _gap = 14;
+    var _x = 324 - ((_n - 1) * _step + _gap) / 2 + _step / 2;
+    for (var _i = 1; _i <= _n; _i++)
+    {
+        var _ch = string_char_at(_text, _i);
+        if (_ch == " ") { _x += _gap; continue; }
+        var _found = letter_is_guessed(_g.guessed, _ch);
+        draw_sprite_ext(spr_orb, 0, _x, _oy + 22, 0.67, 0.67, 0, _found ? make_colour_hsv((_i * 23) mod 256, 90, 255) : make_colour_rgb(90, 100, 140), 1);
+        hud_text(_x, _oy + 13, _found ? _ch : "?", 0.4, fa_center, _found ? c_white : make_colour_rgb(160, 170, 210));
+        _x += _step;
+    }
+    return true;
+}
+
+/// The end of the Christmas game, in place of the usual victory screen. False if it isn't one.
+function xmas_draw_victory()
+{
+    var _g = obj_game;
+    if (!_g.xmas.playing) return false;
+    draw_set_colour(make_colour_rgb(20, 10, 50));
+    draw_set_alpha(0.55);
+    draw_rectangle(0, 0, 640, 360, false);
+    draw_set_alpha(1);
+    draw_set_colour(c_white);
+    for (var _i = 0; _i < 4; _i++) xmas_lights(_i * 160, 4, _i * 160 + 160, 4, 14, 9);
+    xmas_rainbow_text(320, 74, _g.xmas.phrase + "!", 1);
+    body_text(320, 126, "Peto and Sockee saved Winter Wonderland. Time for hot chocolate!", c_white, fa_center);
+    for (var _k = 0; _k < array_length(_g.pl); _k++)
+    {
+        var _p = _g.pl[_k];
+        var _x = 220 + _k * 200;
+        draw_sprite_ext(_p.skin.head, 0, _x, 190 - abs(sin(_g.frame * 0.09 + _k * 1.6)) * 14, (_k == 0) ? 2.2 : -2.2, 2.2, sin(_g.frame * 0.09 + _k) * 7, c_white, 1);
+        hud_text(_x, 226, _p.skin.name + " " + string(_p.score_now), 0.5, fa_center, _p.skin.colour);
+    }
+    if ((_g.frame div 25) mod 2 == 0) hud_text(320, 284, "PRESS ENTER", 0.5, fa_center);
+    return true;
+}

@@ -1,0 +1,19 @@
+var _g = obj_game;
+if (_g.state != "play" && _g.state != "title" && _g.state != "credits") exit;
+t++;
+x += 5.2;
+y = start_y + sin(t * 0.05) * 10;
+image_index = (t div 7) mod 2;
+if (_g.state == "play")
+{
+    if (t == 20) xmas_sfx("jingle");
+    if (t == 62) xmas_sfx("hoho");
+    if (t > 60 && t mod 34 == 0 && dropped < 4)
+    {
+        dropped++;
+        var _gem = xmas_make(x - 70, y + 34, obj_gem);
+        with (obj_xmas_ctrl) array_push(drops, _gem);
+    }
+}
+if (_g.frame mod 3 == 0) part_particles_create_colour(_g.ps, x - 110, y + 30, _g.pt_spark, make_colour_hsv(irandom(255), 120, 255), 1);
+if (t > 330) instance_destroy();

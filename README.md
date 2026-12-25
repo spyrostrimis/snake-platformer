@@ -80,6 +80,15 @@ When a snake runs out of lives while its friend is still playing, it comes back 
 
 Fire (a dragon's breath, an imp's fireball, a drop of lava) can **scorch** an egg: it goes black and smokes, but nothing worse happens. The snake inside hatches as usual, just a bit smoky, and wears a firefighter's helmet for the rest of the level.
 
+### CHRISTMAS TIME (every December)
+
+From 1 December to 6 January the title screen is decorated and its menu has **CHRISTMAS TIME**: two players on one PC play **WINTER WONDERLAND**, a level about two and a half times the usual size, with Christmas hats and a secret *phrase* instead of a word. The level also has a secret place, with a boss, a present and a doorway back. It has no letters in it, so it's never needed to win. (Hint: a chimney with an ice lid breaks if you land on it rolled up.)
+
+- **The switch** is `XMAS_MODE` at the top of `scripts/scr_xmas/scr_xmas.gml`: `"auto"` (by this PC's date), `"on"` or `"off"`.
+- **The phrases** are in `xmas_phrases()` in the same script. They never touch the word list, the WORDS page or the unlocked words.
+- Everything is in the **Christmas** folder of the Asset Browser, `scr_xmas` and `mus_xmas.ogg`; `obj_game` only has a few `xmas_...` calls (listed at the top of `scr_xmas`). The level is the room `rm_winter_wonderland`: edit it in the Room Editor like the others.
+- The pictures are drawn by `art_src/make_xmas_art.py` and the music is made by `art_src/make_xmas_music.py`.
+
 ### Online
 
 Press **O**. One player hosts (**H**) and gets a 5-character room code (copied to the clipboard); the other joins (**J**) and types it. The two games find each other through public STUN servers and a few seconds of messages on [ntfy.sh](https://ntfy.sh), then talk directly over UDP: no server to run, no port forwarding. Once connected, the host picks the snakes and presses Enter.
