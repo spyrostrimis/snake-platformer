@@ -14,6 +14,7 @@ tip_t = 0;              // steps into the tip with one snake (0: not tipping)
 rest_t = 0;             // steps until it tips again
 go_t = 0;
 hint_t = 0;
+net_go = false;          // online, joiner: the host's sleigh is off
 hop_t = [0, 0];          // per snake: steps until it can get on again after hopping off
 
 /// How many snakes sit in it.
@@ -57,7 +58,7 @@ ride = function(_p, _in)
     }
     // They pick up what they ride through, in turns (so one doesn't get all of it).
     var _alone = seated() < 2;
-    with (obj_pickup) if ((_alone || real(id) mod 2 == _seat) && !grabbed && can_take() && abs(x - _p.x) < 34 && abs(y - _p.y) < 44) collect_now(_p);
+    with (obj_pickup) if ((_alone || abs(net_id) mod 2 == _seat) && !grabbed && can_take() && abs(x - _p.x) < 34 && abs(y - _p.y) < 44) collect_now(_p);
     return true;
 };
 
@@ -67,7 +68,7 @@ board = function()
 {
     if (state == "wait") with (obj_player)
     {
-        if (xmas_seat_of(id) != noone || x > other.home_x + 200) continue;
+        if (remote || xmas_seat_of(id) != noone || x > other.home_x + 200) continue;
         var _feet = y + hh, _by = other.home_y;
         if (x < other.home_x - 78) continue;
         if (other.hop_t[pid] > 0 && _feet <= _by - 24)
@@ -106,6 +107,34 @@ board = function()
         if (!instance_exists(riders[_k])) riders[_k] = noone;
         else place(riders[_k], _k);
     }
+};
+
+/// Online, joiner: how far the host's sleigh is (_phase: 0 waiting, 1 on its way, 2 done) and who
+/// sits where there (_r: their pid, or -1). _me and _mate are the snakes here (or noone).
+net_riders = function(_phase, _r, _me, _mate)
+{
+    if (state != "wait" || go_t > 0 || net_go) return;
+    var _mine = (_me != noone && xmas_seat_of(_me) == id);
+    if (_phase == 2 && !_mine)
+    {
+        // It went without this snake (it was out): it's down there already.
+        state = "done";
+        angle = 0;
+        with (obj_xmas_slide) { other.x = x2 - 60; other.y = surface(x2 - 60); }
+        return;
+    }
+    var _new = [noone, noone];
+    for (var _k = 0; _k < 2; _k++)
+    {
+        if (_r[_k] == 1 - obj_game.my_pid) _new[_k] = _mate;
+        else if (_r[_k] == obj_game.my_pid && (_mine || _phase == 1)) _new[_k] = _me;
+    }
+    // (Just aboard, and the host doesn't know yet.)
+    if (_mine && !array_contains(_new, _me)) { if (_new[0] == noone) _new[0] = _me; else if (_new[1] == noone) _new[1] = _me; }
+    if (_mate != noone && xmas_seat_of(_mate) == id && !array_contains(_new, _mate)) _mate.xmas_seat = noone;
+    riders = _new;
+    for (var _k = 0; _k < 2; _k++) if (riders[_k] != noone) riders[_k].xmas_seat = id;
+    if (_phase >= 1) net_go = true;
 };
 
 /// The part in front of the snakes.

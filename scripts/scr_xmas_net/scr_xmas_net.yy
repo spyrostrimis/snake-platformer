@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_xmas_net",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_xmas_net",
+  "parent":{
+    "name":"Christmas",
+    "path":"folders/Christmas.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

@@ -55,7 +55,7 @@ hold_shield = function()
     for (var _k = 0; _k < 2; _k++) if (bump_t[_k] > 0) bump_t[_k]--;
     with (obj_player)
     {
-        if (abs(x - other.home_x) >= DREAD_SHIELD + hw) continue;
+        if (remote || abs(x - other.home_x) >= DREAD_SHIELD + hw) continue;
         var _side = (x < other.home_x) ? -1 : 1;
         x = other.home_x + _side * (DREAD_SHIELD + hw);
         if (sling == "flying") sling_end();
@@ -84,7 +84,7 @@ wake = function()
         part_particles_create_colour(_g.ps, home_x + lengthdir_x(DREAD_SHIELD, _a), foot_y + lengthdir_y(DREAD_SHIELD * 1.1, _a), _g.pt_spark, make_colour_hsv(80 + (_i * 2), 170, 255), 3);
     }
     xmas_sfx("glass");
-    xmas_sfx("howl");
+    xmas_world_sfx(obj_game.xmas.sfx.howl);
     _g.shake(24);
 };
 
@@ -101,17 +101,16 @@ kill = function(_dmg = 1, _by = noone)
     }
     var _x = x, _y = y, _foot = y + hh, _low = foot_y - 26;
     base_kill(min(_dmg, 3), _by);
-    if (hp > 0) return;
+    if (hp > 0 || xmas_net_joiner()) return;
     // His letter comes down to where a snake can reach it, even if he was up in the air.
-    with (obj_letter) if (x == _x && abs(y - (_y + 12)) < 2) { y = _low; base_y = _low; ystart = _low; }
-    // Beaten: the spell is broken, and he's a shy little reindeer again.
+    var _nid = -1;
+    with (obj_letter) if (x == _x && abs(y - (_y + 12)) < 2) { y = _low; base_y = _low; ystart = _low; _nid = net_id; }
     with (obj_hazard) instance_destroy();
     _g.shake(20);
-    for (var _i = -2; _i <= 2; _i++) xmas_firework(_x + _i * 60, _foot - 160 - abs(_i) * 20, _i != 0);
     var _spot = _x + ((_x > (arena_x1 + arena_x2) / 2) ? -90 : 90);
     while (_foot < obj_game.lvl_h * TILE && !is_blocking(tile_at(_spot, _foot + 2))) _foot += 2;
-    xmas_make(_spot, _foot, obj_xmas_talker, { sprite_index: spr_xmas_littledeer, reach: 180,
-        lines: ["I'M FREE! THANK YOU!", "NOBODY GAVE ME A CARROT FOR 100 YEARS...", "RING THE BELL! IT'S CHRISTMAS!"] });
+    with (obj_xmas_ctrl) deer_freed(_x, _foot, _spot);
+    xmas_net_tell({ t: "xdeer", i: _nid, low: _low, x: _x, f: _foot, s: _spot });
 };
 
 /// His next attack: any he knows by now, but never the same twice in a row.
@@ -137,7 +136,7 @@ begin_attack = function(_a)
             timer = 44 - phase * 6;
             runs = phase;
             speak(["RUN, LITTLE WORMS!", "MEET MY ANTLERS!", "OUT OF MY SNOW!"]);
-            _g.play_sfx(_g.sfx.charge);
+            xmas_world_sfx(_g.sfx.charge);
             break;
         case "leap":
             state = "crouch";
@@ -149,20 +148,20 @@ begin_attack = function(_a)
             timer = 34;
             shots = 2 + phase * 2;
             speak(["MY NOSE IS SO BRIGHT!", "FEEL THE GLOW!", "RED ALERT!"]);
-            _g.play_sfx(_g.sfx.growl);
+            xmas_world_sfx(_g.sfx.growl);
             break;
         case "howl":
             state = "howl";
             timer = 100;
             speak(["LET IT SNOW! LET IT HURT!", "WINTER IS MINE!"]);
-            xmas_sfx("howl");
+            xmas_world_sfx(obj_game.xmas.sfx.howl);
             break;
         case "sky":
             state = "sky";
             runs = 3;
             timer = 0;
             speak(["UP, UP AND ON YOUR HEADS!", "NO SLEIGH CAN HOLD ME!"]);
-            xmas_sfx("jingle");
+            xmas_world_sfx(obj_game.xmas.sfx.jingle);
             break;
     }
 };
@@ -186,8 +185,8 @@ slam = function(_waves)
 {
     var _g = obj_game;
     _g.shake(12);
-    _g.play_sfx(_g.sfx.smash);
-    xmas_sfx("boom");
+    xmas_world_sfx(_g.sfx.smash);
+    xmas_world_sfx(obj_game.xmas.sfx.boom);
     part_particles_create(_g.ps, x, y + hh, _g.pt_dust, 18);
     for (var _i = 0; _i < _waves; _i++) for (var _d = -1; _d <= 1; _d += 2)
     {

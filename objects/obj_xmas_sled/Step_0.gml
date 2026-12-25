@@ -10,11 +10,11 @@ if (state == "wait")
     var _need = 0;
     with (obj_player) if (x < other.home_x + 200) _need++;
     var _on = seated();
-    if (_on > 0 && _on >= _need)
+    if (xmas_net_joiner() ? net_go : (_on > 0 && _on >= _need))
     {
         // Everybody's on: it tips over the edge, and this time it goes.
         tip_t = 0;
-        if (go_t == 0) { _g.play_sfx(_g.sfx.charge); xmas_sfx("jingle"); _g.clear_messages(); _g.say("HOLD ON TO YOUR HATS!", 90); }
+        if (go_t == 0) { _g.play_sfx(_g.sfx.charge); xmas_sfx("jingle"); xmas_clear(); xmas_say("HOLD ON TO YOUR HATS!", 90); }
         go_t++;
         angle = lerp(0, -26, min(1, sqr(go_t / 40)));
         x = home_x + 26 * min(1, sqr(go_t / 40));
@@ -23,7 +23,7 @@ if (state == "wait")
     }
     go_t = 0;
     if (_on == 0) { tip_t = 0; rest_t = 0; }
-    else if (tip_t == 0 && --rest_t <= 0) { tip_t = 1; _g.play_sfx(_g.sfx.charge); }
+    else if (tip_t == 0 && _on < 2 && --rest_t <= 0) { tip_t = 1; _g.play_sfx(_g.sfx.charge); }
     if (tip_t > 0)
     {
         // Only one: over it goes... almost... and back up.
@@ -36,7 +36,7 @@ if (state == "wait")
         {
             _g.play_sfx(_g.sfx.rebound);
             for (var _i = 0; _i < 2; _i++) if (riders[_i] != noone) { riders[_i].talk = choose("TOO LIGHT!", "IT NEEDS MORE SNAKE!", "COME ON, JUMP ON!"); riders[_i].talk_t = 110; }
-            with (obj_player) if (xmas_seat_of(id) == noone) _g.say("THE SLEIGH IS TOO LIGHT: JUMP ON TOO!", 130, stats);
+            with (obj_player) if (xmas_seat_of(id) == noone) xmas_say("THE SLEIGH IS TOO LIGHT: JUMP ON TOO!", 130, stats);
         }
         if (tip_t >= 110)
         {
@@ -118,5 +118,5 @@ if (_flat && vx <= 0.4 && !air)
         _p.stats.checkpoint_x = x + 90 - _i * 26;
         _p.stats.checkpoint_y = y - 13;
     }
-    _g.say("THAT WAS SNOW MUCH FUN! NOW FIND THE LETTERS!", 150);
+    xmas_say("THAT WAS SNOW MUCH FUN! NOW FIND THE LETTERS!", 150);
 }

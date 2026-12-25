@@ -35,7 +35,7 @@ mount = function(_p)
     charge = 0;
     if (instance_exists(obj_xmas_bigtree)) aim = (x < obj_xmas_bigtree.x) ? 60 : 120;
     _g.play_sfx(_g.sfx.flag);
-    var _ks = control_set(_p.pid, _g.players_n);
+    var _ks = xmas_keys(_p);
     _g.clear_messages();
     _g.say("HOLD " + act_text(_ks, "tongue") + ", LET GO: FIRE!   " + act_text(_ks, "roll") + ": CLIMB OFF", 200, _p.stats);
 };
@@ -78,11 +78,14 @@ fire = function(_p)
 {
     var _g = obj_game;
     var _m = muzzle(), _sp = shot_speed(charge);
-    var _s = xmas_make(_m[0], _m[1], obj_xmas_shot, { vx: lengthdir_x(_sp, aim), vy: lengthdir_y(_sp, aim), by: _p });
+    var _vx = lengthdir_x(_sp, aim), _vy = lengthdir_y(_sp, aim);
+    // (Online, the host makes the snowball.)
+    if (xmas_net_joiner()) _g.net_event({ t: "xfire", i: net_id, x: _m[0], y: _m[1], vx: _vx, vy: _vy });
+    else xmas_make(_m[0], _m[1], obj_xmas_shot, { vx: _vx, vy: _vy, by: _p });
     wait = 18;
     kick = 12;
     armed = false;
-    xmas_sfx("cannon");
+    if (xmas_net_joiner()) xmas_sfx("cannon"); else xmas_world_sfx(_g.xmas.sfx.cannon);
     part_particles_create(_g.ps, _m[0], _m[1], _g.pt_dust, 10);
     _g.burst(_m[0], _m[1], c_white, 8);
 };

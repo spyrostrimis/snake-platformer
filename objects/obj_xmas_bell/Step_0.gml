@@ -6,7 +6,7 @@ var _by = noone;
 with (obj_player)
 {
     var _hit = abs(x - other.x) < hw + 14 && abs(y - (other.y + 18)) < hh + 18;
-    if (!_hit && tongue_t > 0) _hit = point_segment_distance(other.x, other.y + 18, mouth_x(), mouth_y(), mouth_x() + facing * tongue_len, mouth_y()) < 16;
+    if (!_hit && (tongue_t > 0 || tongue_len > 0)) _hit = point_segment_distance(other.x, other.y + 18, mouth_x(), mouth_y(), mouth_x() + facing * tongue_len, mouth_y()) < 16;
     if (_hit) _by = id;
 }
 if (_by == noone) exit;
@@ -20,6 +20,6 @@ if (!rung) { rung = true; _g.add_score(100, x, y - 14, _by.stats); }
 if (_n == array_length(_s.tune) - 1)
 {
     _g.add_score(2500, x, y - 30, _by.stats);
-    _g.say("JINGLE ALL THE WAY! 2500 POINTS!", 150);
+    xmas_say("JINGLE ALL THE WAY! 2500 POINTS!", 150);
     xmas_firework(x, y - 60);
 }

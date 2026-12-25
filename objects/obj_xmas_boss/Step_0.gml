@@ -1,3 +1,5 @@
+// Online, the joiner's creatures copy the host's instead of thinking.
+if (net_mirror()) { mirror_step(); if (quote_t > 0) quote_t--; exit; }
 event_inherited();
 image_speed = 0;
 var _g = obj_game;
@@ -53,7 +55,7 @@ switch (state)
             if (turn == 0) { state = "throw"; timer = 30; shots = _angry ? 5 : 3; speak(["SNOWBALL FIGHT!", "CATCH!", "HAVE AN ICE DAY!"]); }
             else if (turn == 1) { state = "nose"; timer = 46; shots = _angry ? 2 : 1; speak(["I SMELL SNAKES!", "NOSE ONE BETTER!", "EAT YOUR VEGETABLES!"]); }
             else { state = "roll"; timer = 30; bounces = 0; fit(); speak(["LET'S ROLL!", "SNOW WAY OUT!"]); }
-            _g.play_sfx(_g.sfx.charge);
+            xmas_world_sfx(_g.sfx.charge);
         }
         else if (timer mod 26 == 0)
         {
@@ -71,7 +73,7 @@ switch (state)
             var _sx = x + facing * 50 * size, _sy = y - 40 * size, _time = 48, _grav = 0.3;
             var _tx = (_p != noone) ? _p.x + _p.vx * 14 : x + facing * 200, _ty = (_p != noone) ? _p.y : y + hh;
             shoot(spr_xmas_snowball, _sx, _sy, (_tx - _sx) / _time, (_ty - _sy - 0.5 * _grav * _time * _time) / _time, _grav);
-            _g.play_sfx(_g.sfx.throw_);
+            xmas_world_sfx(_g.sfx.throw_);
             timer = 20;
             if (--shots <= 0) { state = "hop"; timer = _angry ? 60 : 100; }
         }
@@ -90,7 +92,7 @@ switch (state)
             var _c = shoot(spr_xmas_carrot, _nx, _ny, lengthdir_x(_sp, _dir), lengthdir_y(_sp, _dir), 0);
             _c.spin = false;
             _c.image_angle = _dir;
-            _g.play_sfx(_g.sfx.pop);
+            xmas_world_sfx(_g.sfx.pop);
         }
         if (timer <= -26)
         {
@@ -109,7 +111,7 @@ switch (state)
         {
             facing = -facing;
             _g.shake(8);
-            _g.play_sfx(_g.sfx.bonk);
+            xmas_world_sfx(_g.sfx.bonk);
             if (++bounces >= 2)
             {
                 state = "dizzy";
@@ -134,4 +136,4 @@ var _fell = !on_ground && vy > 5;
 vy = min(vy + gravity_pull, 9);
 entity_move();
 x = clamp(x, arena_x1, arena_x2);
-if (_fell && on_ground) { _g.shake(5); _g.play_sfx(_g.sfx.bonk); part_particles_create(_g.ps, x, y + hh, _g.pt_dust, 8); }
+if (_fell && on_ground) { _g.shake(5); xmas_world_sfx(_g.sfx.bonk); part_particles_create(_g.ps, x, y + hh, _g.pt_dust, 8); }

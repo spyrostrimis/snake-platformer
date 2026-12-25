@@ -1,6 +1,7 @@
 event_inherited();
 with (obj_player)
 {
+    if (remote) continue;
     var _k = array_get_index(other.riders, id);
     if (_k == -1)
     {

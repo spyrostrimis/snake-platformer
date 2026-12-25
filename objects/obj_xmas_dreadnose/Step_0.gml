@@ -1,3 +1,5 @@
+// Online, the joiner's creatures copy the host's instead of thinking.
+if (net_mirror()) { mirror_step(); if (quote_t > 0) quote_t--; exit; }
 event_inherited();
 image_speed = 0;
 var _g = obj_game;
@@ -71,7 +73,7 @@ switch (state)
         vx = 0;
         if (_p != noone && timer > 10) facing = (_p.x > x) ? 1 : -1;
         if (_g.frame mod 5 == 0) part_particles_create(_g.ps, x - facing * 30, y + hh, _g.pt_dust, 2);
-        if (timer <= 0) { state = "charge"; _g.play_sfx(_g.sfx.growl); }
+        if (timer <= 0) { state = "charge"; xmas_world_sfx(_g.sfx.growl); }
         break;
 
     case "charge":
@@ -81,7 +83,7 @@ switch (state)
         if ((facing < 0 && x <= arena_x1 + 6) || (facing > 0 && x >= arena_x2 - 6) || hit_wall != 0)
         {
             _g.shake(10);
-            _g.play_sfx(_g.sfx.bonk);
+            xmas_world_sfx(_g.sfx.bonk);
             vx = 0;
             if (--runs > 0) { facing = -facing; state = "aim"; timer = 20; }
             else
@@ -112,7 +114,7 @@ switch (state)
             vy = -13.5;
             vx = (_t != noone) ? clamp((_t.x + _t.vx * 20 - x) / 60, -9, 9) : 0;
             if (vx != 0) facing = sign(vx);
-            _g.play_sfx(_g.sfx.spring);
+            xmas_world_sfx(_g.sfx.spring);
         }
         break;
 
@@ -148,7 +150,7 @@ switch (state)
             var _o = shoot(spr_xmas_noseorb, _nx, _ny, lengthdir_x(_sp, _a + _off), lengthdir_y(_sp, _a + _off), 0);
             _o.curve = -_off / 45;      // (it bends round to where the snake is)
             _o.life = 200;
-            _g.play_sfx(_g.sfx.pop);
+            xmas_world_sfx(_g.sfx.pop);
             timer = 20 - phase * 3;
             if (--shots <= 0)
             {
@@ -190,7 +192,7 @@ switch (state)
         {
             var _b = shoot(spr_xmas_ornament, x, y + 50, vx * 0.25, 1, 0.16);
             _b.image_angle = 0;
-            _g.play_sfx(_g.sfx.throw_);
+            xmas_world_sfx(_g.sfx.throw_);
         }
         if ((facing < 0 && x <= arena_x1 + 8) || (facing > 0 && x >= arena_x2 - 8))
         {
@@ -200,7 +202,7 @@ switch (state)
                 state = "dive";
                 timer = 30;
                 vx = 0;
-                _g.play_sfx(_g.sfx.charge);
+                xmas_world_sfx(_g.sfx.charge);
             }
         }
         break;

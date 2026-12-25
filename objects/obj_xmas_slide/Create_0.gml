@@ -22,7 +22,7 @@ hold_snakes = function()
 {
     with (obj_player)
     {
-        if (x <= other.x || x >= other.x2 || xmas_seat_of(id) != noone) continue;
+        if (remote || x <= other.x || x >= other.x2 || xmas_seat_of(id) != noone) continue;
         var _y = other.surface(x);
         if (y + hh < _y - 1) continue;
         y = _y - hh;

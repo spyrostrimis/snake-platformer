@@ -7,8 +7,8 @@ if (!instance_exists(gunner))
 {
     if (instance_exists(obj_xmas_bigtree) && obj_xmas_bigtree.done) exit;
     var _near = noone;
-    with (obj_player) if (abs(x - other.x) < 60 && abs(y - other.y) < 70) _near = id;
-    if (_near != noone) speech_bubble(x, y - 92, act_text(control_set(_near.pid, _g.players_n), "tongue") + ": CLIMB ON", make_colour_rgb(30, 110, 60));
+    with (obj_player) if (!remote && abs(x - other.x) < 60 && abs(y - other.y) < 70) _near = id;
+    if (_near != noone) speech_bubble(x, y - 92, act_text(xmas_keys(_near), "tongue") + ": CLIMB ON", make_colour_rgb(30, 110, 60));
     exit;
 }
 // The meter, under it, and where the shot will go (the first part of its way).

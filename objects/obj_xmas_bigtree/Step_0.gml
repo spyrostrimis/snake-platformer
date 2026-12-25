@@ -13,7 +13,7 @@ for (var _i = 0; _i < array_length(got); _i++)
     if (_o.t mod 3 == 0) part_particles_create_colour(_g.ps, x + _o.dx, y + _o.dy + 12, _g.pt_spark, make_colour_rgb(255, 230, 140), 1);
     if (_o.t == 60) { _g.burst(x + _o.dx, y + _o.dy + 12, make_colour_rgb(255, 230, 140), 10); xmas_sfx("jingle"); }
 }
-if (done || !instance_exists(obj_xmas_skyzone)) exit;
+if (done || net_mirror() || !instance_exists(obj_xmas_skyzone)) exit;
 var _z = obj_xmas_skyzone;
 var _here = false;
 with (obj_player) if (x > _z.x - 60 && x < _z.x2 + 60) _here = true;

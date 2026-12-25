@@ -25,7 +25,6 @@ covers = function(_px, _py, _in = 0)
 hang = function(_px, _py, _col, _by)
 {
     if (done) return;
-    var _g = obj_game;
     // The nearest free place.
     var _best = -1, _near = infinity;
     for (var _i = 0; _i < TREE_NEEDS; _i++)
@@ -35,15 +34,24 @@ hang = function(_px, _py, _col, _by)
         var _d = point_distance(_px, _py, x + places[_i][0] * tw / 2, y - places[_i][1] * th);
         if (_free && _d < _near) { _near = _d; _best = _i; }
     }
+    xmas_net_tell({ t: "xhang", x: _px, y: _py, c: _col, p: _best });
+    hang_at(_px, _py, _col, _best, _by);
+};
+
+/// The same, its place chosen. (Online, on both PCs: _by is undefined on the joiner's.)
+hang_at = function(_px, _py, _col, _best, _by)
+{
+    if (done) return;
+    var _g = obj_game;
     array_push(got, { dx: _px - x, dy: _py - y, x0: _px - x, y0: _py - y, place: _best, col: _col, t: 0 });
     var _n = array_length(got);
-    _g.add_score(2000, _px, _py - 20, _by);
+    if (!xmas_net_joiner()) _g.add_score(2000, _px, _py - 20, _by);
     _g.burst(_px, _py, make_colour_hsv(irandom(255), 120, 255), 24);
     _g.play_sfx(_g.xmas.sfx.notes[[2, 3, 0, 1, 1][_n - 1]]);
     _g.play_sfx(_g.sfx.right);
-    _g.clear_messages();
-    if (_n < TREE_NEEDS) { _g.say("ORNAMENT " + string(_n) + " OF " + string(TREE_NEEDS) + "!", 90); return; }
+    xmas_clear();
+    if (_n < TREE_NEEDS) { xmas_say("ORNAMENT " + string(_n) + " OF " + string(TREE_NEEDS) + "!", 90); return; }
     done = true;
-    with (obj_xmas_wyvern) if (!flee) fly_off(["HMPH!", "WE NEVER LIKED THAT TREE!", "IT LOOKED BETTER ON ME!"]);
+    if (!xmas_net_joiner()) with (obj_xmas_wyvern) if (!flee) fly_off(["HMPH!", "WE NEVER LIKED THAT TREE!", "IT LOOKED BETTER ON ME!"]);
     with (obj_xmas_ctrl) bell_scene();
 };

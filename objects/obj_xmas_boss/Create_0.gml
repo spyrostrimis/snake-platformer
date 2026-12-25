@@ -52,24 +52,20 @@ kill = function(_dmg = 1, _by = noone)
         if (_g.frame mod 6 == 0) { _g.play_sfx(_g.sfx.clank); _g.burst(x, y, c_white, 6); }
         return;
     }
-    if (active && hurt_t == 0 && hp - _dmg <= 0)
+    if (active && hurt_t == 0 && hp - _dmg <= 0 && !xmas_net_joiner())
     {
-        // Beaten: he bursts into snow, and what's left of him is a friendly little snowman.
         hit_landed = true;
         hp = 0;
-        _g.burst(x, y, c_white, 60);
-        _g.burst(x, y - 30, make_colour_rgb(170, 220, 255), 40);
-        part_particles_create(_g.ps, x, y, _g.pt_dust, 24);
+        var _x = x, _y = y, _foot = y + hh + 1;
+        with (obj_xmas_ctrl) snowman_melted(_x, _y, _foot);
+        xmas_net_tell({ t: "xmelt", x: _x, y: _y, f: _foot });
         _g.shake(18);
         _g.add_score(points, x, y - 50, stats_of(_by));
         _g.play_sfx(_g.sfx.boss_win);
         _g.play_music(_g.lvl.music);
-        _g.clear_messages();
+        xmas_clear();
         _g.say("SIR MELTSALOT MELTED! OPEN THE PRESENT!", 200);
-        with (obj_xmas_present) locked = false;
         with (obj_hazard) instance_destroy();
-        xmas_make(x, y + hh + 1, obj_xmas_talker, { sprite_index: spr_xmas_snowman, reach: 170,
-            lines: ["I FEEL SO LIGHT!", "NO HARD FEELINGS? JUST SOFT SNOW!", "GO ON, OPEN IT!", "HAS ANYONE SEEN MY NOSE?"] });
         instance_destroy();
         return;
     }

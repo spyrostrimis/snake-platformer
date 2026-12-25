@@ -1,3 +1,10 @@
+// Online, the joiner's creatures copy the host's instead of thinking.
+if (net_mirror())
+{
+    on_ground = abs(net_ty - y) < 1.5;
+    mirror_step();
+    exit;
+}
 event_inherited();
 var _s = obj_game.state;
 if (_s != "play" && _s != "title" && _s != "credits") exit;

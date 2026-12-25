@@ -180,6 +180,7 @@
     {"id":{"name":"scr_text_font","path":"scripts/scr_text_font/scr_text_font.yy",},},
     {"id":{"name":"scr_util","path":"scripts/scr_util/scr_util.yy",},},
     {"id":{"name":"scr_word_rules","path":"scripts/scr_word_rules/scr_word_rules.yy",},},
+    {"id":{"name":"scr_xmas_net","path":"scripts/scr_xmas_net/scr_xmas_net.yy",},},
     {"id":{"name":"scr_xmas","path":"scripts/scr_xmas/scr_xmas.yy",},},
     {"id":{"name":"spr_anemone","path":"sprites/spr_anemone/spr_anemone.yy",},},
     {"id":{"name":"spr_banknote","path":"sprites/spr_banknote/spr_banknote.yy",},},

@@ -1,6 +1,15 @@
 var _g = obj_game;
 if (_g.state != "play" || !instance_exists(obj_xmas_skyzone)) exit;
 t++;
+if (net_mirror())
+{
+    // Online, the joiner's copy the host's (see scr_xmas_net).
+    x = lerp(x, net_tx, 0.4);
+    y = lerp(y, net_ty, 0.4);
+    if (quote_t > 0) quote_t--;
+    if (flee) flee_t++;
+    exit;
+}
 if (parry_t > 0) parry_t--;
 if (parry_cd > 0) parry_cd--;
 if (quote_t > 0) quote_t--;

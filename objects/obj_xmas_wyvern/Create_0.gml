@@ -20,6 +20,9 @@ quote = "";
 quote_t = 0;
 flee = false;           // off it goes, without its ornament
 flee_t = 0;
+if (!variable_instance_exists(id, "xid")) xid = obj_game.net_next_id++;     // online: the same number on both PCs
+net_tx = x;             // online, joiner: where the host's is
+net_ty = y;
 
 speak = function(_lines) { quote = _lines[irandom(array_length(_lines) - 1)]; quote_t = 90; };
 
@@ -33,7 +36,7 @@ guard = function(_s)
         if (parry_cd > 0) return;
         parry_t = 34;
         parry_cd = 150;
-        obj_game.play_sfx(obj_game.sfx.whip);
+        xmas_world_sfx(obj_game.sfx.whip);
         return;
     }
     if (_r >= parry_odds + avoid_odds || avoid_cd > 0) return;
@@ -45,7 +48,7 @@ guard = function(_s)
     avoid_to = _up ? -78 : 78;
     avoid_t = 26;
     avoid_cd = 120;
-    xmas_sfx("whizz");
+    xmas_world_sfx(obj_game.xmas.sfx.whizz);
     if (irandom(1) == 0) speak(["MISSED ME!", "NICE TRY!", "TOO EASY!", "I SAW THAT COMING!"]);
 };
 
@@ -60,7 +63,7 @@ bat_back = function(_s)
     var _tx = (_p != noone) ? _p.x : x, _ty = (_p != noone) ? _p.y : y + 300;
     _s.vx = (_tx - _s.x) / _time;
     _s.vy = (_ty - _s.y - 0.5 * CANNON_GRAVITY * _time * _time) / _time;
-    _g.play_sfx(_g.sfx.parry);
+    xmas_world_sfx(_g.sfx.parry);
     _g.burst(_s.x, _s.y, make_colour_rgb(200, 240, 255), 14);
     speak(["HMPH! TOO SLOW!", "MY TAIL IS PERFECT!", "RETURN TO SENDER!", "HOW RUDE!", "I'M TOO PRETTY FOR THIS!"]);
 };
@@ -72,9 +75,10 @@ drop_it = function(_by)
     var _g = obj_game;
     part_particles_create_colour(_g.ps, x, y, _g.pt_rock, make_colour_rgb(170, 225, 255), 8);
     _g.burst(x, y, make_colour_rgb(190, 235, 255), 18);
-    _g.play_sfx(_g.sfx.boss_hit);
+    xmas_world_sfx(_g.sfx.boss_hit);
     _g.add_score(750, x, y - 30, _by);
     xmas_make(x, y + 34, obj_xmas_ornament, { image_index: col, by: _by });
+    xmas_net_tell({ t: "xorn", x: x, y: y + 34, c: col });
     fly_off(["OW! MY ORNAMENT!", "HOW DARE YOU!", "MY TAIL! MY PRIDE!", "FINE! KEEP IT!", "I'M TELLING SANTA!"]);
 };
 

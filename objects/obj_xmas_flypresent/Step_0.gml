@@ -1,3 +1,5 @@
+// Online, the joiner's creatures copy the host's instead of thinking.
+if (net_mirror()) { mirror_step(); exit; }
 event_inherited();
 var _s = obj_game.state;
 if (_s != "play" && _s != "title" && _s != "credits") exit;
@@ -19,7 +21,7 @@ else if (rest_t == 0)
         rest_t = 230;
         swoop_x = _p.x;
         swoop_y = _p.y - 6;
-        obj_game.play_sfx(obj_game.sfx.flap);
+        xmas_world_sfx(obj_game.sfx.flap);
     }
 }
 var _nx = x + clamp((_gx - x) * 0.05, -3.4, 3.4);

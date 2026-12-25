@@ -5,3 +5,17 @@ hostile = false;
 judged = [];            // the wyverns that made up their mind about it
 size = 1.5;
 life = 400;
+if (!variable_instance_exists(id, "xid")) xid = obj_game.net_next_id++;     // online: the same number on both PCs
+net_tx = x;             // online, joiner: where the host's is
+net_ty = y;
+sent_t = 0;             // online, joiner: steps until it can touch this snake again (just parried)
+
+/// Parried by snake _by: back to the wyverns.
+send_back = function(_by)
+{
+    hostile = false;
+    by = _by;
+    judged = [];
+    vx = -vx;
+    vy = -abs(vy) - 1.5;
+};

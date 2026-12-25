@@ -10,7 +10,7 @@ if (!instance_exists(obj_xmas_home)) exit;
 var _door = id;
 with (obj_player)
 {
-    if (abs(x - _door.x) > 16 || abs(y - (_door.y - 30)) > 46) continue;
+    if (remote || hidden || abs(x - _door.x) > 16 || abs(y - (_door.y - 30)) > 46) continue;
     if (sling != "" && sling != "call") sling_end();
     if (snug != "" && snug != "call") snug_end();
     _g.burst(x, y, make_colour_rgb(140, 220, 255), 26);
@@ -25,6 +25,7 @@ with (obj_player)
     // It carries on from here, and its view is there at once.
     stats.checkpoint_x = x;
     stats.checkpoint_y = y;
+    if (xmas_net_joiner()) _g.net_event({ t: "flag", x: x, y: y });
     stats.cam_x = x - SPLIT_VIEW_W / 2;
     stats.cam_y = y - SPLIT_VIEW_H / 2;
     _g.burst(x, y, make_colour_rgb(140, 220, 255), 26);

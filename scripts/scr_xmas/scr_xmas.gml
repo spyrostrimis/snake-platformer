@@ -7,12 +7,12 @@
 /// While it's off, the game is exactly as it is without Christmas.
 ///
 /// While it's on, the title screen is decorated and its menu has CHRISTMAS TIME: two players on
-/// this PC in WINTER WONDERLAND (the room rm_winter_wonderland). Only that game has phrases, the
+/// this PC, or online (see scr_xmas_net), in WINTER WONDERLAND (the room rm_winter_wonderland). Only that game has phrases, the
 /// snakes' hats and the rest: xmas_start lends obj_game what it needs (its level, the snakes with
 /// hats, the phrases) and xmas_end gives everything back, on every way back to the title. The
 /// phrases never touch the word list, the WORDS page or the unlocked words.
 ///
-/// What belongs to Christmas: this script, the "Christmas" folder in the Asset Browser
+/// What belongs to Christmas: this script, scr_xmas_net, the "Christmas" folder in the Asset Browser
 /// (obj_xmas_*, spr_xmas_*, ts_xmas*, the room) and mus_xmas.ogg. The rest of the game only calls:
 ///     obj_game Create     xmas_init
 ///     obj_game Step       xmas_menu_items, xmas_menu_step
@@ -47,8 +47,18 @@ function xmas_in_season()
 /// Sets Christmas up. Called by obj_game at the end of its Create event, before the title's level.
 function xmas_init()
 {
-    xmas = { on: xmas_in_season(), playing: false, phrase: "", last: "", keep: undefined };
-    if (!xmas.on) return;
+    xmas = { on: xmas_in_season(), ready: false, playing: false, phrase: "", last: "", keep: undefined, pick: 0 };
+    xmas_net_init();
+    if (xmas.on) xmas_setup();
+}
+
+/// Makes the Christmas sounds, hats and sparks, and turns Christmas on (obj_game). In season that
+/// happens at the start; out of season, only when an online friend's Christmas game begins.
+function xmas_setup()
+{
+    xmas.on = true;
+    if (xmas.ready) return;
+    xmas.ready = true;
 
     music_loops[$ "mus_xmas.ogg"] = [24.595455, 111.868182];    // (printed by art_src/make_xmas_music.py)
     xmas.sfx =
@@ -94,6 +104,8 @@ function xmas_init()
     xmas.load_level = load_level;
     load_level = function(_i, _with_player)
     {
+        // (Online, the one view may still be zoomed out: see obj_xmas_ctrl.)
+        if (!split_on) camera_set_view_size(view_camera[0], 640, 360);
         if (!_with_player)
         {
             xmas_end();
@@ -108,12 +120,24 @@ function xmas_init()
     };
 }
 
-/// CHRISTMAS TIME was chosen: two players on this PC play Winter Wonderland.
+/// CHRISTMAS TIME was chosen (on this PC, or by the host in an online room): two players play
+/// Winter Wonderland.
 function xmas_start()
 {
     with (obj_game)
     {
         xmas_end();
+        xmas_lend();
+        players_n = 2;
+        new_game(0);
+    }
+}
+
+/// Lends obj_game all that the Christmas game needs (until xmas_end).
+function xmas_lend()
+{
+    with (obj_game)
+    {
         xmas.keep =
         {
             levels: levels, level_names: level_names, snakes: snakes, last_word: last_word,
@@ -145,17 +169,14 @@ function xmas_start()
         boss_start = function(_b)
         {
             play_music(_b.music);
-            clear_messages();
+            xmas_clear();
             say("WATCH OUT! IT'S " + _b.boss_name + "!", 150);
             say((_b.object_index == obj_xmas_boss) ? "HE GUARDS A PRESENT..." : "HE HOLDS THE LAST LETTER!", 120);
         };
-
-        players_n = 2;
-        new_game(0);
     }
 }
 
-/// Gives back all that xmas_start lent. (Safe to call at any time.)
+/// Gives back all that xmas_lend lent. (Safe to call at any time.)
 function xmas_end()
 {
     with (obj_game)
@@ -208,7 +229,11 @@ function xmas_level_made(_with_player)
             var _b = xmas_make(x + _w * 0.6, _floor - 80, obj_xmas_boss);
             _b.arena_x1 = x + 50;
             _b.arena_x2 = x + _w - 50;
+            _b.net_id = XNET_BOSS_ID;
         }
+        xmas.peer_tick = -1;
+        // (Online, the joiner has the host's letters.)
+        if (xmas_net_joiner()) return;
         // Not too many wrong letters.
         var _wrong = [];
         with (obj_letter) if (!word_has_letter(other.word, ch)) array_push(_wrong, id);
@@ -334,7 +359,8 @@ function xmas_draw_title()
     draw_sprite_ext(spr_xmas_hat, 0, 102, 48 + sin(_t * 0.04) * 4, 1.5, 1.5, 14, c_white, 1);
 }
 
-/// The CHRISTMAS TIME page: Left / Right swaps who plays which snake, Enter starts.
+/// The CHRISTMAS TIME page: Left / Right swaps who plays which snake, Up / Down chooses this PC
+/// or online, Enter starts.
 function xmas_menu_step(_menu)
 {
     with (obj_game)
@@ -347,7 +373,20 @@ function xmas_menu_step(_menu)
             if (music_id != -1) audio_sound_gain(music_id, music_gain() * XMAS_SONG_GAIN, 0);
         }
         if (_menu.left || _menu.right) { character = 1 - character; play_sfx(sfx.select); }
-        else if (_menu.ok) { xmas_sfx("jingle"); xmas_start(); }
+        else if (_menu.up || _menu.down) { xmas.pick = 1 - xmas.pick; play_sfx(sfx.select); }
+        else if (_menu.ok)
+        {
+            xmas_sfx("jingle");
+            if (xmas.pick == 0) xmas_start();
+            else
+            {
+                // The game's own online screens, for a room with Winter Wonderland (see scr_xmas_net).
+                xmas.room = true;
+                state = "online";
+                online_mode = "menu";
+                play_music("mus_xmas.ogg");
+            }
+        }
         else if (_menu.back) { menu_go("main"); play_music("mus_xmas.ogg"); }
     }
 }
@@ -365,7 +404,7 @@ function xmas_menu_draw()
         draw_set_colour(c_white);
         for (var _i = 0; _i < 4; _i++) xmas_lights(_i * 160, 4, _i * 160 + 160, 4, 14, 9);
         xmas_rainbow_text(320, 30, "CHRISTMAS TIME", 0.85);
-        body_text(320, 68, "Two players, one keyboard (or controllers), one WINTER WONDERLAND.", c_white, fa_center);
+        body_text(320, 68, "Two players, one WINTER WONDERLAND: together on this PC, or online.", c_white, fa_center);
         body_text(320, 84, "Find the letters of the secret Christmas phrase together!", _hint, fa_center);
         for (var _i = 0; _i < 2; _i++)
         {
@@ -381,9 +420,15 @@ function xmas_menu_draw()
         }
         title_arrow(310, 152, -1, _blink ? c_white : _hint);
         title_arrow(330, 152, 1, _blink ? c_white : _hint);
-        if (_blink) hud_text(320, 276, "PRESS ENTER TO START", 0.45, fa_center);
-        body_text(320, 304, "Psst... Santa isn't the only one who fits down a chimney.", make_colour_rgb(255, 210, 120), fa_center);
-        body_text(320, 330, "Left / Right: swap snakes    Enter: start    Esc: back", _hint, fa_center);
+        var _where = ["PLAY ON THIS PC", "PLAY ONLINE WITH A FRIEND"];
+        for (var _i = 0; _i < 2; _i++)
+        {
+            var _on = (_i == xmas.pick);
+            hud_text(320, 260 + _i * 22, _where[_i], 0.45, fa_center, _on ? (_blink ? c_white : make_colour_rgb(255, 230, 120)) : make_colour_rgb(150, 160, 200));
+            if (_on) for (var _k = -1; _k <= 1; _k += 2) draw_sprite_ext(spr_xmas_ornament, _i, 320 + _k * 150, 268 + _i * 22, 0.6, 0.6, 0, c_white, 1);
+        }
+        body_text(320, 308, "Psst... Santa isn't the only one who fits down a chimney.", make_colour_rgb(255, 210, 120), fa_center);
+        body_text(320, 330, "Up / Down: choose    Left / Right: swap snakes    Enter: OK    Esc: back", _hint, fa_center);
     }
 }
 

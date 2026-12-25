@@ -10,6 +10,7 @@ if (obj_game.state == "play")
     // back most of what they changed; a wall, a jump, a boost or a hit still counts at once.
     with (obj_player)
     {
+        if (remote) continue;       // (online: the other PC does its own)
         if (!variable_instance_exists(id, "xmas_vx")) xmas_vx = vx;
         var _on_ice = false;
         if (on_ground && hit_wall == 0 && boost_t == 0 && invuln < 100 && !ball)

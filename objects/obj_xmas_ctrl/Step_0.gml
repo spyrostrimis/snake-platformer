@@ -2,17 +2,22 @@ var _g = obj_game;
 if (_g.state != "play" && _g.state != "title" && _g.state != "credits") exit;
 
 // Santa flies past now and then, over the head of one of the snakes (or the title's view).
-if (--santa_t <= 0)
+// (Online, the host says when.)
+if (!net_mirror() && --santa_t <= 0)
 {
     santa_t = 1500 + irandom(700);
     var _x = _g.cam_x, _y = _g.cam_y + 40;
     if (_g.state == "play")
     {
-        var _v = views[irandom(array_length(_g.pl) - 1)];
+        var _k = irandom(array_length(_g.pl) - 1);
+        var _v = views[_k], _far = _g.pl[_k].inst;
         _x = _v.left;
         _y = _v.top + 95;
+        // (The friend's view is on the other PC: about where it is.)
+        if (_g.net_mode != "" && _k != _g.my_pid && instance_exists(_far)) { _x = _far.x - 320; _y = max(95, _far.y - 170); }
     }
     xmas_make(_x - 260, _y, obj_xmas_santa, {}, 60);
+    xmas_net_tell({ t: "xsanta", x: _x - 260, y: _y });
 }
 if (_g.state != "play") exit;
 
@@ -28,14 +33,14 @@ if (scene_t > 0)
     if (_s == 150 || _s == 195 || _s == 240)
     {
         with (obj_xmas_greatbell) ring();
-        if (_s == 150) { _g.clear_messages(); _g.say("THE GREAT BELL RINGS!", 80); }
+        if (_s == 150) { xmas_clear(); xmas_say("THE GREAT BELL RINGS!", 80); }
         with (obj_xmas_dreadnose) if (asleep) shield = (_s == 150) ? 0.7 : 0.4;
     }
     if (_s == 270)
     {
         with (obj_xmas_dreadnose) { wake(); quote = "WHO... WOKE... ME?!"; quote_t = 120; }
-        _g.clear_messages();
-        _g.say("DREADNOSE IS AWAKE! HE HAS THE LAST LETTER!", 150);
+        xmas_clear();
+        xmas_say("DREADNOSE IS AWAKE! HE HAS THE LAST LETTER!", 150);
     }
 }
 
@@ -68,15 +73,16 @@ if (finale_t > 0)
         for (var _k = 0; _k < array_length(_g.pl); _k++)
         {
             var _p = _g.pl[_k];
-            if (point_distance(_p.cam_x + SPLIT_VIEW_W / 2, _p.cam_y, finale_x, finale_y) > 700)
-                xmas_firework(_p.cam_x + random(SPLIT_VIEW_W), _p.cam_y + random_range(20, 130), true);
+            if (_g.net_mode != "" && _k != _g.my_pid) continue;
+            if (point_distance(_p.cam_x + vw / 2, _p.cam_y, finale_x, finale_y) > 700)
+                xmas_firework(_p.cam_x + random(vw), _p.cam_y + random_range(20, 130), true);
         }
     }
     if (finale_t mod 90 == 40) xmas_sfx("whizz");
     // (After the big letters, which would be drawn over it.)
     if (finale_t == 20)
     {
-        _g.say("FULL HEARTS FOR BOTH SNAKES!", 130);
-        if (instance_exists(finale_by)) _g.say("THE DOORWAY GOES BACK DOWN TO THE LEVEL", 170, finale_by.stats);
+        xmas_say("FULL HEARTS FOR BOTH SNAKES!", 130);
+        if (instance_exists(finale_by)) xmas_say("THE DOORWAY GOES BACK DOWN TO THE LEVEL", 170, finale_by.stats);
     }
 }
