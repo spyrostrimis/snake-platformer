@@ -98,7 +98,7 @@ From 1 December to 6 January the title screen is decorated and its menu has **CH
 
 Mini-games where Peto and Sockee play against each other, each with its own card; the wrapped presents are events still to come. Every win counts for the cup until the game is closed.
 
-- **DOWNHILL HISS**, a snowboard race of about a minute, seen from above with the screen split left and right. Left / Right turn, Down tucks (faster, but turns less), Jump hops over logs, rocks and penguins. In the air off a ramp, Jump does a trick: land it for a boost, land in the middle of it and you fall. Every three gates in a row give a boost too.
+- **DOWNHILL HISS**, a snowboard race of about a minute, seen from above with the screen split left and right, in Winter Wonderland's night. Left / Right turn, Down tucks (faster, but turns less), Jump hops over logs, rocks and penguins. In the air off a ramp, Jump does a trick: land it for a boost, land in the middle of it and you fall. Every three gates in a row give a boost too.
 - **Presents** are used with Tongue: a snowball that chases the other snake (jump at the right moment to dodge it), a gust of speed, or a snow cloud over the other snake's view. The snake behind gets the gust more often.
 - The slope is different every time. Its parts are built in `part()` in `scripts/scr_xmas_race/scr_xmas_race.gml`, and its speeds and length are at the top of that script.
 - **A new event:** add its card to `xmas_events()` in `scripts/scr_xmas_games/scr_xmas_games.gml`.

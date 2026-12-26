@@ -38,8 +38,6 @@ function xmas_games_setup()
     xmas.note_t = 0;            // steps left of "not ready yet"
     xmas.medals = [0, 0];       // events won by Peto and by Sockee since the game was opened
     xmas.race = undefined;
-    // The snakes on their boards. (Swapping red and green makes Sockee, green hat and all.)
-    xmas.riders = [spr_xmas_rider, sprite_swap_red_green(spr_xmas_rider)];
 }
 
 /// Snake _who (0 Peto, 1 Sockee) won an event.
@@ -123,11 +121,35 @@ function xmas_card(_x1, _y1, _x2, _y2, _on, _sky, _floor)
     draw_set_colour(c_white);
 }
 
-/// A snake (_who: 0 Peto, 1 Sockee) on its board, for a card or the results.
-function xmas_draw_rider(_who, _x, _y, _frame, _scale, _angle = 0, _lean = 0)
+/// Snake _who (0 Peto, 1 Sockee) from above, on its way down the screen: the same head, body and tail
+/// as in the levels. Its head is at (_x, _y) and its body lies behind it. _ang: which way it goes (0
+/// straight down, more is to the right); _face: the way its head looks (1 right, -1 left); _frame:
+/// the head's (0, 1 blinks, 2 mouth open, 3 hurt); _angs: where it went in its last steps, so its body
+/// follows in the turns; _gap: from one piece to the next; _nod: how far down its nose points.
+function xmas_draw_snake(_who, _x, _y, _ang, _face = 1, _frame = 0, _scale = 1, _angs = undefined, _gap = 9, _nod = 28, _alpha = 1)
 {
-    draw_sprite_ext(spr_xmas_board, _who, _x, _y - 2 * _scale, _scale, _scale * 0.8, _angle, c_white, 1);
-    draw_sprite_ext(obj_game.xmas.riders[_who], _frame, _x, _y, _scale, _scale, _lean, c_white, 1);
+    var _sn = obj_game.xmas.snakes[_who], _t = obj_game.frame;
+    var _n = 6, _px = [_x], _py = [_y];
+    for (var _k = 1; _k <= _n; _k++)
+    {
+        var _a = is_undefined(_angs) ? _ang + sin(_k * 1.3) * 14 : _angs[min(_k * 2, array_length(_angs) - 1)];
+        _px[_k] = _px[_k - 1] - dsin(_a) * _gap * _scale;
+        _py[_k] = _py[_k - 1] - dcos(_a) * _gap * _scale;
+    }
+    for (var _k = _n; _k >= 1; _k--)
+    {
+        var _wig = sin(_t * 0.35 + _k * 1.1) * 1.5 * _scale, _s = (1 - _k / (_n + 2) * 0.45) * _scale;
+        if (_k == _n) draw_sprite_ext(_sn.tail, 0, _px[_k] + _wig, _py[_k], _s + 0.2 * _scale, _s + 0.2 * _scale, 0, c_white, _alpha);
+        else draw_sprite_ext(_sn.body, 0, _px[_k] + _wig, _py[_k], _s, _s, 0, c_white, _alpha);
+    }
+    draw_sprite_ext(_sn.head, _frame, _x, _y - 3 * _scale, _face * _scale, _scale, -_nod * _face, c_white, _alpha);
+}
+
+/// The same snake on its snowboard, for a card.
+function xmas_draw_boarder(_who, _x, _y, _ang, _face, _frame = 0, _scale = 1)
+{
+    draw_sprite_ext(spr_xmas_board, _who, _x - dsin(_ang) * 24 * _scale, _y - dcos(_ang) * 24 * _scale + 4 * _scale, _scale, _scale, _ang, c_white, 1);
+    xmas_draw_snake(_who, _x, _y, _ang, _face, _frame, _scale);
 }
 
 /// Draws the pages "xmas_pick" and "xmas_games" (obj_game's Draw GUI, 640 x 360).
@@ -147,7 +169,7 @@ function xmas_games_menu_draw()
             {
                 var _on = _i == xmas.game_pick;
                 var _x = 40 + _i * 290, _m = _x + 135;
-                xmas_card(_x, 78, _x + 270, 252, _on, _on ? make_colour_rgb(48, 58, 130) : make_colour_rgb(30, 34, 78), 196);
+                xmas_card(_x, 78, _x + 270, 252, _on, _on ? make_colour_rgb(48, 58, 130) : make_colour_rgb(30, 34, 78), (_i == 0) ? 196 : 152);
                 var _c = _on ? c_white : make_colour_rgb(150, 150, 180);
                 if (_i == 0)
                 {
@@ -158,11 +180,11 @@ function xmas_games_menu_draw()
                 }
                 else
                 {
-                    draw_sprite_ext(spr_xmas_pine, 0, _m - 108, 204, 0.8, 0.8, 0, _c, 1);
-                    draw_sprite_ext(spr_xmas_pine, 0, _m + 108, 204, 0.8, 0.8, 0, _c, 1);
-                    draw_sprite_ext(spr_xmas_cup, 0, _m, 188 + (_on ? _bob * 3 : 0), 1, 1, 0, _c, 1);
-                    xmas_draw_rider(0, _m - 58, 208, _on ? 2 : 0, 1, 18, -4);
-                    xmas_draw_rider(1, _m + 58, 208, _on ? 2 : 0, 1, -18, 4);
+                    draw_sprite_ext(spr_xmas_pine, 0, _m - 108, 196, 0.8, 0.8, 0, _c, 1);
+                    draw_sprite_ext(spr_xmas_pine, 0, _m + 108, 196, 0.8, 0.8, 0, _c, 1);
+                    draw_sprite_ext(spr_xmas_cup, 0, _m, 182 + (_on ? _bob * 3 : 0), 1, 1, 0, _c, 1);
+                    xmas_draw_boarder(0, _m - 40, 210, 28, 1, _on ? 2 : 0);
+                    xmas_draw_boarder(1, _m + 40, 210, -28, -1, _on ? 2 : 0);
                 }
                 if (_on) xmas_rainbow_text(_m, 90, (_i == 0) ? "WINTER WONDERLAND" : "HISS-MAS GAMES", 0.42);
                 else hud_text(_m, 90, (_i == 0) ? "WINTER WONDERLAND" : "HISS-MAS GAMES", 0.42, fa_center, _dim);
@@ -186,14 +208,14 @@ function xmas_games_menu_draw()
             var _ready = variable_struct_exists(_e, "start");
             var _x = 18 + _i * 122, _m = _x + 58;
             var _c = _on ? c_white : make_colour_rgb(150, 150, 180);
-            xmas_card(_x, 80, _x + 116, 218, _on, _on ? make_colour_rgb(48, 58, 130) : make_colour_rgb(30, 34, 78), 172);
+            xmas_card(_x, 80, _x + 116, 218, _on, _on ? make_colour_rgb(48, 58, 130) : make_colour_rgb(30, 34, 78), _ready ? 130 : 172);
             hud_text(_m, 88, _e.tests, 0.32, fa_center, _on ? _gold : _dim);
             if (_ready)
             {
-                draw_sprite_ext(spr_xmas_pine, 0, _x + 18, 176, 0.5, 0.5, 0, _c, 1);
-                draw_sprite_ext(spr_xmas_pine, 0, _x + 98, 172, 0.5, 0.5, 0, _c, 1);
-                xmas_draw_rider(character, _m - 18, 178, _on ? 1 : 0, 0.9, 16, -4);
-                xmas_draw_rider(1 - character, _m + 20, 170, 0, 0.8, -14, 4);
+                draw_sprite_ext(spr_xmas_pine, 0, _x + 16, 148, 0.5, 0.5, 0, _c, 1);
+                draw_sprite_ext(spr_xmas_pine, 0, _x + 100, 146, 0.5, 0.5, 0, _c, 1);
+                xmas_draw_boarder(1 - character, _m + 26, 168, 24, 1, 0, 0.8);
+                xmas_draw_boarder(character, _m - 12, 180, 24, 1, _on ? 2 : 0, 0.9);
             }
             else draw_sprite_ext(spr_xmas_present, 0, _m, 192, 0.7, 0.7, _on ? sin(frame * 0.3) * 4 : 0, _c, 1);
             body_text(_m, 199, _ready ? _e.kind : "Opens soon", _on ? _gold : _dim, fa_center);
