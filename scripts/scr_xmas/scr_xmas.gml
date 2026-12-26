@@ -81,6 +81,12 @@ function xmas_setup()
         howl: sfx_sweep(150, 560, "saw", 1.1, 0.24),
         bell: xmas_bell_sound(),
         magic: sfx_notes([784, 988, 1175, 1568, 1976, 2349], "triangle", 0.6, 0.3),
+        // The snowboard race: a present is a snowball, a gust or a blizzard; and what they do.
+        got_ball: sfx_notes([330, 523, 330, 523], "sine", 0.36, 0.45),
+        got_gust: sfx_notes([1047, 1319, 1568, 2093, 2637, 3136], "square", 0.3, 0.1),
+        got_storm: xmas_wind_sound(0.8, 0.5),
+        storm: xmas_wind_sound(1.8, 0.7),
+        scrape: sfx_sweep(0, 0, "noise", 0.22, 0.3),
     };
     // A firework's sparks: far and slow to fall.
     xmas.pt_fire = part_type_create();
@@ -206,6 +212,23 @@ function xmas_bell_sound()
         var _t = _i / SFX_RATE, _v = 0;
         for (var _k = 0; _k < 5; _k++) _v += _a[_k] * sin(_t * _f[_k] * 2 * pi) * exp(-_t * (1.2 + _k * 0.7));
         buffer_write(_buffer, buffer_s16, round(_v * min(1, _i / 60) * min(1, (_n - _i) / 2000) * 0.75 * 32767));
+    }
+    return { sound: audio_create_buffer_sound(_buffer, buffer_s16, SFX_RATE, 0, _n * 2, audio_mono), buffer: _buffer };
+}
+
+/// The wind of a blizzard: it swells and dies down, with a whistle in it.
+function xmas_wind_sound(_seconds, _volume)
+{
+    var _n = floor(SFX_RATE * _seconds);
+    var _buffer = buffer_create(_n * 2, buffer_fixed, 2);
+    var _low = 0, _phase = 0;
+    for (var _i = 0; _i < _n; _i++)
+    {
+        var _t = _i / _n, _env = sin(_t * pi);
+        _low += (random_range(-1, 1) - _low) * (0.06 + 0.16 * _env);
+        _phase += (650 + 500 * _env + 60 * sin(_t * _seconds * 40)) / SFX_RATE;
+        var _v = _low * 1.6 + 0.16 * sin(_phase * 2 * pi);
+        buffer_write(_buffer, buffer_s16, round(clamp(_v * _env * _volume, -1, 1) * 32767));
     }
     return { sound: audio_create_buffer_sound(_buffer, buffer_s16, SFX_RATE, 0, _n * 2, audio_mono), buffer: _buffer };
 }

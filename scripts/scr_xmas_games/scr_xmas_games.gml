@@ -13,12 +13,15 @@ function xmas_events()
     [
         {
             name: "DOWNHILL HISS", kind: "Snowboard race", tests: "SPEED",
-            about: "First down the mountain wins! Gates in a row and tricks off the ramps make you faster.",
+            about: "First down the mountain wins! Go through the red flags, and do tricks off the ramps, to get faster.",
             start: function() { xmas_race_start(); },
             keys: function(_ks)
             {
-                return ["Turn: " + act_text(_ks, "left") + ", " + act_text(_ks, "right") + "    Tuck (faster): " + act_text(_ks, "down"),
+                // (On a controller the left stick always works too.)
+                var _st = set_uses_pad(_ks) ? "Stick / " : "";
+                return ["Turn: " + _st + act_text(_ks, "left") + ", " + act_text(_ks, "right") + "    Tuck (faster): " + _st + act_text(_ks, "down"),
                         "Jump, and a trick in the air: " + act_text(_ks, "jump"),
+                        "Brake, and throw snow behind you: " + act_text(_ks, "parry"),
                         "Use your present: " + act_text(_ks, "tongue")];
             },
         },
@@ -53,6 +56,39 @@ function xmas_games_back()
     }
 }
 
+/// True if player _pid (0 or 1) plays with a controller, but there is none for it.
+function xmas_pad_missing(_pid)
+{
+    return set_uses_pad(control_set(_pid, 2)) && array_length(player_pads(_pid, 2)) == 0;
+}
+
+/// Goes round who plays with what: both on the keyboard, player 2 on a controller, player 1, both.
+/// (The same choice as in Options, and saved like it.)
+function xmas_devices_turn(_step)
+{
+    var _d = obj_game.settings.devices;
+    var _at = ((_d.p2 == "pad") ? 1 : 0) + ((_d.p1 == "pad") ? 2 : 0);
+    _at = (_at + _step + 4) mod 4;
+    _d.p2 = ((_at & 1) != 0) ? "pad" : "keyboard";
+    _d.p1 = ((_at & 2) != 0) ? "pad" : "keyboard";
+    settings_save(obj_game.settings);
+}
+
+/// Key _key in a hint, with the controller's button for the same if one is plugged in: "Enter / A".
+function xmas_hint_key(_key, _button)
+{
+    return _key + ((array_length(gamepads_connected()) > 0) ? " / " + _button : "");
+}
+
+/// The first key (or controller button) for _act in key set _ks: short, for the screen of a game.
+function xmas_first_key(_ks, _act)
+{
+    var _pad = set_uses_pad(_ks), _s = obj_game.settings;
+    var _list = _pad ? _s.pads[$ _ks][$ _act] : _s.keys[$ _ks][$ _act];
+    for (var _i = 0; _i < array_length(_list); _i++) if (_list[_i] >= 0) return _pad ? pad_name(_list[_i]) : string_replace(string_replace(key_name(_list[_i]), "Left Ctrl", "L Ctrl"), "Right Ctrl", "R Ctrl");
+    return "-";
+}
+
 /// One step of the pages "xmas_pick" and "xmas_games" (obj_game).
 function xmas_games_menu_step(_menu)
 {
@@ -82,11 +118,12 @@ function xmas_games_menu_step(_menu)
         var _all = xmas_events();
         var _n = array_length(_all);
         if (_menu.left || _menu.right) { xmas.event = (xmas.event + (_menu.right ? 1 : _n - 1)) mod _n; xmas.note_t = 0; play_sfx(sfx.select); }
+        else if (_menu.up || _menu.down) { xmas_devices_turn(_menu.down ? 1 : -1); xmas.note_t = 0; play_sfx(sfx.select); }
         else if (_menu.back) { xmas.note_t = 0; menu_go("xmas_pick"); }
         else if (_menu.ok)
         {
             var _e = _all[xmas.event];
-            if (variable_struct_exists(_e, "start")) { xmas_sfx("jingle"); _e.start(); }
+            if (variable_struct_exists(_e, "start") && !xmas_pad_missing(0) && !xmas_pad_missing(1)) { xmas_sfx("jingle"); _e.start(); }
             else { xmas.note_t = 150; play_sfx(sfx.wrong); }
         }
     }
@@ -125,8 +162,9 @@ function xmas_card(_x1, _y1, _x2, _y2, _on, _sky, _floor)
 /// as in the levels. Its head is at (_x, _y) and its body lies behind it. _ang: which way it goes (0
 /// straight down, more is to the right); _face: the way its head looks (1 right, -1 left); _frame:
 /// the head's (0, 1 blinks, 2 mouth open, 3 hurt); _angs: where it went in its last steps, so its body
-/// follows in the turns; _gap: from one piece to the next; _nod: how far down its nose points.
-function xmas_draw_snake(_who, _x, _y, _ang, _face = 1, _frame = 0, _scale = 1, _angs = undefined, _gap = 9, _nod = 28, _alpha = 1)
+/// follows in the turns; _gap: from one piece to the next; _nod: how far down its nose points;
+/// _dig: its tail is in the snow, braking (1 deep, 0 not).
+function xmas_draw_snake(_who, _x, _y, _ang, _face = 1, _frame = 0, _scale = 1, _angs = undefined, _gap = 9, _nod = 28, _alpha = 1, _dig = 0)
 {
     var _sn = obj_game.xmas.snakes[_who], _t = obj_game.frame;
     var _n = 6, _px = [_x], _py = [_y];
@@ -138,7 +176,7 @@ function xmas_draw_snake(_who, _x, _y, _ang, _face = 1, _frame = 0, _scale = 1, 
     }
     for (var _k = _n; _k >= 1; _k--)
     {
-        var _wig = sin(_t * 0.35 + _k * 1.1) * 1.5 * _scale, _s = (1 - _k / (_n + 2) * 0.45) * _scale;
+        var _wig = (sin(_t * 0.35 + _k * 1.1) * 1.5 + ((_k >= _n - 1) ? sin(_t * 1.3) * (_k - _n + 2) * 5 * _dig : 0)) * _scale, _s = (1 - _k / (_n + 2) * 0.45) * _scale;
         if (_k == _n) draw_sprite_ext(_sn.tail, 0, _px[_k] + _wig, _py[_k], _s + 0.2 * _scale, _s + 0.2 * _scale, 0, c_white, _alpha);
         else draw_sprite_ext(_sn.body, 0, _px[_k] + _wig, _py[_k], _s, _s, 0, c_white, _alpha);
     }
@@ -148,7 +186,7 @@ function xmas_draw_snake(_who, _x, _y, _ang, _face = 1, _frame = 0, _scale = 1, 
 /// The same snake on its snowboard, for a card.
 function xmas_draw_boarder(_who, _x, _y, _ang, _face, _frame = 0, _scale = 1)
 {
-    draw_sprite_ext(spr_xmas_board, _who, _x - dsin(_ang) * 24 * _scale, _y - dcos(_ang) * 24 * _scale + 4 * _scale, _scale, _scale, _ang, c_white, 1);
+    draw_sprite_ext(spr_xmas_board, _who, _x - dsin(_ang) * 16 * _scale, _y - dcos(_ang) * 16 * _scale + 4 * _scale, _scale, _scale, _ang, c_white, 1);
     xmas_draw_snake(_who, _x, _y, _ang, _face, _frame, _scale);
 }
 
@@ -194,7 +232,7 @@ function xmas_games_menu_draw()
             body_text(320, 272, _about, c_white, fa_center);
             if (xmas.note_t > 0) body_text(320, 294, "The Hiss-mas Games are only for two players on one PC, for now.", make_colour_rgb(255, 170, 120), fa_center);
             else body_text(320, 294, (xmas.pick == 0) ? "On this PC" : "Online with a friend", _hint, fa_center);
-            body_text(320, 330, "Left / Right: choose    Enter: OK    Esc: back", _hint, fa_center);
+            body_text(320, 330, "Left / Right: choose    " + xmas_hint_key("Enter", "A") + ": OK    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);
             return;
         }
 
@@ -228,9 +266,16 @@ function xmas_games_menu_draw()
             for (var _i = 0; _i < 2; _i++)
             {
                 var _sn = snakes[(_i == 0) ? character : 1 - character];
-                var _lines = _e.keys((_i == 0) ? "p1" : "p2");
-                hud_text(170 + _i * 300, 270, "P" + string(_i + 1) + " " + _sn.name, 0.32, fa_center, _sn.colour);
-                for (var _k = 0; _k < array_length(_lines); _k++) body_text(170 + _i * 300, 283 + _k * 13, _lines[_k], c_white, fa_center);
+                var _ks = (_i == 0) ? "p1" : "p2", _lines = _e.keys(_ks);
+                hud_text(170 + _i * 300, 268, "P" + string(_i + 1) + " " + _sn.name + ": " + (set_uses_pad(_ks) ? "CONTROLLER" : "KEYBOARD"), 0.32, fa_center, _sn.colour);
+                if (xmas_pad_missing(_i))
+                {
+                    var _red = (xmas.note_t > 0 && (frame div 8) mod 2 == 0) ? c_white : make_colour_rgb(255, 170, 120);
+                    body_text(170 + _i * 300, 289, (array_length(gamepads_connected()) == 0) ? "No controller is plugged in." : "Only one controller is plugged in.", _red, fa_center);
+                    body_text(170 + _i * 300, 302, "Plug one in, or change it with Up / Down.", _red, fa_center);
+                    continue;
+                }
+                for (var _k = 0; _k < array_length(_lines); _k++) body_text(170 + _i * 300, 281 + _k * 13, _lines[_k], c_white, fa_center);
             }
         }
         else
@@ -238,7 +283,7 @@ function xmas_games_menu_draw()
             hud_text(320, 236, "A PRESENT FOR LATER", 0.5, fa_center, _gold);
             body_text(320, 264, "An event of " + string_lower(_e.tests) + ". No peeking!", (xmas.note_t > 0) ? make_colour_rgb(255, 170, 120) : c_white, fa_center);
         }
-        body_text(320, 338, "Left / Right: choose    Enter: play    Esc: back", _hint, fa_center);
+        body_text(320, 338, "Left / Right: choose    Up / Down: keyboard or controller    " + xmas_hint_key("Enter", "A") + ": play    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);
         // Who won how many.
         if (xmas.medals[0] + xmas.medals[1] > 0)
         {

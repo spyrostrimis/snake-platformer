@@ -657,14 +657,15 @@ save("spr_xmas_greatbell_0", 164, 184, f"""<circle cx="82" cy="164" r="17" fill=
 
 # ---------- HISS-MAS GAMES: the snowboard race ----------
 # (The snakes on the boards are the game's own.)
-def board(f):       # from above, its nose down the slope: Santa's paint, like his sleigh. 0 red, 1 green
+def board(f):       # from above, its nose down the slope: Santa's paint, like his sleigh. 0 red, 1 green.
+                    # (Shorter than a snake: its tail hangs off the end.)
     c = ("red", "green")[f]
-    return f"""<path d="M4 16 Q4 2 14 2 Q24 2 24 16 V74 Q24 90 14 90 Q4 90 4 74 Z" fill="url(#{c})" stroke="{INK}" stroke-width="2.2"/>
-    <path d="M7.4 16 Q7.4 5.4 14 5.4 Q20.6 5.4 20.6 16 V74 Q20.6 86.6 14 86.6 Q7.4 86.6 7.4 74 Z" fill="none" stroke="url(#gold)" stroke-width="1.8"/>
-    <circle cx="14" cy="13" r="2" fill="#fff"/>{star(14, 78, 5.6, sw=1.2)}"""
+    return f"""<path d="M4 16 Q4 2 14 2 Q24 2 24 16 V54 Q24 70 14 70 Q4 70 4 54 Z" fill="url(#{c})" stroke="{INK}" stroke-width="2.2"/>
+    <path d="M7.4 16 Q7.4 5.4 14 5.4 Q20.6 5.4 20.6 16 V54 Q20.6 66.6 14 66.6 Q7.4 66.6 7.4 54 Z" fill="none" stroke="url(#gold)" stroke-width="1.8"/>
+    <circle cx="14" cy="13" r="2" fill="#fff"/>{star(14, 58, 5.6, sw=1.2)}"""
 
 
-for f in range(2): save(f"spr_xmas_board_{f}", 28, 92, board(f))
+for f in range(2): save(f"spr_xmas_board_{f}", 28, 72, board(f))
 
 
 def drift(f):       # a little wave of snow: white on top, blue under it, like the ground's edge
@@ -676,12 +677,12 @@ def drift(f):       # a little wave of snow: white on top, blue under it, like t
 for f in range(3): save(f"spr_xmas_drift_{f}", *((92, 22, drift(f)[2]) if f == 0 else (92, 22, f'<g transform="translate({(92 - drift(f)[0]) / 2:.0f} 1)">{drift(f)[2]}</g>')))
 
 
-def gateflag(f):    # 0 red, 1 blue, 2 passed
-    c = ("url(#red)", "#3f8cff", "url(#gold)")[f]
+def gateflag(f):    # 0 red, 1 green: passed
+    c = ("url(#red)", "url(#green)")[f]
     return f'<path d="M8 4 V52" stroke="{INK}" stroke-width="5.6" stroke-linecap="round"/><path d="M8 4 V52" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M9 5 Q18 1 25 6 Q31 9 36 6 V23 Q30 27 24 23 Q17 19 9 23 Z" fill="{c}" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 9 Q18 6 23 9" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.7"/><ellipse cx="8" cy="53" rx="7" ry="2.6" fill="#fff" stroke="#8fb4dc" stroke-width="1"/>'
 
 
-for f in range(3): save(f"spr_xmas_gate_{f}", 40, 58, gateflag(f))
+for f in range(2): save(f"spr_xmas_gate_{f}", 40, 58, gateflag(f))
 
 save("spr_xmas_log_0", 116, 34, f"""<rect x="10" y="9" width="96" height="20" rx="9" fill="#8a5a2c" stroke="{INK}" stroke-width="2"/>
 <path d="M22 17 H46 M58 23 H84 M30 25 H42 M70 16 H90" stroke="#5e3a18" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="102" cy="19" rx="7" ry="10" fill="#e0b070" stroke="{INK}" stroke-width="2"/><ellipse cx="102" cy="19" rx="3.4" ry="5" fill="none" stroke="#a8743a" stroke-width="1.5"/>
@@ -696,10 +697,12 @@ save("spr_xmas_icepatch_0", 176, 100, """<path d="M20 30 Q50 4 96 9 Q150 6 168 4
 <path d="M42 38 L70 22 M40 54 L92 24 M104 76 L146 46 M126 74 L150 58" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity="0.8"/><path d="M84 52 l14 8 l-4 12 M98 60 l16 -4" stroke="#4a9ad0" stroke-width="1.6" fill="none"/>""")
 
 
-def item(f):        # what a present gives: 0 a snowball, 1 a gust of speed, 2 a snow cloud
+def item(f):        # what a present gives: 0 a snowball, 1 a gust of speed, 2 a blizzard
     if f == 0: return '<circle cx="18" cy="18" r="13" fill="url(#ball)" stroke="#4a6aa0" stroke-width="2"/><path d="M10 15 q3 -5 8 -5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M20 26 q5 -1 7 -6" stroke="#7a9cd0" stroke-width="2" fill="none" stroke-linecap="round"/>'
     if f == 1: return f'<path d="M21 2 L7 20 H16 L13 34 L29 14 H20 Z" fill="url(#gold)" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>'
-    return f'<path d="M9 22 Q2 21 3 15 Q4 9 10 10 Q12 3 20 4 Q27 4 28 11 Q34 11 34 17 Q33 22 27 22 Z" fill="#8fa4d8" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/><g stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M10 27 v0.1 M18 27 v0.1 M26 27 v0.1 M14 32 v0.1 M22 32 v0.1"/></g>'
+    w = "M3 12 H20 Q27 12 27 7 Q27 3 23 3 Q19 3 19 7 M3 19 H28 Q34 19 34 14.5 Q34 11 30.5 11 M3 26 H18 Q24 26 24 30.5 Q24 34 20.5 34 Q17 34 17 31"
+    fl = "".join(f'<g transform="translate({x} {y}) rotate({k * 60})"><path d="M0 0 V-3.6"/></g>' for x, y in ((8, 6), (30, 27)) for k in range(6))
+    return f'<path d="{w}" stroke="{INK}" stroke-width="6" fill="none" stroke-linecap="round"/><g stroke="{INK}" stroke-width="4" stroke-linecap="round">{fl}</g><path d="{w}" stroke="#bfe6ff" stroke-width="3" fill="none" stroke-linecap="round"/><g stroke="#fff" stroke-width="1.7" stroke-linecap="round">{fl}</g>'
 
 
 for f in range(3): save(f"spr_xmas_item_{f}", 36, 36, item(f))

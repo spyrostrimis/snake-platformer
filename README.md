@@ -96,10 +96,10 @@ From 1 December to 6 January the title screen is decorated and its menu has **CH
 
 #### HISS-MAS GAMES
 
-Mini-games where Peto and Sockee play against each other, each with its own card; the wrapped presents are events still to come. Every win counts for the cup until the game is closed.
+Mini-games where Peto and Sockee play against each other, each with its own card; the wrapped presents are events still to come. Every win counts for the cup until the game is closed. Up / Down on the cards' page chooses who plays with the keyboard and who with a controller (the same setting as in Options).
 
-- **DOWNHILL HISS**, a snowboard race of about a minute, seen from above with the screen split left and right, in Winter Wonderland's night. Left / Right turn, Down tucks (faster, but turns less), Jump hops over logs, rocks and penguins. In the air off a ramp, Jump does a trick: land it for a boost, land in the middle of it and you fall. Every three gates in a row give a boost too.
-- **Presents** are used with Tongue: a snowball that chases the other snake (jump at the right moment to dodge it), a gust of speed, or a snow cloud over the other snake's view. The snake behind gets the gust more often.
+- **DOWNHILL HISS**, a snowboard race of about a minute, seen from above with the screen split left and right, in Winter Wonderland's night. Left / Right turn, Down tucks (faster, but turns less), Jump hops over logs and rocks, and Parry puts the tail in the snow: it brakes by a fifth and throws snow behind, which covers the other snake's view for half a second if it hits (every 2 seconds at most). In the air off a ramp, Jump does a trick: land it for a boost, land in the middle of it and you fall. Going through a pair of red flags turns them green and gives a boost. Snakes that touch push each other aside. On a controller: stick or D-pad to turn and tuck, A to jump, X for the present, RT / LT for the tail, Start pauses and Back quits from the pause; if a controller comes unplugged the race waits for it.
+- **Presents** are used with Tongue; a new one takes the place of the one you have. A snowball chases the other snake if it's within 50 m (jump at the right moment to dodge it), a gust gives speed, and a blizzard goes straight down or up the slope to the other snake and slows it to 80% for 3 seconds (steer out of its way). The snake behind gets the gust more often.
 - The slope is different every time. Its parts are built in `part()` in `scripts/scr_xmas_race/scr_xmas_race.gml`, and its speeds and length are at the top of that script.
 - **A new event:** add its card to `xmas_events()` in `scripts/scr_xmas_games/scr_xmas_games.gml`.
 
