@@ -25,6 +25,7 @@
 #macro XMAS_SONG_GAIN 0.6       // it's recorded louder than the game's own tunes
 #macro TREE_NEEDS 5             // the ornaments the big tree needs
 #macro CANNON_FULL 90           // steps of holding Tongue that fill a snowball cannon's meter
+#macro CANNON_WAIT 50           // steps after a shot until the cannon can be charged again
 #macro CANNON_GRAVITY 0.18      // how a cannon's snowball falls
 
 /// The phrases, one picked at random each time (never the same twice in a row).

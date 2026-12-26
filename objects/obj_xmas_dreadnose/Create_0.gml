@@ -41,8 +41,11 @@ arena_x2 = x + 700;            // (to the end of the level: no safe place behind
 speak = function(_lines) { quote = _lines[irandom(array_length(_lines) - 1)]; quote_t = 110; };
 
 is_harmless = function() { return asleep; };
-base_in_arena = snake_in_arena;
-snake_in_arena = function(_p) { return !asleep && shield <= 0 && base_in_arena(_p); };
+/// (Level with where he stands, not where he is: flying, he still sees the snakes on the ground.)
+snake_in_arena = function(_p)
+{
+    return !asleep && shield <= 0 && instance_exists(_p) && !_p.hidden && _p.x > arena_x1 - 16 && _p.x < arena_x2 + 16 && abs(_p.y - (foot_y - hh)) < 240;
+};
 spiky_back = function() { return state == "charge" || state == "sky"; };
 touch_safe = function(_p = noone) { return asleep || !active || state == "stuck"; };
 

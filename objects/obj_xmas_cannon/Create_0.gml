@@ -6,7 +6,7 @@ gunner = noone;
 aim = 60;                   // degrees: 0 to the right, 90 straight up, 180 to the left
 charge = 0;                 // steps Tongue has been held
 armed = false;              // Tongue was let go since it climbed on (or last fired)
-wait = 0;                   // steps until it can fire again
+wait = 0;                   // steps until the next snowball is in (see CANNON_WAIT)
 kick = 0;                   // the barrel's recoil
 
 /// The speed of a shot charged _c steps.
@@ -82,7 +82,7 @@ fire = function(_p)
     // (Online, the host makes the snowball.)
     if (xmas_net_joiner()) _g.net_event({ t: "xfire", i: net_id, x: _m[0], y: _m[1], vx: _vx, vy: _vy });
     else xmas_make(_m[0], _m[1], obj_xmas_shot, { vx: _vx, vy: _vy, by: _p });
-    wait = 18;
+    wait = CANNON_WAIT;
     kick = 12;
     armed = false;
     if (xmas_net_joiner()) xmas_sfx("cannon"); else xmas_world_sfx(_g.xmas.sfx.cannon);

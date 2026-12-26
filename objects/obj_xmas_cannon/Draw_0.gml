@@ -23,6 +23,12 @@ for (var _i = 0; _i < 3; _i++)
     draw_set_colour(_cols[_i]);
     draw_rectangle(x - 48 + _i * 32, y + 9, x - 48 + _i * 32 + 30 * _k, y + 17, false);
 }
+// The next snowball on its way in: a thin icy line that fills up.
+if (wait > 0)
+{
+    draw_set_colour(make_colour_rgb(150, 210, 255));
+    draw_rectangle(x - 48, y + 12, x - 48 + 94 * (1 - wait / CANNON_WAIT), y + 14, false);
+}
 draw_set_colour(c_white);
 draw_roundrect(x - 51, y + 6, x + 51, y + 20, true);
 var _m = muzzle(), _sp = shot_speed(charge);

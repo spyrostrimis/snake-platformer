@@ -194,7 +194,8 @@ switch (state)
             _b.image_angle = 0;
             xmas_world_sfx(_g.sfx.throw_);
         }
-        if ((facing < 0 && x <= arena_x1 + 8) || (facing > 0 && x >= arena_x2 - 8))
+        // (The level's end stops him a little before the end of his arena.)
+        if ((facing < 0 && x <= arena_x1 + 8) || (facing > 0 && x >= arena_x2 - 8) || hit_wall == facing)
         {
             facing = -facing;
             if (--runs <= 0)
