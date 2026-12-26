@@ -132,7 +132,7 @@ function note_step()
         note_text = text_clean(keyboard_string, NOTE_MAX_LEN, false);
         keyboard_string = note_text;
     }
-    if (keyboard_check_pressed(vk_enter))
+    if (enter_pressed())
     {
         // Enter on an empty note with no screenshot is just a cancel.
         if (string_trim(note_text) != "" || note_keep_shot) note_save();

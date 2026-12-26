@@ -349,10 +349,29 @@ function any_pad_pressed(_btn)
     return false;
 }
 
+/// True while an Alt key is down. (On Windows it asks the keyboard itself: after Alt+Tab the
+/// game can miss Alt coming back up.)
+function alt_held() { return (os_type == os_windows) ? keyboard_check_direct(vk_alt) : keyboard_check(vk_alt); }
+
+/// True if Enter was pressed this step on its own: Alt+Enter is for full screen, never an "OK".
+function enter_pressed() { return keyboard_check_pressed(vk_enter) && !alt_held(); }
+
+/// True if Alt+Enter was pressed this step (full screen on / off).
+function alt_enter_pressed() { return keyboard_check_pressed(vk_enter) && alt_held(); }
+
+/// Stops Alt (with Space, which is Jump, or another key) from opening the menu in the corner of
+/// the window. That menu is Windows' own, so a small DLL does it: see native/snag_window.c.
+function window_alt_menu_off()
+{
+    if (os_type != os_windows || !file_exists("snag_window.dll")) return false;
+    var _f = external_define("snag_window.dll", "snag_alt_menu_off", dll_cdecl, ty_real, 0);
+    return external_call(_f) > 0;
+}
+
 /// "OK" on the menus: Enter or Space, or A / Start on any gamepad.
 function menu_confirm()
 {
-    return keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space) || any_pad_pressed(gp_face1) || any_pad_pressed(gp_start);
+    return enter_pressed() || keyboard_check_pressed(vk_space) || any_pad_pressed(gp_face1) || any_pad_pressed(gp_start);
 }
 
 /// The run state (score, lives, hearts...) of the snake instance _inst. Without one

@@ -29,6 +29,15 @@ sound_on = true;        // M mutes and unmutes everything (the music keeps going
 // ---------- Options (keys, volumes, display, developer), saved in settings.ini ----------
 settings = settings_load();
 window_set_fullscreen(settings.fullscreen);
+window_alt_menu_off();
+
+/// Full screen on or off (Alt+Enter anywhere, or the Options), saved right away.
+toggle_fullscreen = function()
+{
+    settings.fullscreen = !settings.fullscreen;
+    window_set_fullscreen(settings.fullscreen);
+    settings_save(settings);
+};
 
 /// The music's gain for the Music volume option (0-10); silent while muted.
 music_gain = function() { return sound_on ? 0.7 * settings.music / 10 : 0; };

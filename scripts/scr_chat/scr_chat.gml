@@ -240,7 +240,7 @@ function chat_step()
         if (keyboard_check_pressed(vk_right)) chat_pick_i = (chat_pick_i + 1) mod _n;
         if (keyboard_check_pressed(vk_up))    chat_pick_i = (chat_pick_i + _n - EMOJI_PICK_COLS) mod _n;
         if (keyboard_check_pressed(vk_down))  chat_pick_i = (chat_pick_i + EMOJI_PICK_COLS) mod _n;
-        if (keyboard_check_pressed(vk_enter))
+        if (enter_pressed())
         {
             if (string_length(chat_text) < CHAT_MAX_LEN) chat_text += chr(EMOJI_BASE + chat_pick_i);
             keyboard_string = chat_text;
@@ -256,7 +256,7 @@ function chat_step()
         chat_text = text_clean(chat_shortcuts(keyboard_string), CHAT_MAX_LEN, true);
         keyboard_string = chat_text;
     }
-    if (keyboard_check_pressed(vk_enter))
+    if (enter_pressed())
     {
         var _m = string_trim(chat_text);
         if (_m != "")

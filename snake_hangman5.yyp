@@ -30,6 +30,7 @@
     {"$GMIncludedFile":"","%Name":"mus_swamps.ogg","CopyToMask":-1,"filePath":"","name":"mus_swamps.ogg","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"mus_volcano.ogg","CopyToMask":-1,"filePath":"","name":"mus_volcano.ogg","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"mus_xmas.ogg","CopyToMask":-1,"filePath":"","name":"mus_xmas.ogg","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"snag_window.dll","CopyToMask":-1,"filePath":"","name":"snag_window.dll","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
   ],
   "isEcma":false,
   "LibraryEmitters":[],

@@ -1,6 +1,7 @@
 /// The run's state machine; the snake and creatures update themselves only during play.
 
 frame++;
+if (alt_enter_pressed()) toggle_fullscreen();
 music_loop_step();
 for (var _k = 0; _k < array_length(pl); _k++)
 {
@@ -150,8 +151,7 @@ switch (state)
                     case "fullscreen":
                         if (_menu.ok || _step != 0)
                         {
-                            settings.fullscreen = !settings.fullscreen;
-                            window_set_fullscreen(settings.fullscreen);
+                            toggle_fullscreen();
                             play_sfx(sfx.select);
                         }
                         break;
@@ -236,7 +236,7 @@ switch (state)
                 var _down = keyboard_check_pressed(vk_down) || any_pad_pressed(gp_padd);
                 var _left = keyboard_check_pressed(vk_left) || any_pad_pressed(gp_padl);
                 var _right = keyboard_check_pressed(vk_right) || any_pad_pressed(gp_padr);
-                var _ok = keyboard_check_pressed(vk_enter) || any_pad_pressed(gp_face1);
+                var _ok = enter_pressed() || any_pad_pressed(gp_face1);
                 var _rows_n = _back_row + 1;
                 if (_up || _down) { keys_row = (keys_row + (_down ? 1 : _rows_n - 1)) mod _rows_n; play_sfx(sfx.select); }
                 else if (keys_row == 0)
@@ -320,14 +320,14 @@ switch (state)
                 }
                 keyboard_string = _t;
                 online_ip = _t;
-                if (keyboard_check_pressed(vk_enter) && string_length(_t) >= 7) { play_sfx(sfx.select); keyboard_string = ""; online_mode = "type"; }
+                if (enter_pressed() && string_length(_t) >= 7) { play_sfx(sfx.select); keyboard_string = ""; online_mode = "type"; }
                 else if (_esc) { play_sfx(sfx.select); online_mode = "menu"; }
                 break;
 
             case "type":
                 online_code = net_clean_code(keyboard_string);
                 keyboard_string = online_code;
-                if (keyboard_check_pressed(vk_enter) && string_length(online_code) == NET_CODE_LEN)
+                if (enter_pressed() && string_length(online_code) == NET_CODE_LEN)
                 {
                     play_sfx(sfx.select);
                     if (online_ip != "") net.join_ip(online_ip, online_code); else net.join(online_code);
@@ -345,7 +345,7 @@ switch (state)
                 {
                     // Left / Right: the host's snake (the friend gets the other one).
                     if (_menu.left || _menu.right) { character = 1 - character; play_sfx(sfx.select); }
-                    if (keyboard_check_pressed(vk_enter)) { play_sfx(sfx.select); players_n = 2; new_game(0); }
+                    if (enter_pressed()) { play_sfx(sfx.select); players_n = 2; new_game(0); }
                     else
                     {
                         for (var _i = 0; _i < min(array_length(levels), 9); _i++)

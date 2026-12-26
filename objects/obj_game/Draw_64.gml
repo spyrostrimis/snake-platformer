@@ -51,7 +51,7 @@ switch (state)
                 xmas_draw_title();
                 var _items = xmas_menu_items(["1 PLAYER", "2 PLAYERS", "WORDS", "OPTIONS", "ABOUT", "QUIT GAME"]);
                 menu_list(320, 170, _items, menu_sel.main, (array_length(_items) > 6) ? 22 : 25, 0.55);
-                body_text(320, 330, "Arrows: choose    Enter: OK    M: sound on / off", _hint_col, fa_center);
+                body_text(320, 330, "Arrows: choose    Enter: OK    M: sound on / off    Alt+Enter: full screen", _hint_col, fa_center);
                 break;
 
             case "solo":
@@ -204,6 +204,8 @@ switch (state)
                     body_text(320, 310, "F3 in any game writes a note (and a screenshot) to notes.txt on this PC.", make_colour_rgb(255, 170, 90), fa_center);
                 else if (_sel_row == "show_boxes")
                     body_text(320, 310, "Green: snakes    Red: creatures    Orange: thrown things    Blue: items    White: ground", make_colour_rgb(255, 170, 90), fa_center);
+                else if (_sel_row == "fullscreen")
+                    body_text(320, 310, "Alt+Enter does this too, anywhere in the game.", _hint_col, fa_center);
                 else if (string_pos("dev_", _sel_row) == 1 || _sel_row == "no_damage" || _sel_row == "show_fps")
                     body_text(320, 310, "Developer options, for testing: they change games on this PC only, not online.", make_colour_rgb(255, 170, 90), fa_center);
                 body_text(320, 330, "Up / Down: choose    Left / Right: change    Enter: OK    Esc: back", _hint_col, fa_center);
