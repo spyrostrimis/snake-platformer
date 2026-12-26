@@ -1,9 +1,15 @@
-/// Async HTTP: answers from the relay (ntfy.sh).
+/// Async HTTP: answers from the relay (ntfy.sh), and the STUN servers' IPv4 numbers.
 var _id = string(async_load[? "id"]);
 if (!variable_struct_exists(http_kind, _id)) exit;
 if (async_load[? "status"] == 1) exit;      // still downloading
 var _kind = http_kind[$ _id];
 variable_struct_remove(http_kind, _id);
+
+if (string_copy(_kind, 1, 6) == "lookup")
+{
+    if (async_load[? "status"] == 0) stun_looked_up(real(string_digits(_kind)), async_load[? "result"]);
+    exit;
+}
 
 var _http = async_load[? "http_status"];
 if (async_load[? "status"] < 0 || _http < 200 || _http >= 300)

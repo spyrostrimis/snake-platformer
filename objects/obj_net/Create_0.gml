@@ -17,6 +17,7 @@ nonce = irandom(2147483000) + 1;   // tells our packets and messages apart from 
 
 // What the STUN servers see: our public address.
 stun_servers = [["stun.l.google.com", 19302], ["stun1.l.google.com", 19302], ["stun.cloudflare.com", 3478]];
+stun_v4 = [];       // the same servers as [IPv4 number, port] (see stun_lookup)
 stun_txn = [];      // transaction ids sent (one per server)
 stun_ports = [];    // public ports reported
 stun_started = 0;
@@ -39,7 +40,7 @@ link = "";          // "this PC" | "home network" | "internet"
 direct_ip = "";     // join by IP: the host's address
 
 // Relay (ntfy.sh) messages.
-http_kind = {};     // request id -> "poll" | "publish"
+http_kind = {};     // request id -> "poll" | "publish" | "lookup0", "lookup1"... (a STUN server)
 poll_last = 0;
 poll_every = 2000;
 poll_since = "30m";
@@ -165,11 +166,40 @@ lan_heard = function(_ip)
 
 // ---------- STUN: our public address ----------
 
+/// Looks up the STUN servers' IPv4 numbers over the web. On a network with IPv6 a Mac turns their
+/// names into IPv6 addresses, and then they tell us our IPv6 address: no use here, as the games
+/// talk over IPv4. The answers arrive in Async HTTP, and stun_send uses them from then on.
+stun_lookup = function()
+{
+    for (var _s = 0; _s < array_length(stun_servers); _s++)
+    {
+        var _id = http_get(NET_LOOKUP_URL + stun_servers[_s][0]);
+        http_kind[$ string(_id)] = "lookup" + string(_s);
+    }
+};
+
+/// Reads a lookup's answer (JSON) for server number _s.
+stun_looked_up = function(_s, _text)
+{
+    var _r = undefined;
+    try { _r = json_parse(_text); } catch (_e) { return; }
+    if (!is_struct(_r) || !is_array(_r[$ "Answer"])) return;
+    for (var _i = 0; _i < array_length(_r.Answer); _i++)
+    {
+        var _a = _r.Answer[_i];
+        if (!is_struct(_a) || _a[$ "type"] != 1 || !is_string(_a[$ "data"])) continue;     // (1: an IPv4 number)
+        array_push(stun_v4, [_a.data, stun_servers[_s][1]]);
+        if (state == "stun") stun_last = 0;     // ask it straight away
+        return;
+    }
+};
+
 stun_send = function()
 {
     stun_txn = [];
+    var _servers = array_concat(stun_servers, stun_v4);
     var _b = buffer_create(20, buffer_fixed, 1);
-    for (var _s = 0; _s < array_length(stun_servers); _s++)
+    for (var _s = 0; _s < array_length(_servers); _s++)
     {
         // Binding Request: type 0x0001, length 0, magic cookie 0x2112A442, 12-byte id.
         buffer_seek(_b, buffer_seek_start, 0);
@@ -185,7 +215,7 @@ stun_send = function()
             _id += string(_r) + ".";
         }
         array_push(stun_txn, _id);
-        network_send_udp_raw(sock, stun_servers[_s][0], stun_servers[_s][1], _b, 20);
+        network_send_udp_raw(sock, _servers[_s][0], _servers[_s][1], _b, 20);
     }
     buffer_delete(_b);
     stun_last = current_time;
@@ -385,6 +415,7 @@ begin_room = function(_role, _code)
     detail = "";
     stun_started = current_time;
     broadcast_last = 0;
+    if (array_length(stun_v4) == 0) stun_lookup();
     stun_send();
 };
 

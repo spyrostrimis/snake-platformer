@@ -22,6 +22,7 @@
 #macro NET_VERSION 2               // raise it when online play changes: the room tells players whose copy is older (1: the copies made before it was counted)
 #macro NET_LAN_PORTS 3             // the home-network shout goes to NET_PORT and the ports after it, this many
 #macro NET_SIGNAL_URL "https://ntfy.sh/"
+#macro NET_LOOKUP_URL "https://dns.google/resolve?type=A&name="   // a server name's IPv4 number, as JSON
 #macro NET_CODE_CHARS "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   // no 0/O or 1/I to mix up
 #macro NET_CODE_LEN 5
 #macro NET_PUNCH_TIMEOUT 30000      // ms a joiner keeps trying before giving up
