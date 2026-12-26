@@ -163,8 +163,8 @@ function xmas_card(_x1, _y1, _x2, _y2, _on, _sky, _floor)
 /// straight down, more is to the right); _face: the way its head looks (1 right, -1 left); _frame:
 /// the head's (0, 1 blinks, 2 mouth open, 3 hurt); _angs: where it went in its last steps, so its body
 /// follows in the turns; _gap: from one piece to the next; _nod: how far down its nose points;
-/// _dig: its tail is in the snow, braking (1 deep, 0 not).
-function xmas_draw_snake(_who, _x, _y, _ang, _face = 1, _frame = 0, _scale = 1, _angs = undefined, _gap = 9, _nod = 28, _alpha = 1, _dig = 0)
+/// _up: its tail is swung up over its back (0 to 1); _dig: its tail is in the snow, braking (0 to 1).
+function xmas_draw_snake(_who, _x, _y, _ang, _face = 1, _frame = 0, _scale = 1, _angs = undefined, _gap = 9, _nod = 28, _alpha = 1, _up = 0, _dig = 0)
 {
     var _sn = obj_game.xmas.snakes[_who], _t = obj_game.frame;
     var _n = 6, _px = [_x], _py = [_y];
@@ -174,13 +174,26 @@ function xmas_draw_snake(_who, _x, _y, _ang, _face = 1, _frame = 0, _scale = 1, 
         _px[_k] = _px[_k - 1] - dsin(_a) * _gap * _scale;
         _py[_k] = _py[_k - 1] - dcos(_a) * _gap * _scale;
     }
-    for (var _k = _n; _k >= 1; _k--)
+    // The back half of it follows the tail: up in the air it comes nearer (bigger) and curls over to
+    // one side; in the snow it's stretched out behind.
+    var _pieces = array_create(_n + 1);
+    for (var _k = 1; _k <= _n; _k++)
     {
-        var _wig = (sin(_t * 0.35 + _k * 1.1) * 1.5 + ((_k >= _n - 1) ? sin(_t * 1.3) * (_k - _n + 2) * 5 * _dig : 0)) * _scale, _s = (1 - _k / (_n + 2) * 0.45) * _scale;
-        if (_k == _n) draw_sprite_ext(_sn.tail, 0, _px[_k] + _wig, _py[_k], _s + 0.2 * _scale, _s + 0.2 * _scale, 0, c_white, _alpha);
-        else draw_sprite_ext(_sn.body, 0, _px[_k] + _wig, _py[_k], _s, _s, 0, c_white, _alpha);
+        var _w = clamp((_k - 2) / (_n - 2), 0, 1), _s = (1 - _k / (_n + 2) * 0.45) * _scale;
+        var _wig = sin(_t * 0.35 + _k * 1.1) * 1.5 * _scale;
+        _pieces[_k] =
+        {
+            x: _px[_k] + _wig - _face * dsin(_w * 110) * 34 * _up * _scale - dsin(_ang) * 12 * _w * _dig * _scale,
+            y: _py[_k] - (_w * 20 - _w * _w * 6) * _up * _scale - dcos(_ang) * 12 * _w * _dig * _scale,
+            s: (_s + ((_k == _n) ? 0.2 * _scale : 0)) * (1 + 0.75 * _w * _up),
+        };
     }
+    var _piece = function(_sn, _q, _tail, _alpha) { draw_sprite_ext(_tail ? _sn.tail : _sn.body, 0, _q.x, _q.y, _q.s, _q.s, 0, c_white, _alpha); };
+    var _low = (_up > 0) ? 2 : _n;
+    for (var _k = _low; _k >= 1; _k--) _piece(_sn, _pieces[_k], _k == _n, _alpha);
     draw_sprite_ext(_sn.head, _frame, _x, _y - 3 * _scale, _face * _scale, _scale, -_nod * _face, c_white, _alpha);
+    // (Up in the air, the tail is over all the rest.)
+    for (var _k = _low + 1; _k <= _n; _k++) _piece(_sn, _pieces[_k], _k == _n, _alpha);
 }
 
 /// The same snake on its snowboard, for a card.

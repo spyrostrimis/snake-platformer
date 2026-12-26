@@ -27,6 +27,9 @@
 #macro RACE_GATE 45             // steps of boost a gate gives
 #macro RACE_BRAKE 0.8           // the tail in the snow: this much of the speed is left...
 #macro RACE_BRAKE_WAIT 120      // ... and steps until it can be done again
+#macro RACE_TAIL_UP 12          // steps the tail swings up, before it dives into the snow...
+#macro RACE_TAIL_IN 24          // ... and steps it stays in it
+#macro RACE_HIT 30              // steps a snake that was hit has no control
 #macro RACE_FACE 30             // steps the snow it throws covers the other snake's view
 #macro RACE_BALL_FAR 1000       // a snowball reaches this far (20 is 1 m on the screen, so 50 m)
 #macro RACE_BLIZ_W (RACE_VIEW_W / 3)    // how wide a blizzard is
@@ -129,7 +132,7 @@ function HissRace(_first, _seed) constructor
             trick_t: 0, tricks: 0,
             face: (_i == 0) ? 1 : -1,           // the way its head looks: 1 right, -1 left
             angs: array_create(14, 0),          // where the board pointed in the last steps (its body follows)
-            crash_t: 0, safe_t: 0, boost_t: 0, slow_t: 0, face_t: 0, brake_t: 0, dig_t: 0, icy: false, tuck: false,
+            crash_t: 0, safe_t: 0, boost_t: 0, slow_t: 0, face_t: 0, brake_t: 0, dig_t: 0, hit_t: 0, hit_dir: 0, icy: false, tuck: false,
             item: -1, item_t: 0,                // its present; steps since it got it, counting down
             time: -1,           // its time in steps, once it's down
             cam_x: 0, cam_y: 0, shake: 0,
@@ -303,6 +306,7 @@ function HissRace(_first, _seed) constructor
         _p.trick_t = 0;
         _p.boost_t = 0;
         _p.dig_t = 0;
+        _p.hit_t = 0;
         _p.shake = 12;
         puff(_p.x, _p.y, 26, c_white, 3.6);
         sound("smash");
@@ -354,7 +358,8 @@ function HissRace(_first, _seed) constructor
         if (_p.slow_t > 0) _p.slow_t--;
         if (_p.face_t > 0) _p.face_t--;
         if (_p.brake_t > 0) _p.brake_t--;
-        if (_p.dig_t > 0) _p.dig_t--;
+        if (_p.dig_t > 0 && --_p.dig_t == RACE_TAIL_IN) dive(_p);
+        if (_p.hit_t > 0) _p.hit_t--;
         if (_p.safe_t > 0) _p.safe_t--;
         if (_p.crash_t > 0)
         {
@@ -365,11 +370,12 @@ function HissRace(_first, _seed) constructor
         }
 
         // Turning, and the speed.
-        var _turn = _playing ? (_in.right - _in.left) : 0;
+        var _turn = (_playing && _p.hit_t == 0) ? (_in.right - _in.left) : 0;
         _p.tuck = _playing && _in.down && _p.air == "";
         var _rate = 3.4;
         if (_p.air != "") _rate = 1.8; else if (_p.icy) _rate = 0.7; else if (_p.tuck) _rate = 1.7;
-        if (_turn != 0) _p.ang = clamp(_p.ang + _turn * _rate, -62, 62);
+        if (_p.hit_t > 0) { _p.ang = approach(_p.ang, _p.hit_dir * 74, 9); _p.face = _p.hit_dir; }     // (hit: it's thrown round)
+        else if (_turn != 0) _p.ang = clamp(_p.ang + _turn * _rate, -62, 62);
         else if (!_p.icy && _p.air == "") _p.ang = approach(_p.ang, 0, 1.3);
         var _aim = 0;
         if (_playing)
@@ -380,7 +386,7 @@ function HissRace(_first, _seed) constructor
             _aim *= 0.5 + 0.5 * dcos(_p.ang);
             if (abs(_p.x) > RACE_SIDE && _p.air == "") _aim *= 0.6;
             if (_p.slow_t > 0) _aim *= RACE_BLIZ_SLOW;
-            if (_p.dig_t > 0) _aim = min(_aim, _p.v);       // (no faster while the tail is in the snow)
+            if (_p.dig_t > 0 && _p.dig_t <= RACE_TAIL_IN) _aim = min(_aim, _p.v);       // (no faster while the tail is in the snow)
         }
         if (_p.air == "" || !_playing) _p.v = approach(_p.v, _aim, (_aim < _p.v) ? 0.09 : ((_p.boost_t > 0) ? 0.3 : 0.075));
         if (_turn != 0 && _p.air == "") _p.face = _turn;
@@ -407,7 +413,12 @@ function HissRace(_first, _seed) constructor
         if (_p.crash_t > 0) { camera(_p); return; }
 
         // Its tail, and its present.
-        if (_playing && _in.parry && _p.brake_t == 0 && _p.air == "") brake(_p);
+        if (_playing && _in.parry && _p.brake_t == 0 && _p.air == "" && _p.hit_t == 0)
+        {
+            _p.brake_t = RACE_BRAKE_WAIT;
+            _p.dig_t = RACE_TAIL_UP + RACE_TAIL_IN;
+            sound("whip");
+        }
         if (_playing && _in.tongue && _p.item >= 0 && _p.item_t < 24) use(_p);
 
         touch(_p, _from);
@@ -568,19 +579,20 @@ function HissRace(_first, _seed) constructor
         }
     };
 
-    /// Snake _p puts its tail in the snow: it brakes, and the snow flies back up the slope.
-    static brake = function(_p)
+    /// Snake _p's tail, swung up, comes down into the snow: it brakes, and the snow flies back up the
+    /// slope. (In the air by now, there's no snow: it can try again.)
+    static dive = function(_p)
     {
+        if (_p.air != "") { _p.dig_t = 0; _p.brake_t = 0; return; }
         _p.v *= RACE_BRAKE;
-        _p.brake_t = RACE_BRAKE_WAIT;
-        _p.dig_t = 16;
-        var _x = _p.x - dsin(_p.ang) * 52, _y = _p.y - dcos(_p.ang) * 52;
+        _p.shake = max(_p.shake, 4);
+        var _x = _p.x - dsin(_p.ang) * 58, _y = _p.y - dcos(_p.ang) * 58;
         for (var _i = -4; _i <= 4; _i++)
         {
             var _a = _p.ang + _i * 6, _f = random_range(6, 8.5);
             array_push(clods, { x: _x, y: _y, vx: -dsin(_a) * _f, vy: -dcos(_a) * _f, life: irandom_range(20, 26), to: 1 - _p.pid });
         }
-        puff(_x, _y, 16, c_white, 3);
+        puff(_x, _y, 30, c_white, 4);
         xmas_sfx("scrape");
     };
 
@@ -644,30 +656,50 @@ function HissRace(_first, _seed) constructor
         return _all;
     };
 
-    /// The two snakes touch, with their heads or anywhere along their bodies: each is pushed aside,
-    /// and harder if the other one was steering into it.
+    /// The two snakes touch, with their heads or anywhere along their bodies. The one that steers into
+    /// the other (or runs into it from behind) is the hitter: nothing happens to it. The other one is
+    /// thrown into a sharp turn, without control for a moment: hit at the front, away from the hitter;
+    /// hit at the back, its tail goes that way, and so its nose the other. Nobody's speed changes by
+    /// the touch itself: the turn is what slows it down.
     static meet = function()
     {
         var _a = riders[0], _b = riders[1];
         if (phase != "go" || bump_t > 0 || _a.crash_t > 0 || _b.crash_t > 0 || abs(_a.z - _b.z) > 20) return;
         if (abs(_a.y - _b.y) > 90 || abs(_a.x - _b.x) > 130) return;
-        var _pa = body(_a), _pb = body(_b), _near = 25, _side = 0;
+        var _pa = body(_a), _pb = body(_b), _near = 25, _side = 0, _ia = 0, _ib = 0;
         for (var _i = 0; _i < 7; _i++) for (var _k = 0; _k < 7; _k++)
         {
             var _d = point_distance(_pa[_i][0], _pa[_i][1], _pb[_k][0], _pb[_k][1]);
-            if (_d < _near) { _near = _d; _side = _pa[_i][0] - _pb[_k][0]; }
+            if (_d < _near) { _near = _d; _side = _pb[_k][0] - _pa[_i][0]; _ia = _i; _ib = _k; }
         }
         if (_near >= 25) return;
-        if (abs(_side) < 1) _side = _a.x - _b.x;
-        var _s = (_side < 0) ? -1 : 1;          // the side snake _a goes to
-        _a.kick = _s * (4 + 0.6 * max(0, _s * dsin(_b.ang) * _b.v));
-        _b.kick = -_s * (4 + 0.6 * max(0, -_s * dsin(_a.ang) * _a.v));
-        _a.x += _s * (25 - _near) / 2;
-        _b.x -= _s * (25 - _near) / 2;
-        bump_t = 16;
-        for (var _i = 0; _i < 2; _i++) { riders[_i].shake = max(riders[_i].shake, 5); tell(riders[_i], "BUMP!", c_white, 30); }
-        puff((_a.x + _b.x) / 2, (_a.y + _b.y) / 2, 14);
+        if (abs(_side) < 1) _side = _b.x - _a.x;
+        var _s = (_side < 0) ? -1 : 1;          // the side snake _b is on
+        // How fast each one goes sideways into the other.
+        var _fa = _s * dsin(_a.ang) * _a.v, _fb = -_s * dsin(_b.ang) * _b.v;
+        var _who = -1;
+        if (abs(_fa - _fb) > 0.4) _who = (_fa > _fb) ? 0 : 1;
+        else if (_ia != _ib) _who = (_ia < _ib) ? 0 : 1;
         sound("bonk");
+        puff((_pa[_ia][0] + _pb[_ib][0]) / 2, (_pa[_ia][1] + _pb[_ib][1]) / 2, 14);
+        if (_who < 0)
+        {
+            // Just as hard from both sides: they only bounce apart.
+            _a.kick = -_s * 3;
+            _b.kick = _s * 3;
+            bump_t = 16;
+            return;
+        }
+        var _hit = riders[1 - _who], _at = (_who == 0) ? _ib : _ia, _away = (_who == 0) ? _s : -_s;
+        _hit.x += _away * (25 - _near);
+        _hit.kick = _away * 3;
+        _hit.hit_t = RACE_HIT;
+        _hit.hit_dir = (_at < 3) ? _away : -_away;
+        _hit.shake = max(_hit.shake, 10);
+        bump_t = RACE_HIT + 25;
+        tell(_hit, "WHOA!", make_colour_rgb(255, 170, 120), 45);
+        tell(riders[_who], "GOTCHA!", make_colour_rgb(160, 255, 140), 45);
+        sound("whip");
     };
 
     static move_balls = function()
@@ -1125,12 +1157,35 @@ function HissRace(_first, _seed) constructor
             draw_sprite_ext(_skin.ball, 0, _x - _dx * 0.6, _y - _z - _dy * 0.6 - 6, 1, 1, -_turn, c_white, _a);
             return;
         }
-        var _f = (_p.air != "" || _p.boost_t > 0 || _p.time >= 0) ? 2 : ((t mod 170 < 8) ? 1 : 0);
+        // Its tail: up over its back, then down into the snow.
+        var _dt = RACE_TAIL_UP + RACE_TAIL_IN - _p.dig_t, _up = 0, _in = 0;
+        if (_p.dig_t > RACE_TAIL_IN) _up = dsin(90 * min(1, _dt / 7));
+        else if (_p.dig_t > 0)
+        {
+            _up = max(0, 1 - (_dt - RACE_TAIL_UP + 1) / 3);
+            _in = (_up > 0) ? 0 : min(1, _p.dig_t / 8);
+        }
+        var _f = (_p.air != "" || _p.boost_t > 0 || _p.hit_t > 0 || _p.time >= 0) ? 2 : ((t mod 170 < 8) ? 1 : 0);
         draw_sprite_ext(spr_xmas_board, _p.who, _x - _dx, _y - _z - _dy + 4, 1, 1, _p.ang, c_white, _a);
-        xmas_draw_snake(_p.who, _x, _y - _z, _p.ang, _p.face, _f, 1, _p.angs, _p.tuck ? 8 : 9, _p.tuck ? 44 : 28, _a, _p.dig_t / 16);
+        xmas_draw_snake(_p.who, _x, _y - _z, _p.ang, _p.face, _f, 1, _p.angs, _p.tuck ? 8 : 9, _p.tuck ? 44 : 28, _a, _up, _in);
+        if (_in > 0) draw_dug(_x - dsin(_p.ang) * (58 + 10 * _in), _y - dcos(_p.ang) * (58 + 10 * _in), _in, _a);
         // (In a blizzard's cold.)
         if (_p.slow_t > 0) for (var _i = 0; _i < 6; _i++) draw_sprite_ext(spr_xmas_flake, 0, _x - _dx + dcos(t * 5 + _i * 60) * 24, _y - _z - _dy + dsin(t * 5 + _i * 60) * 30, 0.8, 0.8, t * 4, c_white, _a * min(1, _p.slow_t / 20));
         hud_text(_x - _dx * 4.7, _y - _z - _dy * 4.7 - 10, "P" + string(_p.pid + 1), 0.3, fa_center, _skin.colour, _a);
+    };
+
+    /// The hole a tail makes in the snow at (_x, _y), and the snow heaped up round it.
+    static draw_dug = function(_x, _y, _in, _a)
+    {
+        draw_set_alpha(_a * _in * 0.8);
+        draw_set_colour(make_colour_rgb(84, 120, 192));
+        draw_ellipse(_x - 15, _y - 10, _x + 15, _y + 6, false);
+        draw_set_alpha(_a * _in);
+        draw_set_colour(make_colour_rgb(143, 189, 236));
+        for (var _i = 0; _i < 7; _i++) draw_circle(_x - 21 + _i * 7, _y - 7 - dsin(_i * 30) * 9, 6 + (_i mod 2) * 2, false);
+        draw_set_colour(c_white);
+        for (var _i = 0; _i < 7; _i++) draw_circle(_x - 21 + _i * 7, _y - 10 - dsin(_i * 30) * 9, 6 + (_i mod 2) * 2, false);
+        draw_set_alpha(1);
     };
 
     /// Snake _p's half of the HUD, from _ox on, laid out like the levels' HUD.
