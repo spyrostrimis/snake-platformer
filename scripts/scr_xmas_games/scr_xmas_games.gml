@@ -1,0 +1,228 @@
+/// HISS-MAS GAMES: the Christmas mini-games, where the two snakes play against each other. This is
+/// their menus: CHRISTMAS TIME (scr_xmas: who plays which snake, this PC or online), then the page
+/// "xmas_pick" (Winter Wonderland or the Hiss-mas Games), then "xmas_games" (a card for each event).
+///
+/// To add an event: put its card in xmas_events(), with a start() that begins it. An event plays in a
+/// state of obj_game's own, with a line in its Step and one in its Draw GUI (see "xrace", the
+/// snowboard race in scr_xmas_race). At its end it calls xmas_games_won.
+
+/// The events, in the order of their cards. One without start() isn't ready: its card is a wrapped present.
+function xmas_events()
+{
+    static _all =
+    [
+        {
+            name: "DOWNHILL HISS", kind: "Snowboard race", tests: "SPEED",
+            about: "First down the mountain wins! Gates in a row and tricks off the ramps make you faster.",
+            start: function() { xmas_race_start(); },
+            keys: function(_ks)
+            {
+                return ["Turn: " + act_text(_ks, "left") + ", " + act_text(_ks, "right") + "    Tuck (faster): " + act_text(_ks, "down"),
+                        "Jump, and a trick in the air: " + act_text(_ks, "jump"),
+                        "Use your present: " + act_text(_ks, "tongue")];
+            },
+        },
+        { tests: "ACCURACY" },
+        { tests: "STRENGTH" },
+        { tests: "TIMING" },
+        { tests: "PRECISION" },
+    ];
+    return _all;
+}
+
+/// Sets the games up, once (obj_game, from xmas_setup).
+function xmas_games_setup()
+{
+    xmas.game_pick = 0;         // the page "xmas_pick": 0 Winter Wonderland, 1 the Hiss-mas Games
+    xmas.event = 0;             // the page "xmas_games": the card
+    xmas.note_t = 0;            // steps left of "not ready yet"
+    xmas.medals = [0, 0];       // events won by Peto and by Sockee since the game was opened
+    xmas.race = undefined;
+    // The snakes on their boards. (Swapping red and green makes Sockee, green hat and all.)
+    xmas.riders = [spr_xmas_rider, sprite_swap_red_green(spr_xmas_rider)];
+}
+
+/// Snake _who (0 Peto, 1 Sockee) won an event.
+function xmas_games_won(_who) { obj_game.xmas.medals[_who]++; }
+
+/// Back to the event cards, from an event.
+function xmas_games_back()
+{
+    with (obj_game)
+    {
+        if (music_id != -1) audio_sound_pitch(music_id, 1);
+        menu_go("xmas_games");
+    }
+}
+
+/// One step of the pages "xmas_pick" and "xmas_games" (obj_game).
+function xmas_games_menu_step(_menu)
+{
+    with (obj_game)
+    {
+        if (xmas.note_t > 0) xmas.note_t--;
+        if (menu_page == "xmas_pick")
+        {
+            if (_menu.left || _menu.right) { xmas.game_pick = 1 - xmas.game_pick; xmas.note_t = 0; play_sfx(sfx.select); }
+            else if (_menu.back) menu_go("xmas");
+            else if (_menu.ok)
+            {
+                if (xmas.game_pick == 1)
+                {
+                    // (The games are only for two players on one PC, so far.)
+                    if (xmas.pick == 1) { xmas.note_t = 200; play_sfx(sfx.wrong); }
+                    else { xmas.note_t = 0; menu_go("xmas_games"); }
+                }
+                else
+                {
+                    xmas_sfx("jingle");
+                    if (xmas.pick == 0) xmas_start(); else xmas_go_online();
+                }
+            }
+            return;
+        }
+        var _all = xmas_events();
+        var _n = array_length(_all);
+        if (_menu.left || _menu.right) { xmas.event = (xmas.event + (_menu.right ? 1 : _n - 1)) mod _n; xmas.note_t = 0; play_sfx(sfx.select); }
+        else if (_menu.back) { xmas.note_t = 0; menu_go("xmas_pick"); }
+        else if (_menu.ok)
+        {
+            var _e = _all[xmas.event];
+            if (variable_struct_exists(_e, "start")) { xmas_sfx("jingle"); _e.start(); }
+            else { xmas.note_t = 150; play_sfx(sfx.wrong); }
+        }
+    }
+}
+
+/// The dark sky and the lights behind the Christmas pages.
+function xmas_page_back()
+{
+    draw_set_colour(make_colour_rgb(20, 10, 50));
+    draw_set_alpha(0.6);
+    draw_rectangle(0, 0, 640, 360, false);
+    draw_set_alpha(1);
+    draw_set_colour(c_white);
+    for (var _i = 0; _i < 4; _i++) xmas_lights(_i * 160, 4, _i * 160 + 160, 4, 14, 9);
+}
+
+/// A card with a snowy floor; the chosen one (_on) has a golden edge.
+function xmas_card(_x1, _y1, _x2, _y2, _on, _sky, _floor)
+{
+    if (_on)
+    {
+        draw_set_colour(make_colour_rgb(255, 216, 90));
+        draw_set_alpha(0.6 + 0.4 * sin(obj_game.frame * 0.12));
+        draw_roundrect_ext(_x1 - 4, _y1 - 4, _x2 + 4, _y2 + 4, 20, 20, false);
+        draw_set_alpha(1);
+    }
+    draw_set_colour(_sky);
+    draw_roundrect_ext(_x1, _y1, _x2, _y2, 14, 14, false);
+    draw_set_colour(make_colour_rgb(226, 238, 252));
+    draw_roundrect_ext(_x1, _floor, _x2, _y2, 14, 14, false);
+    draw_rectangle(_x1, _floor, _x2 - 1, _floor + 12, false);
+    draw_set_colour(c_white);
+}
+
+/// A snake (_who: 0 Peto, 1 Sockee) on its board, for a card or the results.
+function xmas_draw_rider(_who, _x, _y, _frame, _scale, _angle = 0, _lean = 0)
+{
+    draw_sprite_ext(spr_xmas_board, _who, _x, _y - 2 * _scale, _scale, _scale * 0.8, _angle, c_white, 1);
+    draw_sprite_ext(obj_game.xmas.riders[_who], _frame, _x, _y, _scale, _scale, _lean, c_white, 1);
+}
+
+/// Draws the pages "xmas_pick" and "xmas_games" (obj_game's Draw GUI, 640 x 360).
+function xmas_games_menu_draw()
+{
+    with (obj_game)
+    {
+        var _hint = make_colour_rgb(190, 210, 255);
+        var _gold = make_colour_rgb(255, 230, 120);
+        var _dim = make_colour_rgb(150, 160, 200);
+        var _bob = sin(frame * 0.08);
+        xmas_page_back();
+        if (menu_page == "xmas_pick")
+        {
+            xmas_rainbow_text(320, 28, "WHERE TO?", 0.8);
+            for (var _i = 0; _i < 2; _i++)
+            {
+                var _on = _i == xmas.game_pick;
+                var _x = 40 + _i * 290, _m = _x + 135;
+                xmas_card(_x, 78, _x + 270, 252, _on, _on ? make_colour_rgb(48, 58, 130) : make_colour_rgb(30, 34, 78), 196);
+                var _c = _on ? c_white : make_colour_rgb(150, 150, 180);
+                if (_i == 0)
+                {
+                    draw_sprite_ext(spr_xmas_house, 0, _m + 62, 214, 0.62, 0.62, 0, _c, 1);
+                    draw_sprite_ext(spr_xmas_tree, 0, _m - 6, 222, 1, 1, 0, _c, 1);
+                    draw_sprite_ext(spr_xmas_snowman, 0, _m - 62, 222, 0.8, 0.8, 0, _c, 1);
+                    draw_sprite_ext(xmas.snakes[character].head, 0, _m - 100, 212 + (_on ? _bob * 2 : 0), 1, 1, 0, _c, 1);
+                }
+                else
+                {
+                    draw_sprite_ext(spr_xmas_pine, 0, _m - 108, 204, 0.8, 0.8, 0, _c, 1);
+                    draw_sprite_ext(spr_xmas_pine, 0, _m + 108, 204, 0.8, 0.8, 0, _c, 1);
+                    draw_sprite_ext(spr_xmas_cup, 0, _m, 188 + (_on ? _bob * 3 : 0), 1, 1, 0, _c, 1);
+                    xmas_draw_rider(0, _m - 58, 208, _on ? 2 : 0, 1, 18, -4);
+                    xmas_draw_rider(1, _m + 58, 208, _on ? 2 : 0, 1, -18, 4);
+                }
+                if (_on) xmas_rainbow_text(_m, 90, (_i == 0) ? "WINTER WONDERLAND" : "HISS-MAS GAMES", 0.42);
+                else hud_text(_m, 90, (_i == 0) ? "WINTER WONDERLAND" : "HISS-MAS GAMES", 0.42, fa_center, _dim);
+                body_text(_m, 232, (_i == 0) ? "TOGETHER" : "AGAINST EACH OTHER", _on ? _gold : _dim, fa_center);
+            }
+            var _about = (xmas.game_pick == 0) ? "Find the letters of the secret Christmas phrase, and ring the Great Bell." : "Peto or Sockee: who's the best? Mini-games of speed, accuracy, strength...";
+            body_text(320, 272, _about, c_white, fa_center);
+            if (xmas.note_t > 0) body_text(320, 294, "The Hiss-mas Games are only for two players on one PC, for now.", make_colour_rgb(255, 170, 120), fa_center);
+            else body_text(320, 294, (xmas.pick == 0) ? "On this PC" : "Online with a friend", _hint, fa_center);
+            body_text(320, 330, "Left / Right: choose    Enter: OK    Esc: back", _hint, fa_center);
+            return;
+        }
+
+        // The event cards.
+        xmas_rainbow_text(320, 26, "HISS-MAS GAMES", 0.8);
+        var _all = xmas_events();
+        for (var _i = 0; _i < array_length(_all); _i++)
+        {
+            var _e = _all[_i];
+            var _on = _i == xmas.event;
+            var _ready = variable_struct_exists(_e, "start");
+            var _x = 18 + _i * 122, _m = _x + 58;
+            var _c = _on ? c_white : make_colour_rgb(150, 150, 180);
+            xmas_card(_x, 80, _x + 116, 218, _on, _on ? make_colour_rgb(48, 58, 130) : make_colour_rgb(30, 34, 78), 172);
+            hud_text(_m, 88, _e.tests, 0.32, fa_center, _on ? _gold : _dim);
+            if (_ready)
+            {
+                draw_sprite_ext(spr_xmas_pine, 0, _x + 18, 176, 0.5, 0.5, 0, _c, 1);
+                draw_sprite_ext(spr_xmas_pine, 0, _x + 98, 172, 0.5, 0.5, 0, _c, 1);
+                xmas_draw_rider(character, _m - 18, 178, _on ? 1 : 0, 0.9, 16, -4);
+                xmas_draw_rider(1 - character, _m + 20, 170, 0, 0.8, -14, 4);
+            }
+            else draw_sprite_ext(spr_xmas_present, 0, _m, 192, 0.7, 0.7, _on ? sin(frame * 0.3) * 4 : 0, _c, 1);
+            body_text(_m, 199, _ready ? _e.kind : "Opens soon", _on ? _gold : _dim, fa_center);
+        }
+        var _e = _all[xmas.event];
+        if (variable_struct_exists(_e, "start"))
+        {
+            hud_text(320, 230, _e.name, 0.5, fa_center, _gold);
+            body_text(320, 252, _e.about, c_white, fa_center);
+            for (var _i = 0; _i < 2; _i++)
+            {
+                var _sn = snakes[(_i == 0) ? character : 1 - character];
+                var _lines = _e.keys((_i == 0) ? "p1" : "p2");
+                hud_text(170 + _i * 300, 270, "P" + string(_i + 1) + " " + _sn.name, 0.32, fa_center, _sn.colour);
+                for (var _k = 0; _k < array_length(_lines); _k++) body_text(170 + _i * 300, 283 + _k * 13, _lines[_k], c_white, fa_center);
+            }
+        }
+        else
+        {
+            hud_text(320, 236, "A PRESENT FOR LATER", 0.5, fa_center, _gold);
+            body_text(320, 264, "An event of " + string_lower(_e.tests) + ". No peeking!", (xmas.note_t > 0) ? make_colour_rgb(255, 170, 120) : c_white, fa_center);
+        }
+        body_text(320, 338, "Left / Right: choose    Enter: play    Esc: back", _hint, fa_center);
+        // Who won how many.
+        if (xmas.medals[0] + xmas.medals[1] > 0)
+        {
+            draw_sprite_ext(spr_xmas_cup, 0, 320, 76, 0.3, 0.3, 0, c_white, 1);
+            hud_text(306, 60, "PETO " + string(xmas.medals[0]), 0.34, fa_right, snakes[0].colour);
+            hud_text(334, 60, string(xmas.medals[1]) + " SOCKEE", 0.34, fa_left, snakes[1].colour);
+        }
+    }
+}

@@ -82,7 +82,7 @@ Fire (a dragon's breath, an imp's fireball, a drop of lava) can **scorch** an eg
 
 ### CHRISTMAS TIME (every December)
 
-From 1 December to 6 January the title screen is decorated and its menu has **CHRISTMAS TIME**: two players, on one PC or online, play **WINTER WONDERLAND**, a level about four times the usual size (750 tiles wide, 30 screens), with Christmas hats and a secret *phrase* instead of a word. The level also has a secret place, with a boss, a present and a doorway back. It has no letters in it, so it's never needed to win. (Hint: a chimney with an ice lid breaks if you land on it rolled up.)
+From 1 December to 6 January the title screen is decorated and its menu has **CHRISTMAS TIME**: two players choose their snakes and one PC or online, then **WINTER WONDERLAND** (together) or the **HISS-MAS GAMES** (against each other, on one PC; see below). Winter Wonderland is a level about four times the usual size (750 tiles wide, 30 screens), with Christmas hats and a secret *phrase* instead of a word. The level also has a secret place, with a boss, a present and a doorway back. It has no letters in it, so it's never needed to win. (Hint: a chimney with an ice lid breaks if you land on it rolled up.)
 
 - **The sleigh:** the level starts on a hill. The sleigh only goes down the snow slide with both snakes on it (a snake that is alone in the game can go by itself). Jump hops off.
 - **The snowball cannons:** Tongue climbs on, Left / Right / Up / Down aim, hold Tongue and let go to fire, Roll or Boost climbs off. The three Proud Wyverns bat some snowballs back (Parry sends them up again) and dodge others; one that is hit drops its ornament and flies off. The tree needs 5 ornaments, so hit the wyverns right above it.
@@ -91,8 +91,17 @@ From 1 December to 6 January the title screen is decorated and its menu has **CH
 - **Online:** on the CHRISTMAS TIME page choose PLAY ONLINE WITH A FRIEND, then host a room or join one as usual. In the room, the host can change between Winter Wonderland and the usual game with Up / Down. Both players need the same version of the game. If it isn't Christmas on the friend's PC, it arrives there with the host's game.
 - **The switch** is `XMAS_MODE` at the top of `scripts/scr_xmas/scr_xmas.gml`: `"auto"` (by this PC's date), `"on"` or `"off"`.
 - **The phrases** are in `xmas_phrases()` in the same script. They never touch the word list, the WORDS page or the unlocked words.
-- Everything is in the **Christmas** folder of the Asset Browser, `scr_xmas`, `scr_xmas_net` (the online part) and `mus_xmas.ogg`; `obj_game` and `obj_player` only have a few `xmas_...` calls (listed at the top of `scr_xmas`). The level is the room `rm_winter_wonderland`: edit it in the Room Editor like the others.
+- Everything is in the **Christmas** folder of the Asset Browser, `scr_xmas`, `scr_xmas_net` (the online part), `scr_xmas_games` and `scr_xmas_race` (the Hiss-mas Games) and `mus_xmas.ogg`; `obj_game` and `obj_player` only have a few `xmas_...` calls (listed at the top of `scr_xmas`). The level is the room `rm_winter_wonderland`: edit it in the Room Editor like the others.
 - The pictures are drawn by `art_src/make_xmas_art.py` and the music is made by `art_src/make_xmas_music.py`.
+
+#### HISS-MAS GAMES
+
+Mini-games where Peto and Sockee play against each other, each with its own card; the wrapped presents are events still to come. Every win counts for the cup until the game is closed.
+
+- **DOWNHILL HISS**, a snowboard race of about a minute, seen from above with the screen split left and right. Left / Right turn, Down tucks (faster, but turns less), Jump hops over logs, rocks and penguins. In the air off a ramp, Jump does a trick: land it for a boost, land in the middle of it and you fall. Every three gates in a row give a boost too.
+- **Presents** are used with Tongue: a snowball that chases the other snake (jump at the right moment to dodge it), a gust of speed, or a snow cloud over the other snake's view. The snake behind gets the gust more often.
+- The slope is different every time. Its parts are built in `part()` in `scripts/scr_xmas_race/scr_xmas_race.gml`, and its speeds and length are at the top of that script.
+- **A new event:** add its card to `xmas_events()` in `scripts/scr_xmas_games/scr_xmas_games.gml`.
 
 ### Online
 

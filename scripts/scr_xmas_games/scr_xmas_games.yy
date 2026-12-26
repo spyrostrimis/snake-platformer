@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_xmas_games",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_xmas_games",
+  "parent":{
+    "name":"Christmas",
+    "path":"folders/Christmas.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

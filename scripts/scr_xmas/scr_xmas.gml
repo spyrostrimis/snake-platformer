@@ -12,13 +12,16 @@
 /// hats, the phrases) and xmas_end gives everything back, on every way back to the title. The
 /// phrases never touch the word list, the WORDS page or the unlocked words.
 ///
-/// What belongs to Christmas: this script, scr_xmas_net, the "Christmas" folder in the Asset Browser
+/// CHRISTMAS TIME also has the HISS-MAS GAMES, where the snakes play against each other: see
+/// scr_xmas_games (the menus) and scr_xmas_race (the snowboard race).
+///
+/// What belongs to Christmas: these scripts, scr_xmas_net, the "Christmas" folder in the Asset Browser
 /// (obj_xmas_*, spr_xmas_*, ts_xmas*, the room) and mus_xmas.ogg. The rest of the game only calls:
 ///     obj_game Create     xmas_init
-///     obj_game Step       xmas_menu_items, xmas_menu_step
+///     obj_game Step       xmas_menu_items, xmas_menu_step, xmas_games_menu_step, xmas_race_step
 ///     obj_player Step     xmas_snake_step
 ///     obj_game Draw GUI   xmas_menu_items, xmas_draw_title, xmas_menu_draw, xmas_draw_phrase,
-///                         xmas_shown_word, xmas_draw_victory
+///                         xmas_shown_word, xmas_draw_victory, xmas_games_menu_draw, xmas_race_draw
 #macro XMAS_MODE "auto"
 #macro XMAS_MAX_WRONG 7         // the most wrong letters in Winter Wonderland
 #macro XMAS_SONG "snagman_mb.ogg"      // the song of the CHRISTMAS TIME screen (see xmas_menu_step)
@@ -99,6 +102,7 @@ function xmas_setup()
         _s.ball = xmas_hat_sprite(_s.ball, _i, 2, -22, 0, 0.8);
         array_push(xmas.snakes, _s);
     }
+    xmas_games_setup();
 
     // Every way back to the title goes through load_level(0, false): Christmas ends there, and the
     // title shows Winter Wonderland behind it.
@@ -361,7 +365,7 @@ function xmas_draw_title()
 }
 
 /// The CHRISTMAS TIME page: Left / Right swaps who plays which snake, Up / Down chooses this PC
-/// or online, Enter starts.
+/// or online, Enter goes on to the choice of the game (see scr_xmas_games).
 function xmas_menu_step(_menu)
 {
     with (obj_game)
@@ -378,17 +382,21 @@ function xmas_menu_step(_menu)
         else if (_menu.ok)
         {
             xmas_sfx("jingle");
-            if (xmas.pick == 0) xmas_start();
-            else
-            {
-                // The game's own online screens, for a room with Winter Wonderland (see scr_xmas_net).
-                xmas.room = true;
-                state = "online";
-                online_mode = "menu";
-                play_music("mus_xmas.ogg");
-            }
+            menu_go("xmas_pick");
         }
         else if (_menu.back) { menu_go("main"); play_music("mus_xmas.ogg"); }
+    }
+}
+
+/// The game's own online screens, for a room with Winter Wonderland (see scr_xmas_net).
+function xmas_go_online()
+{
+    with (obj_game)
+    {
+        xmas.room = true;
+        state = "online";
+        online_mode = "menu";
+        play_music("mus_xmas.ogg");
     }
 }
 
@@ -405,8 +413,8 @@ function xmas_menu_draw()
         draw_set_colour(c_white);
         for (var _i = 0; _i < 4; _i++) xmas_lights(_i * 160, 4, _i * 160 + 160, 4, 14, 9);
         xmas_rainbow_text(320, 30, "CHRISTMAS TIME", 0.85);
-        body_text(320, 68, "Two players, one WINTER WONDERLAND: together on this PC, or online.", c_white, fa_center);
-        body_text(320, 84, "Find the letters of the secret Christmas phrase together!", _hint, fa_center);
+        body_text(320, 68, "Two players: together on this PC, or online.", c_white, fa_center);
+        body_text(320, 84, "Save WINTER WONDERLAND together, or compete in the HISS-MAS GAMES!", _hint, fa_center);
         for (var _i = 0; _i < 2; _i++)
         {
             var _sn = xmas.snakes[(_i == 0) ? character : 1 - character];

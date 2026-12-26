@@ -91,6 +91,11 @@ switch (state)
                 xmas_menu_step(_menu);
                 break;
 
+            case "xmas_pick":
+            case "xmas_games":
+                xmas_games_menu_step(_menu);
+                break;
+
             case "solo":
                 // Left / Right: Peto or Sockee.
                 if (_menu.left || _menu.right)
@@ -454,6 +459,12 @@ switch (state)
 
     case "netlost":
         if (_enter) net_leave();
+        break;
+
+    case "xrace":
+        // The snowboard race of the Hiss-mas Games.
+        title_pan += 0.6;
+        xmas_race_step(_menu, _pause);
         break;
 }
 

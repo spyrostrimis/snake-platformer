@@ -655,6 +655,89 @@ save("spr_xmas_greatbell_0", 164, 184, f"""<circle cx="82" cy="164" r="17" fill=
 <path d="M82 34 q-20 -14 -26 2 q12 10 26 -2 M82 34 q20 -14 26 2 q-12 10 -26 -2" fill="#2aa552" stroke="{INK}" stroke-width="1.8"/><circle cx="78" cy="37" r="4.6" fill="#ff4a5a" stroke="{INK}" stroke-width="1.2"/><circle cx="87" cy="37" r="4.6" fill="#ff4a5a" stroke="{INK}" stroke-width="1.2"/>""")
 
 
+# ---------- HISS-MAS GAMES: the snowboard race (seen from the front, coming down the slope) ----------
+# The snake on its board, drawn as Peto in a red hat: the game swaps red and green for Sockee, so
+# everything else here is blue, white or grey. Frames: 0 rides, 1 tucks, 2 flies, 3 has crashed.
+def rider(f):
+    hy = (17, 25, 14, 21)[f]                    # the head's middle
+    skin = '<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86e04a"/><stop offset="1" stop-color="#3a9a24"/></linearGradient>'
+    line = "#1c4a16"
+    s = skin
+    # The tail, flicked out to one side.
+    tail = ("M36 46 Q48 46 50 36", "M36 48 Q49 50 53 43", "M36 44 Q50 40 48 26", "M36 46 Q50 52 53 42")[f]
+    s += f'<path d="{tail}" stroke="{line}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="{tail}" stroke="#58c030" stroke-width="6" fill="none" stroke-linecap="round"/>'
+    # Two coils, then the neck.
+    s += f'<ellipse cx="28" cy="48" rx="18" ry="8.4" fill="url(#sk)" stroke="{line}" stroke-width="1.8"/><path d="M14 50 Q28 57 42 50" stroke="#d8f07a" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    s += f'<ellipse cx="28" cy="{41 if f != 1 else 43}" rx="14" ry="7" fill="url(#sk)" stroke="{line}" stroke-width="1.8"/>'
+    if f != 1:
+        s += f'<path d="M20 42 Q19 {hy+12} 21 {hy+6} H35 Q37 {hy+12} 36 42 Q28 47 20 42 Z" fill="url(#sk)" stroke="{line}" stroke-width="1.8"/><path d="M24 43 V{hy+8} H32 V43 Q28 45 24 43 Z" fill="#d8f07a"/>'
+    # A blue scarf, its end blowing back.
+    s += f'<path d="M38 {hy+12} Q46 {hy+8} 52 {hy+2 if f != 1 else hy+6}" stroke="#20205a" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M38 {hy+12} Q46 {hy+8} 52 {hy+2 if f != 1 else hy+6}" stroke="#6a6af0" stroke-width="4.4" fill="none" stroke-linecap="round"/>'
+    s += f'<path d="M17 {hy+11} Q28 {hy+17} 39 {hy+11}" stroke="#20205a" stroke-width="7.6" fill="none" stroke-linecap="round"/><path d="M17 {hy+11} Q28 {hy+17} 39 {hy+11}" stroke="#6a6af0" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    # The head from the front.
+    s += f'<path d="M12 {hy} Q12 {hy-11} 28 {hy-11} Q44 {hy-11} 44 {hy} Q45 {hy+12} 28 {hy+12} Q11 {hy+12} 12 {hy} Z" fill="url(#sk)" stroke="{line}" stroke-width="1.9"/>'
+    s += f'<path d="M15 {hy+5} Q28 {hy+15} 41 {hy+5} Q36 {hy+11} 28 {hy+11} Q20 {hy+11} 15 {hy+5} Z" fill="#d8f07a"/>'
+    if f == 3:
+        for cx in (20, 36): s += f'<path d="M{cx-4} {hy-5} l8 8 m0 -8 l-8 8" stroke="#16162a" stroke-width="2.8" stroke-linecap="round"/>'
+        s += f'<path d="M22 {hy+8} q3 -3 6 0 q3 3 6 0" stroke="{line}" stroke-width="2" fill="none" stroke-linecap="round"/>'
+    else:
+        for cx in (20.5, 35.5):
+            s += f'<circle cx="{cx}" cy="{hy-1}" r="6.2" fill="#fff" stroke="{line}" stroke-width="1.5"/><circle cx="{cx + (0.8 if cx < 28 else -0.8)}" cy="{hy + (0.4 if f != 2 else -1)}" r="3" fill="#16162a"/><circle cx="{cx-0.6}" cy="{hy-1.6}" r="1.1" fill="#fff"/>'
+        if f == 1: s += f'<path d="M14 {hy-6} L25 {hy-3} M42 {hy-6} L31 {hy-3}" stroke="{line}" stroke-width="2.8" stroke-linecap="round"/><path d="M24 {hy+7.6} H32" stroke="{line}" stroke-width="1.8" stroke-linecap="round"/>'
+        elif f == 2: s += f'<path d="M22 {hy+5.4} Q28 {hy+13} 34 {hy+5.4} Z" fill="#7a1a7a" stroke="{line}" stroke-width="1.6" stroke-linejoin="round"/>'
+        else: s += f'<path d="M22 {hy+6.4} Q28 {hy+10} 34 {hy+6.4}" stroke="{line}" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+    # The hat.
+    t = hy - 8
+    s += f'<path d="M15 {t} Q16 {t-12} 28 {t-13} Q38 {t-13} 45 {t-3} L42 {t} Q38 {t-4} 37 {t-3} L40 {t} Z" fill="url(#red)" stroke="{INK}" stroke-width="1.7" stroke-linejoin="round"/><circle cx="45" cy="{t-1}" r="4.2" fill="url(#ball)" stroke="{INK}" stroke-width="1.4"/>'
+    s += f'<rect x="11.5" y="{t-3}" width="31" height="6.6" rx="3.3" fill="url(#snow)" stroke="{INK}" stroke-width="1.6"/>'
+    # (All of it 6 lower: the hat of a flying snake is tall.)
+    return f'<g transform="translate(2 8)">{s}</g>'
+
+
+for f in range(4): save(f"spr_xmas_rider_{f}", 62, 68, rider(f))
+
+
+def board(f):       # from above, its nose down the slope
+    c, d = (("#4aa8ff", "#1c4fb0"), ("#b06aff", "#5a24a8"))[f]
+    return f"""<path d="M4 14 Q4 2 13 2 Q22 2 22 14 V54 Q22 66 13 66 Q4 66 4 54 Z" fill="{c}" stroke="{INK}" stroke-width="2"/>
+    <path d="M6 20 L20 30 V38 L6 28 Z M6 34 L20 44 V52 L6 42 Z" fill="{d}"/><path d="M8 13 Q8 6 13 6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.8"/>{star(13, 58, 5, sw=1.1)}"""
+
+
+for f in range(2): save(f"spr_xmas_board_{f}", 26, 68, board(f))
+
+
+def gateflag(f):    # 0 red, 1 blue, 2 passed
+    c = ("url(#red)", "#3f8cff", "url(#gold)")[f]
+    return f'<path d="M8 4 V52" stroke="{INK}" stroke-width="5.6" stroke-linecap="round"/><path d="M8 4 V52" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M9 5 Q18 1 25 6 Q31 9 36 6 V23 Q30 27 24 23 Q17 19 9 23 Z" fill="{c}" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 9 Q18 6 23 9" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.7"/><ellipse cx="8" cy="53" rx="7" ry="2.6" fill="#fff" stroke="#8fb4dc" stroke-width="1"/>'
+
+
+for f in range(3): save(f"spr_xmas_gate_{f}", 40, 58, gateflag(f))
+
+save("spr_xmas_log_0", 116, 34, f"""<rect x="10" y="9" width="96" height="20" rx="9" fill="#8a5a2c" stroke="{INK}" stroke-width="2"/>
+<path d="M22 17 H46 M58 23 H84 M30 25 H42 M70 16 H90" stroke="#5e3a18" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="102" cy="19" rx="7" ry="10" fill="#e0b070" stroke="{INK}" stroke-width="2"/><ellipse cx="102" cy="19" rx="3.4" ry="5" fill="none" stroke="#a8743a" stroke-width="1.5"/>
+<path d="M8 12 Q14 2 28 6 Q42 0 56 6 Q70 1 82 6 Q94 3 98 11 Q88 15 78 12 Q64 17 52 12 Q36 17 26 12 Q16 17 8 12 Z" fill="url(#snow)" stroke="#8fb4dc" stroke-width="1.1"/>""")
+save("spr_xmas_rock_0", 52, 42, f"""<path d="M4 38 L8 20 L20 8 L34 6 L45 18 L49 38 Z" fill="url(#rock)" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/><path d="M20 8 L24 22 L16 38 M24 22 L40 28" stroke="#28407a" stroke-width="1.6" fill="none"/>
+<path d="M9 19 L20 7 L34 5 L44 16 Q38 20 33 15 Q27 21 21 16 Q15 22 9 19 Z" fill="url(#snow)" stroke="#8fb4dc" stroke-width="1.1" stroke-linejoin="round"/>""")
+# A ramp from the front: the snow slopes up towards its lip, the nearest edge.
+save("spr_xmas_ramp_0", 104, 62, f"""<path d="M6 38 L20 4 H84 L98 38 Z" fill="#dceeff" stroke="#5f8fd0" stroke-width="2" stroke-linejoin="round"/><path d="M6 38 H98 L94 57 Q52 63 10 57 Z" fill="url(#rock)" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>
+<path d="M4 36 H100 V42 Q90 48 82 42 Q70 49 60 42 Q48 49 38 42 Q26 49 18 42 Q10 47 4 42 Z" fill="#fff" stroke="#8fb4dc" stroke-width="1"/>
+<path d="M36 9 L52 17 L68 9 V15 L52 23 L36 15 Z M34 21 L52 29 L70 21 V27 L52 35 L34 27 Z" fill="#ff7a2a"/>""")
+save("spr_xmas_icepatch_0", 176, 100, """<path d="M20 30 Q50 4 96 9 Q150 6 168 40 Q176 72 128 88 Q80 100 38 84 Q-4 62 20 30 Z" fill="url(#ice)" opacity="0.92"/><path d="M20 30 Q50 4 96 9 Q150 6 168 40 Q176 72 128 88 Q80 100 38 84 Q-4 62 20 30 Z" fill="none" stroke="#fff" stroke-width="3"/>
+<path d="M42 38 L70 22 M40 54 L92 24 M104 76 L146 46 M126 74 L150 58" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity="0.8"/><path d="M84 52 l14 8 l-4 12 M98 60 l16 -4" stroke="#4a9ad0" stroke-width="1.6" fill="none"/>""")
+
+
+def item(f):        # what a present gives: 0 a snowball, 1 a gust of speed, 2 a snow cloud
+    if f == 0: return '<circle cx="18" cy="18" r="13" fill="url(#ball)" stroke="#4a6aa0" stroke-width="2"/><path d="M10 15 q3 -5 8 -5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M20 26 q5 -1 7 -6" stroke="#7a9cd0" stroke-width="2" fill="none" stroke-linecap="round"/>'
+    if f == 1: return f'<path d="M21 2 L7 20 H16 L13 34 L29 14 H20 Z" fill="url(#gold)" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>'
+    return f'<path d="M9 22 Q2 21 3 15 Q4 9 10 10 Q12 3 20 4 Q27 4 28 11 Q34 11 34 17 Q33 22 27 22 Z" fill="#8fa4d8" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/><g stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M10 27 v0.1 M18 27 v0.1 M26 27 v0.1 M14 32 v0.1 M22 32 v0.1"/></g>'
+
+
+for f in range(3): save(f"spr_xmas_item_{f}", 36, 36, item(f))
+save("spr_xmas_cup_0", 64, 68, f"""<path d="M16 12 Q2 10 5 22 Q8 34 22 34 M48 12 Q62 10 59 22 Q56 34 42 34" stroke="{INK}" stroke-width="7.4" fill="none"/><path d="M16 12 Q2 10 5 22 Q8 34 22 34 M48 12 Q62 10 59 22 Q56 34 42 34" stroke="#ffcf4a" stroke-width="3.8" fill="none"/>
+<path d="M13 6 H51 Q51 40 32 43 Q13 40 13 6 Z" fill="url(#gold)" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M28 42 H36 L38 54 H26 Z" fill="#e59a12" stroke="{INK}" stroke-width="2"/><rect x="18" y="53" width="28" height="11" rx="2" fill="#7a3c14" stroke="{INK}" stroke-width="2.2"/>
+<path d="M18 11 Q18 26 24 33" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.8"/><path d="M32 13 V31 M24 17 L40 27 M40 17 L24 27" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>""")
+
+
 # ---------- Rendering ----------
 W = 1100
 cells, x, y, row = [], 2, 2, 0

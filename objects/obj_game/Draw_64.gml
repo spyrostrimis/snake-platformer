@@ -116,6 +116,11 @@ switch (state)
                 xmas_menu_draw();
                 break;
 
+            case "xmas_pick":
+            case "xmas_games":
+                xmas_games_menu_draw();
+                break;
+
             case "words":
                 // The words unlocked so far, a group at a time; the others show as ???.
                 hud_text(320, 14, "WORDS", 0.7, fa_center, _title_col);
@@ -665,6 +670,10 @@ switch (state)
             hud_text(320, 200 + _k * 24, _label + string(_p.score_now), 0.6, fa_center, (array_length(pl) == 1) ? c_white : _p.skin.colour);
         }
         if (_blink) hud_text(320, 270, "PRESS ENTER", 0.5, fa_center);
+        break;
+
+    case "xrace":
+        xmas_race_draw();
         break;
 }
 
