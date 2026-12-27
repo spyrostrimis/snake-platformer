@@ -71,8 +71,8 @@ function xmas_events()
             keys: function(_ks)
             {
                 var _st = set_uses_pad(_ks) ? "Stick / " : "", _l = act_text(_ks, "left"), _r = act_text(_ks, "right");
-                return ["Move: " + _st + _l + ", " + _r + "    Jump, twice: " + act_text(_ks, "jump"),
-                        "Toss a snowball: hold " + act_text(_ks, "tongue") + "    Hit it: let go",
+                return ["Move: " + _st + _l + ", " + _r + "    Jump: " + act_text(_ks, "jump") + ", hold: higher",
+                        "On the ground, toss a snowball: hold " + act_text(_ks, "tongue") + "    Hit it: let go",
                         "Later is harder. Aim meanwhile: " + _st + _l + ", " + _r,
                         "Parry a snowball: " + act_text(_ks, "parry")];
             },

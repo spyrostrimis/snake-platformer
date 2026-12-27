@@ -10,11 +10,13 @@
 /// A snake serves with its tail: Tongue makes a snowball and tosses it up, and letting go of Tongue hits it. The
 /// longer that takes, the harder the hit (as with the snowball cannons): at once, it only gets to the net; at its
 /// hardest it flies over the basket. Left / Right turn the aim meanwhile. Too late, and the ball falls down. There's
-/// no new snowball before the last one has landed.
+/// no new snowball before the last one has landed. It serves on the ground only: a jump lets the ball fall, as
+/// a parry does.
 ///
-/// The snakes move as in the levels (the numbers are those of obj_player) and both jump twice, like Sockee. A
-/// snowball that hits a snake doesn't get to the basket, but the snake is snow-blind: snow covers its side of the
-/// screen, all but the basket. Parry breaks a snowball without that, from any side; it isn't sent back.
+/// The snakes run as in the levels (the numbers are those of obj_player), but they jump once, and higher for as long
+/// as Jump is held: letting go starts the fall. A snowball that hits a snake doesn't get to the basket, but the
+/// snake is snow-blind: snow covers its side of the screen, all but the basket, and it can't serve. Another hit
+/// meanwhile makes that longer. Parry breaks a snowball without all that, from any side; it isn't sent back.
 ///
 /// The whole game is one struct, obj_game.xmas.duel (HissSnow), played while obj_game's state is "xsnow". Like the
 /// others, nothing of it is in a room. Things are placed in units of 960 x 540, the whole screen.
@@ -32,7 +34,7 @@
 #macro SNOW_RING 30             // half as wide as the basket's ring
 #macro SNOW_RIM 8               // this near past its edge, a snowball breaks on the ring
 #macro SNOW_LOW 430             // the basket goes from just over a snake's head...
-#macro SNOW_HIGH 246            // ... to as high as a double jump gets...
+#macro SNOW_HIGH 246            // ... to as high as a jump gets...
 #macro SNOW_ROUND 400           // ... and back, in so many steps
 #macro SNOW_TILT 8              // how far the ring is from upright at the start (90: flat)
 #macro SNOW_SCOOP 8             // serving: steps the tail takes to make a snowball...
@@ -45,7 +47,10 @@
 #macro SNOW_AIM 2.2             // degrees the aim turns in a step
 #macro SNOW_AIM_LOW 22          // the flattest aim, and the steepest
 #macro SNOW_AIM_HIGH 80
+#macro SNOW_LIFT 0.266          // the pull down while a jump is held: at its longest it gets 238 high...
+#macro SNOW_DROP 0.45           // ... and else
 #macro SNOW_BLIND 300           // steps a snake that was hit sees only snow (5 seconds)...
+#macro SNOW_BLIND_MORE 60       // ... and how many more for each hit meanwhile (1 second)...
 #macro SNOW_SLIDE 20            // ... of which the snow slides off in the last ones...
 #macro SNOW_CLEAR 90            // ... and steps after it until it can be blinded again
 
@@ -93,12 +98,14 @@ function HissSnow(_first) : HissEvent() constructor
             pid: _i, who: (_i == 0) ? _first : 1 - _first,
             side: _s,                               // the way to the net: 1 right, -1 left
             x: SNOW_W / 2 - _s * 230, y: SNOW_FLOOR - 12, vx: 0, vy: 0,
-            facing: _s, ground: true, coyote: 0, buffer: 0, air_jump: false, blink: 0,
+            facing: _s, ground: true, coyote: 0, buffer: 0, blink: 0,
+            lift: false,                            // going up, with Jump still held
             serve_t: 0, let_go: false,              // steps since it began to serve (0: it doesn't); Tongue was let go
             aim: 50,                                // degrees over the ground; it stays from one serve to the next
             hit_t: 0, hit_x: 0, hit_y: 0,           // steps left of the hit, and where the ball was
             parry_t: 0, parry_cd: 0, parry_air: false, parry_safe: 0, parry_flash: 0, parried: false,
             blind_t: 0, clear_t: 0,                 // steps of snow left, then safe from more
+            cover: 0,                               // how much of the snow is on the screen (0 to 1)
             buried: 0,                              // how much of the heap is on it (0 to 1)
             segs: [],
             note: "", note_t: 0, note_col: c_white,
@@ -183,6 +190,9 @@ function HissSnow(_first) : HissEvent() constructor
         if (_p.hit_t > 0) _p.hit_t--;
         if (_p.clear_t > 0) _p.clear_t--;
         if (_p.blind_t > 0 && --_p.blind_t == 0) { _p.clear_t = SNOW_CLEAR; tell(_p, "I CAN SEE!", make_colour_rgb(190, 230, 255), 50); }
+        _p.cover = (_p.blind_t > 0) ? min(1, _p.cover + 0.25) : 0;
+        // (Hit while it was serving.)
+        if (_p.blind_t > 0 && _p.serve_t > 0) drop_ball(_p);
 
         parry(_p, _playing && _in.parry);
         var _still = _p.parry_t > 0;
@@ -197,33 +207,26 @@ function HissSnow(_first) : HissEvent() constructor
         }
         else if (_p.ground) _p.vx = approach(_p.vx, 0, 0.4);
 
-        // Jumping, and once more in the air.
-        if (_p.ground) { _p.coyote = 6; _p.air_jump = true; _p.parry_air = false; } else if (_p.coyote > 0) _p.coyote--;
-        var _press = _playing && !_still && _in.jump_pressed;
-        if (_press) _p.buffer = 6; else if (_p.buffer > 0) _p.buffer--;
+        // Jumping: up for as long as Jump is held.
+        if (_p.lift && (!_playing || !_in.jump_held || _p.vy >= 0)) { _p.lift = false; _p.vy = max(_p.vy, -2); }
+        if (_p.ground) { _p.coyote = 6; _p.parry_air = false; } else if (_p.coyote > 0) _p.coyote--;
+        if (_playing && !_still && _in.jump_pressed) _p.buffer = 6; else if (_p.buffer > 0) _p.buffer--;
         if (_p.buffer > 0 && _p.coyote > 0)
         {
+            if (_p.serve_t > 0) drop_ball(_p);
             _p.vy = -11.4;
+            _p.lift = true;
             _p.buffer = 0;
             _p.coyote = 0;
             sound("jump");
             puff(_p.x, _p.y + 12, 4, c_white, 1.4);
         }
-        else if (_press && _p.air_jump && !_p.parry_air)
-        {
-            _p.vy = -11.4 * 0.85;
-            _p.air_jump = false;
-            _p.buffer = 0;
-            sound("jump");
-            puff(_p.x, _p.y + 12, 7, c_white, 1.8);
-        }
-        if (_playing && !_in.jump_held && _p.vy < -3) _p.vy *= 0.6;
         // (The winner hops for joy.)
         if (winner == _p.pid && _p.ground) { _p.vy = -6; _p.facing = _p.side; }
 
         // Moving. (Parrying it stops, and in the air it hangs there.)
-        _p.vy = min(_p.vy + 0.45, 9);
-        if (_still) { _p.vx = 0; _p.vy = 0; _p.buffer = 0; }
+        pull(_p);
+        if (_still) { _p.vx = 0; _p.vy = 0; _p.buffer = 0; _p.lift = false; }
         _p.x += _p.vx;
         var _x1 = min(from_side(_p.pid, SNOW_BACK), SNOW_W / 2 - _p.side * SNOW_FRONT), _x2 = max(from_side(_p.pid, SNOW_BACK), SNOW_W / 2 - _p.side * SNOW_FRONT);
         if (_p.x < _x1 || _p.x > _x2) { _p.x = clamp(_p.x, _x1, _x2); _p.vx = 0; }
@@ -238,6 +241,9 @@ function HissSnow(_first) : HissEvent() constructor
         }
         body(_p);
     };
+
+    /// The pull down on snake _p, for one step.
+    static pull = function(_p) { _p.vy = min(_p.vy + (_p.lift ? SNOW_LIFT : SNOW_DROP), 9); };
 
     /// The parry, as in the levels (see obj_player), but the shield counts from every side, and sends nothing back.
     static parry = function(_p, _press)
@@ -260,7 +266,7 @@ function HissSnow(_first) : HissEvent() constructor
         if (!_press || _p.parry_t > 0 || _p.parry_cd > 0 || (!_p.ground && _p.parry_air)) return;
         _p.parry_t = 1;
         _p.parried = false;
-        if (!_p.ground) { _p.parry_air = true; _p.air_jump = false; }
+        if (!_p.ground) _p.parry_air = true;
         // (A ball it was serving is let fall.)
         if (_p.serve_t > 0) drop_ball(_p);
         _p.hit_t = 0;
@@ -281,7 +287,8 @@ function HissSnow(_first) : HissEvent() constructor
     {
         if (_p.serve_t == 0)
         {
-            if (!_in.tongue || has_ball(_p.pid)) return;
+            // (Only on the ground, not about to jump, and with no snow in its face.)
+            if (!_in.tongue || !_p.ground || _in.jump_pressed || _p.buffer > 0 || _p.blind_t > 0 || has_ball(_p.pid)) return;
             _p.serve_t = 1;
             _p.let_go = false;
             _p.facing = _p.side;
@@ -291,7 +298,7 @@ function HissSnow(_first) : HissEvent() constructor
         }
         _p.serve_t++;
         if (_p.serve_t == SNOW_SCOOP) sound("throw_");
-        if (_p.serve_t < SNOW_SCOOP && _p.ground) puff(_p.x - _p.side * 38, SNOW_FLOOR - 2, 1, c_white, 1.6);
+        if (_p.serve_t < SNOW_SCOOP) puff(_p.x - _p.side * 38, SNOW_FLOOR - 2, 1, c_white, 1.6);
         // Towards the net is flatter, away from it is steeper.
         _p.aim = clamp(_p.aim - (_in.right - _in.left) * _p.side * SNOW_AIM, SNOW_AIM_LOW, SNOW_AIM_HIGH);
         if (!_in.tongue_held) _p.let_go = true;
@@ -357,8 +364,8 @@ function HissSnow(_first) : HissEvent() constructor
         for (var _i = array_length(balls) - 1; _i >= 0; _i--)
         {
             if (balls[_i].pid != _pid || !fly(balls[_i])) continue;
+            if (winner >= 0) return;            // (that one won: they are all gone)
             array_delete(balls, _i, 1);
-            if (winner >= 0) return;
         }
     };
 
@@ -439,7 +446,7 @@ function HissSnow(_first) : HissEvent() constructor
         var _d = point_distance(_b.x, _b.y, _to.x, _to.y - 3);
         if (shield_up(_to) && _d < 42) { block(_to, _b); return true; }
         if (_d >= 24) return false;
-        struck(_to, _b, _to.parry_safe == 0 && _to.blind_t == 0 && _to.clear_t == 0);
+        struck(_to, _b, _to.parry_safe == 0 && _to.clear_t == 0);
         return true;
     };
 
@@ -465,13 +472,14 @@ function HissSnow(_first) : HissEvent() constructor
         tell(_p, "BLOCKED!", make_colour_rgb(190, 230, 255), 45);
     };
 
-    /// Snow in snake _p's face, and over its side of the screen.
+    /// Snow in snake _p's face, and over its side of the screen; or more of it, if it's there already.
     static blind = function(_p)
     {
-        _p.blind_t = SNOW_BLIND;
+        var _more = _p.blind_t > 0;
+        _p.blind_t = _more ? _p.blind_t + SNOW_BLIND_MORE : SNOW_BLIND;
         sound("splash");
         sound("squelch");
-        tell(_p, "SNOW-BLIND!", make_colour_rgb(60, 90, 160), 80);
+        tell(_p, _more ? "+1 SECOND!" : "SNOW-BLIND!", make_colour_rgb(60, 90, 160), 80);
     };
 
     /// A snowball of snake _p's is in basket _m.
@@ -906,7 +914,7 @@ function HissSnow(_first) : HissEvent() constructor
     static draw_cover = function(_p)
     {
         static _blobs = [[200, 235, 118], [105, 180, 80], [300, 175, 84], [95, 300, 82], [310, 310, 86], [200, 365, 82], [200, 130, 74], [50, 235, 52], [352, 245, 50], [130, 400, 40], [285, 405, 38], [45, 145, 24], [362, 130, 22], [30, 345, 22], [375, 365, 20], [110, 90, 44], [290, 88, 46], [80, 400, 34], [335, 392, 34]];
-        var _q = clamp(_p.blind_t / SNOW_SLIDE, 0, 1), _down = (1 - _q) * 90, _in = min(1, (SNOW_BLIND - _p.blind_t + 1) / 4);
+        var _q = clamp(_p.blind_t / SNOW_SLIDE, 0, 1), _down = (1 - _q) * 90, _in = _p.cover;
         for (var _l = 0; _l < 3; _l++)
         {
             draw_set_colour([make_colour_rgb(120, 160, 222), make_colour_rgb(222, 236, 253), c_white][_l]);

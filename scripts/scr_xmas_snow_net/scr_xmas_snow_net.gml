@@ -17,7 +17,7 @@
 /// Changing scr_xmas_snow: other speeds, sizes and times work online by themselves. Something new that one snake
 /// does to the other needs its part here. In both cases raise NET_VERSION (scr_net) and XSNOW_VERSION together,
 /// as a snowball has to fly the same way on both PCs.
-#macro XSNOW_VERSION 7          // the oldest NET_VERSION that can play it
+#macro XSNOW_VERSION 8          // the oldest NET_VERSION that can play it
 #macro XSNOW_LATE 12            // the most steps the clock counts for a slow connection
 #macro XSNOW_CATCH_UP 40        // the most steps a snowball is moved on for news that was late
 #macro XSNOW_WAIT 120           // steps a snowball waits in the basket for the other PC's word
@@ -143,7 +143,7 @@ function HissSnowOnline(_first, _serial) : HissSnow(_first) constructor
             _p.net_x = clamp(_p.net_x + _p.vx, min(_a, _b), max(_a, _b));
             if (!_p.ground)
             {
-                _p.vy = min(_p.vy + 0.45, 9);
+                pull(_p);
                 _p.net_y = min(_p.net_y + _p.vy, SNOW_FLOOR - 12);
             }
         }
@@ -161,7 +161,7 @@ function HissSnowOnline(_first, _serial) : HissSnow(_first) constructor
         buffer_write(_b, buffer_f32, _p.vx);
         buffer_write(_b, buffer_f32, _p.vy);
         buffer_write(_b, buffer_s8, _p.facing);
-        buffer_write(_b, buffer_u8, _p.ground ? 1 : 0);
+        buffer_write(_b, buffer_u8, (_p.ground ? 1 : 0) + (_p.lift ? 2 : 0));
         buffer_write(_b, buffer_u8, _p.serve_t);
         buffer_write(_b, buffer_f32, _p.aim);
         buffer_write(_b, buffer_u8, _p.hit_t);
@@ -187,7 +187,9 @@ function HissSnowOnline(_first, _serial) : HissSnow(_first) constructor
         _p.vx = buffer_read(_b, buffer_f32);
         _p.vy = buffer_read(_b, buffer_f32);
         _p.facing = buffer_read(_b, buffer_s8);
-        _p.ground = buffer_read(_b, buffer_u8) == 1;
+        var _air = buffer_read(_b, buffer_u8);
+        _p.ground = (_air & 1) != 0;
+        _p.lift = (_air & 2) != 0;
         _p.serve_t = buffer_read(_b, buffer_u8);
         _p.aim = buffer_read(_b, buffer_f32);
         _p.hit_t = buffer_read(_b, buffer_u8);
@@ -209,7 +211,7 @@ function HissSnowOnline(_first, _serial) : HissSnow(_first) constructor
             return;
         }
         // What is heard of it, as on one PC. (A jump: up all of a sudden.)
-        if (!_p.ground && _p.vy < -4 && (_was_ground || _p.vy < _was_vy - 4))
+        if (!_p.ground && _p.vy < 0 && (_was_ground || _p.vy < _was_vy - 4))
         {
             sound("jump");
             puff(_p.net_x, _p.net_y + 12, 5, c_white, 1.6);
