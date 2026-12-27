@@ -169,7 +169,7 @@ function chat_can()
 {
     if (net_mode == "" || net.state != "connected") return false;
     if (state == "online") return online_mode == "room";
-    return state == "play" || state == "paused" || state == "clear" || state == "gameover" || state == "victory" || state == "xword" || (state == "xrace" && net_mode != "");
+    return state == "play" || state == "paused" || state == "clear" || state == "gameover" || state == "victory" || state == "xword" || state == "xrace" || state == "xsnow";
 }
 
 /// This PC's snake (_mine) or the friend's, in the room or a game.

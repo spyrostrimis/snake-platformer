@@ -1,5 +1,5 @@
-/// BEST SERVED COLD: the snowball duel of the HISS-MAS GAMES (see scr_xmas_games), for two snakes on one PC,
-/// on one screen, with a net between them, like tennis.
+/// BEST SERVED COLD: the snowball duel of the HISS-MAS GAMES (see scr_xmas_games), for two snakes on one PC, or
+/// online (see scr_xmas_snow_net), on one screen, with a net between them, like tennis.
 ///
 /// Behind each snake stands a machine: a basket of net that goes up and down a mast, and over them a crate full of
 /// snow on a rail, with two doors under it that only a plank keeps shut. A snowball in the basket turns its ring a
@@ -63,7 +63,11 @@ function xmas_snow_start()
 function xmas_snow_free() { obj_game.xmas.duel = undefined; }
 
 /// One step of the state "xsnow" (obj_game). _pause: P, Esc or Start was pressed.
-function xmas_snow_step(_menu, _pause) { xmas_event_step(obj_game.xmas.duel, _menu, _pause, xmas_snow_start, xmas_snow_free); }
+function xmas_snow_step(_menu, _pause)
+{
+    if (!is_undefined(xmas_event_online())) xmas_snow_net_step(_menu, _pause);
+    else xmas_event_step(obj_game.xmas.duel, _menu, _pause, xmas_snow_start, xmas_snow_free);
+}
 
 /// Draws the duel over the whole screen (obj_game's Draw GUI, 640 x 360).
 function xmas_snow_draw() { obj_game.xmas.duel.draw(); }
@@ -75,7 +79,7 @@ function HissSnow(_first) : HissEvent() constructor
     end_t = 0;                  // steps since a basket was full
     drop_t = 0;                 // ... and since the plank broke (0: not yet)
     shake = 0;
-    balls = [];                 // snowballs on their way: { pid (whose), x, y, vx, vy, ang, served }
+    balls = [];                 // snowballs on their way: { pid (whose), x, y, vx, vy, ang, served, at (its play_t) }
     chunks = [];                // the falling snow of the end: { x, y, vx, vy, r }
     halves = [];                // the broken plank: { x, y, vx, vy, ang, turn, left }
     net = { t: 0, y: 0, dir: 1 };       // the net in the middle swings: steps left, where it was hit, which way
@@ -104,7 +108,7 @@ function HissSnow(_first) : HissEvent() constructor
         array_push(rigs,
         {
             pid: _i, side: _s,
-            x: from_side(_i, SNOW_BASKET), y: SNOW_LOW, last_y: SNOW_LOW,
+            x: from_side(_i, SNOW_BASKET), y: SNOW_LOW,
             n: 0,                                   // snowballs in the basket
             tilt: SNOW_TILT, glow: 0, shake: 0,
             crate: from_side(_i, SNOW_CRATE),       // its crate's x
@@ -146,14 +150,15 @@ function HissSnow(_first) : HissEvent() constructor
         move_bits();
     };
 
+    /// How high the baskets are after _t steps of play. (They go on together, as high as each other.)
+    static basket_y = function(_t) { return lerp(SNOW_LOW, SNOW_HIGH, 0.5 - 0.5 * dcos(_t * 360 / SNOW_ROUND)); };
+
     static move_rig = function(_m)
     {
-        // (The baskets go on together, as high as each other.)
-        _m.last_y = _m.y;
         if (phase == "go" && winner < 0)
         {
             if (_m.pid == 0) play_t++;
-            _m.y = lerp(SNOW_LOW, SNOW_HIGH, 0.5 - 0.5 * dcos(play_t * 360 / SNOW_ROUND));
+            _m.y = basket_y(play_t);
         }
         _m.tilt = approach(_m.tilt, lerp(SNOW_TILT, 90, _m.n / SNOW_FILL), 1);
         if (_m.glow > 0) _m.glow--;
@@ -342,7 +347,7 @@ function HissSnow(_first) : HissEvent() constructor
     /// A snowball of snake _p's starts to fly. _served: with a hit, not just let fall.
     static launch = function(_p, _x, _y, _vx, _vy, _served)
     {
-        array_push(balls, { pid: _p.pid, x: _x, y: _y, vx: _vx, vy: _vy, ang: 0, served: _served });
+        array_push(balls, { pid: _p.pid, x: _x, y: _y, vx: _vx, vy: _vy, ang: 0, served: _served, at: play_t - 1 });
     };
 
     // ---------- The snowballs ----------
@@ -351,18 +356,23 @@ function HissSnow(_first) : HissEvent() constructor
     {
         for (var _i = array_length(balls) - 1; _i >= 0; _i--)
         {
-            var _b = balls[_i];
-            if (_b.pid != _pid) continue;
-            var _x = _b.x, _y = _b.y;
-            _b.vy += SNOW_FALL;
-            _b.x += _b.vx;
-            _b.y += _b.vy;
-            _b.ang -= _b.vx * 3;
-            if (_b.served && t mod 3 == 0) puff(_b.x, _b.y, 1, c_white, 0.6);
-            if (!meets(_b, _x, _y)) continue;
+            if (balls[_i].pid != _pid || !fly(balls[_i])) continue;
             array_delete(balls, _i, 1);
             if (winner >= 0) return;
         }
+    };
+
+    /// One step of snowball _b. True if it has landed somewhere.
+    static fly = function(_b)
+    {
+        var _x = _b.x, _y = _b.y;
+        _b.at++;
+        _b.vy += SNOW_FALL;
+        _b.x += _b.vx;
+        _b.y += _b.vy;
+        _b.ang -= _b.vx * 3;
+        if (_b.served && t mod 3 == 0) puff(_b.x, _b.y, 1, c_white, 0.6);
+        return meets(_b, _x, _y);
     };
 
     /// True if snowball _b, on its way from (_x, _y), has landed somewhere.
@@ -386,26 +396,16 @@ function HissSnow(_first) : HissEvent() constructor
             }
         }
 
-        // The other snake: its shield, or itself.
-        var _d = point_distance(_b.x, _b.y, _to.x, _to.y - 3);
-        if (_b.served && shield_up(_to) && _d < 42) { block(_to, _b); return true; }
-        if (_b.served && _d < 24)
-        {
-            puff(_b.x, _b.y, 20, c_white, 3);
-            if (_to.parry_safe > 0 || _to.blind_t > 0 || _to.clear_t > 0) { sound("splash"); return true; }
-            blind(_to);
-            tell(_by, "BULLSEYE!", make_colour_rgb(160, 255, 140));
-            return true;
-        }
+        if (_b.served && touches(_b, _to)) return true;
 
         // The basket: through its ring from the side it looks to. (Where the ring was, and where it is now.)
-        var _n = looks(_m);
-        var _s1 = (_x - _m.x) * _n[0] + (_y - _m.last_y) * _n[1], _s2 = (_b.x - _m.x) * _n[0] + (_b.y - _m.y) * _n[1];
+        var _n = looks(_m), _y1 = basket_y(_b.at - 1), _y2 = basket_y(_b.at);
+        var _s1 = (_x - _m.x) * _n[0] + (_y - _y1) * _n[1], _s2 = (_b.x - _m.x) * _n[0] + (_b.y - _y2) * _n[1];
         if (_s1 > 0 && _s2 <= 0)
         {
             var _q = _s1 / (_s1 - _s2);
-            var _off = point_distance(lerp(_x, _b.x, _q), lerp(_y, _b.y, _q), _m.x, lerp(_m.last_y, _m.y, _q));
-            if (_off <= SNOW_RING) { score_ball(_by, _m); return true; }
+            var _off = point_distance(lerp(_x, _b.x, _q), lerp(_y, _b.y, _q), _m.x, lerp(_y1, _y2, _q));
+            if (_off <= SNOW_RING) return caught(_b, _by, _m);
             if (_off <= SNOW_RING + SNOW_RIM)
             {
                 puff(_b.x, _b.y, 14, c_white, 2.6);
@@ -432,6 +432,28 @@ function HissSnow(_first) : HissEvent() constructor
         if (_b.x < -30 || _b.x > SNOW_W + 30) { tell(_by, "TOO FAR!", make_colour_rgb(255, 170, 120)); return true; }
         return false;
     };
+
+    /// True if snowball _b has got to the other snake, _to: to its shield, or to itself.
+    static touches = function(_b, _to)
+    {
+        var _d = point_distance(_b.x, _b.y, _to.x, _to.y - 3);
+        if (shield_up(_to) && _d < 42) { block(_to, _b); return true; }
+        if (_d >= 24) return false;
+        struck(_to, _b, _to.parry_safe == 0 && _to.blind_t == 0 && _to.clear_t == 0);
+        return true;
+    };
+
+    /// Snowball _b breaks on snake _p itself. _blinds: it can be blinded now.
+    static struck = function(_p, _b, _blinds)
+    {
+        puff(_b.x, _b.y, 20, c_white, 3);
+        if (!_blinds) { sound("splash"); return; }
+        blind(_p);
+        tell(snakes[_b.pid], "BULLSEYE!", make_colour_rgb(160, 255, 140));
+    };
+
+    /// Snowball _b, snake _p's, falls into basket _m. True: then it's gone.
+    static caught = function(_b, _p, _m) { score_ball(_p, _m); return true; };
 
     /// Snowball _b breaks on snake _p's shield.
     static block = function(_p, _b)
@@ -463,7 +485,12 @@ function HissSnow(_first) : HissEvent() constructor
         sound("smash");
         tell(_p, (_m.n >= SNOW_FILL) ? "FULL!" : ((_m.n == SNOW_FILL - 1) ? "ONE MORE!" : "GOT IT!"), make_colour_rgb(255, 230, 120), 70);
         if (_m.n < SNOW_FILL) { tell(snakes[_m.pid], (_m.n == SNOW_FILL - 1) ? "IT'S BREAKING!" : "CRACK!", make_colour_rgb(255, 150, 130), 50); return; }
-        // Full.
+        full(_p, _m);
+    };
+
+    /// Basket _m is full: snake _p has won.
+    static full = function(_p, _m)
+    {
         winner = _p.pid;
         balls = [];
         for (var _i = 0; _i < 2; _i++)
@@ -613,7 +640,7 @@ function HissSnow(_first) : HissEvent() constructor
         }
         draw_set_alpha(1);
         draw_set_colour(c_white);
-        for (var _i = 0; _i < 2; _i++) if (snakes[_i].blind_t > 0) draw_cover(snakes[_i]);
+        for (var _i = 0; _i < 2; _i++) if (covered(snakes[_i])) draw_cover(snakes[_i]);
         for (var _i = 0; _i < 2; _i++) draw_note(snakes[_i]);
         matrix_set(matrix_world, _m);
         if (phase == "over") { draw_over(); return; }
@@ -866,10 +893,13 @@ function HissSnow(_first) : HissEvent() constructor
     static draw_note = function(_p)
     {
         if (_p.note_t <= 0 || _p.buried > 0) return;
-        var _w = string_length(_p.note) * 9, _blind = _p.blind_t > SNOW_SLIDE;
+        var _w = string_length(_p.note) * 9, _blind = covered(_p) && _p.blind_t > SNOW_SLIDE;
         // (In the middle of the snow: where the snake is under it stays a secret.)
         hud_text(_blind ? from_side(_p.pid, 296) : clamp(_p.x, _w + 4, SNOW_W - _w - 4), _blind ? 330 : max(190, _p.y - 58 - ((_p.serve_t > 0) ? 70 : 0)), _p.note, _blind ? 0.9 : 0.6, fa_center, _p.note_col, min(1, _p.note_t / 15));
     };
+
+    /// True if snow covers snake _p's side of the screen.
+    static covered = function(_p) { return _p.blind_t > 0; };
 
     /// The snow over snake _p's side of the screen, like that in the snowboard race. The basket behind it stays
     /// free: the other snake has to see it.

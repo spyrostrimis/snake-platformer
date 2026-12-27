@@ -12,8 +12,8 @@
 ///
 /// From CHRISTMAS TIME, the room shows the Christmas pages once both PCs are linked (see "The pages in a room").
 /// From 2 PLAYERS > ONLINE it's the usual room, where the host can choose a Christmas game with Up / Down too.
-/// What the two Hiss-mas Games have in common online is at the end of this script; the rest of it is in
-/// scr_xmas_race_net and scr_xmas_word_net. If it isn't Christmas on the friend's PC (see XMAS_MODE), Christmas
+/// What the Hiss-mas Games have in common online is at the end of this script; the rest of it is in
+/// scr_xmas_race_net, scr_xmas_word_net and scr_xmas_snow_net. If it isn't Christmas on the friend's PC (see XMAS_MODE), Christmas
 /// arrives there with the host's game.
 
 #macro XNET_MARK 0x584D         // the last two bytes of a packet with a Christmas part
@@ -22,7 +22,8 @@
 #macro XROOM_WONDERLAND 1
 #macro XROOM_WORD 2
 #macro XROOM_RACE 3
-#macro XROOM_ORDER [XROOM_USUAL, XROOM_WONDERLAND, XROOM_RACE, XROOM_WORD]     // as Up / Down goes through them
+#macro XROOM_SNOW 4
+#macro XROOM_ORDER [XROOM_USUAL, XROOM_WONDERLAND, XROOM_RACE, XROOM_WORD, XROOM_SNOW]     // as Up / Down goes through them
 #macro XEVENT_MARK 0x5857       // the last two bytes of a packet with a part of a Hiss-mas Game
 #macro XNET_SLEIGH 65534
 #macro XNET_BOSS_ID 60000       // Sir Meltsalot's net_id: he isn't one of the room's own things
@@ -46,7 +47,7 @@ function xmas_net_init()
     xmas.event_serial = 0;      // counts the Hiss-mas Games played online, so a packet of an old one is known
     // (In one of them there's no level to send. See also xmas_event_net_write.)
     xmas.write_world = net_write_world;
-    net_write_world = function(_b) { if (state != "xword" && state != "xrace") xmas.write_world(_b); };
+    net_write_world = function(_b) { if (!xmas_event_net_state()) xmas.write_world(_b); };
     xmas.peer_tick = -1;        // the newest Christmas part read
     xmas.shots_gone = {};       // joiner: snowballs already used up here
 
@@ -69,6 +70,7 @@ function xmas_net_init()
     {
         if (net_mode == "host" && state == "online" && xmas.room == XROOM_WORD) xmas_word_net_begin(_first_level);
         else if (net_mode == "host" && state == "online" && xmas.room == XROOM_RACE) xmas_race_net_begin();
+        else if (net_mode == "host" && state == "online" && xmas.room == XROOM_SNOW) xmas_snow_net_begin();
         else if (net_mode == "host" && state == "online" && xmas.room == XROOM_WONDERLAND && !xmas.playing) xmas_start();
         else xmas.new_game(_first_level);
     };
@@ -191,7 +193,7 @@ function xmas_room_play(_room, _level = 0)
 }
 
 /// True if the friend's copy of the game is too old for game _room.
-function xmas_room_old(_room) { return (_room == XROOM_WORD && xmas_word_net_old()) || (_room == XROOM_RACE && xmas_race_net_old()); }
+function xmas_room_old(_room) { return (_room == XROOM_WORD && xmas_word_net_old()) || (_room == XROOM_RACE && xmas_race_net_old()) || (_room == XROOM_SNOW && xmas_snow_net_old()); }
 
 /// Leaves the room, to the online page.
 function xmas_room_leave()
@@ -257,6 +259,7 @@ function xmas_net_room_name()
     {
         case XROOM_WORD: return "LETTER HISS-TERIA";
         case XROOM_RACE: return "DOWNHILL HISS";
+        case XROOM_SNOW: return "BEST SERVED COLD";
     }
     return "WINTER WONDERLAND";
 }
@@ -381,7 +384,7 @@ function xmas_net_heard(_n)
 /// Adds Christmas's part to a packet of _size bytes in _b (from _off). Returns its new size.
 function xmas_net_write(_b, _off, _size)
 {
-    if (state == "xword" || state == "xrace") return xmas_event_net_write(_b, _off, _size);
+    if (xmas_event_net_state()) return xmas_event_net_write(_b, _off, _size);
     if (!xmas.playing || array_length(pl) != 2 || (state != "play" && state != "paused" && state != "clear")) return _size;
     var _from = _off + _size;
     buffer_seek(_b, buffer_seek_start, _from);
@@ -605,16 +608,29 @@ function xmas_net_cannons(_me, _mate, _seat, _aim, _charge)
 }
 
 // ---------- The Hiss-mas Games online ----------
-// What the race and the word contest have in common. Each is a struct with a serial (HissRaceOnline and
-// HissWordOnline), which has write(_b) and read(_b) for its part of the packets, and heard(_e) for its events.
+// What the race, the word contest and the snowball duel have in common. Each is a struct with a serial
+// (HissRaceOnline, HissWordOnline and HissSnowOnline), which has write(_b) and read(_b) for its part of the packets, and heard(_e) for its events.
 // Those all go as { t: "xw", k: what, n: serial }.
+
+/// True if obj_game's state is a Hiss-mas Game's.
+function xmas_event_net_state()
+{
+    var _s = obj_game.state;
+    return _s == "xword" || _s == "xrace" || _s == "xsnow";
+}
 
 /// The Hiss-mas Game played online now, or undefined.
 function xmas_event_online()
 {
     var _g = obj_game;
     if (_g.net_mode == "") return undefined;
-    var _ev = (_g.state == "xword") ? _g.xmas.contest : ((_g.state == "xrace") ? _g.xmas.race : undefined);
+    var _ev = undefined;
+    switch (_g.state)
+    {
+        case "xword": _ev = _g.xmas.contest; break;
+        case "xrace": _ev = _g.xmas.race; break;
+        case "xsnow": _ev = _g.xmas.duel; break;
+    }
     return (is_struct(_ev) && variable_struct_exists(_ev, "serial")) ? _ev : undefined;
 }
 
@@ -622,7 +638,12 @@ function xmas_event_online()
 function xmas_event_net_free()
 {
     if (music_id != -1) audio_sound_pitch(music_id, 1);
-    if (state == "xword") xmas_word_free(); else xmas_race_free();
+    switch (state)
+    {
+        case "xword": xmas_word_free(); break;
+        case "xrace": xmas_race_free(); break;
+        case "xsnow": xmas_snow_free(); break;
+    }
 }
 
 /// Nobody has paused any more (obj_game).
@@ -656,7 +677,7 @@ function xmas_event_net_leave(_ev)
 /// Every step (obj_game, before net_update): the game ends if the connection is lost.
 function xmas_event_net_check()
 {
-    if ((state != "xword" && state != "xrace") || net_mode == "" || net.state == "connected") return;
+    if (!xmas_event_net_state() || net_mode == "" || net.state == "connected") return;
     audio_resume_all();
     xmas_event_net_free();
     state = "netlost";
@@ -685,17 +706,27 @@ function xmas_event_net_idle()
 {
     if (is_undefined(xmas_event_online())) return;
     var _none = { ok: false, back: false };
-    if (state == "xword") xmas_word_net_step(_none, false); else xmas_race_net_step(_none, false);
+    switch (state)
+    {
+        case "xword": xmas_word_net_step(_none, false); break;
+        case "xrace": xmas_race_net_step(_none, false); break;
+        case "xsnow": xmas_snow_net_step(_none, false); break;
+    }
 }
 
 /// Event _e of a Hiss-mas Game, from the other PC (obj_game).
 function xmas_event_net_event(_e)
 {
-    if (_e.k == "start" || _e.k == "race")
+    if (_e.k == "start" || _e.k == "race" || _e.k == "duel")
     {
         if (net_mode != "client") return;
         if (!xmas.on) xmas_setup();
-        if (_e.k == "race") xmas_race_net_open(_e.c, _e.s, _e.n); else xmas_word_net_open(_e.c, _e.l, _e.w, _e.n, _e.f);
+        switch (_e.k)
+        {
+            case "start": xmas_word_net_open(_e.c, _e.l, _e.w, _e.n, _e.f); break;
+            case "race": xmas_race_net_open(_e.c, _e.s, _e.n); break;
+            case "duel": xmas_snow_net_open(_e.c, _e.n); break;
+        }
         return;
     }
     var _ev = xmas_event_online();

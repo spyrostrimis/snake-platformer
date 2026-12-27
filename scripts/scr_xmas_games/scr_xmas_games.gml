@@ -66,6 +66,7 @@ function xmas_events()
         {
             name: "BEST SERVED COLD", kind: "Snowball duel", tests: "STRENGTH",
             about: "Serve snowballs over the net into the basket behind your rival. A full one brings the snow down on them!",
+            room: XROOM_SNOW,
             start: function() { xmas_snow_start(); },
             keys: function(_ks)
             {
