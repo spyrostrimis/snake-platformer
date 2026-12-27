@@ -761,6 +761,85 @@ save("spr_xmas_beam_0", 96, 16, """<rect x="0" y="2" width="96" height="12" fill
 <path d="M0 0 H96 V3 Q88 6.5 80 3.6 Q70 2 62 5 Q54 7 45 3.4 Q36 1.6 28 5 Q18 7.4 10 3.6 Q5 2 0 3 Z" fill="#fff"/>""")
 
 
+# ---------- The frosty garden (LETTER HISS-TERIA, level 2) ----------
+# A winter-bee: the bumblebee of the levels (bee() in make_art.js) in a hat and scarf, with frosty stripes, facing right.
+def winterbee(f):
+    wing = 'rx="8" ry="10" transform="rotate(-24 17 13)"' if f == 0 else 'rx="10" ry="4.6" transform="rotate(-14 16 19)"'
+    wing2 = 'rx="7" ry="9" transform="rotate(16 26 12)"' if f == 0 else 'rx="9" ry="4" transform="rotate(12 27 18)"'
+    y1, y2 = (13, 12) if f == 0 else (19, 18)
+    s = f'<ellipse cx="17" cy="{y1}" {wing} fill="#d8f6ff" stroke="#6aa8d8" stroke-width="1.4" opacity="0.92"/><ellipse cx="26" cy="{y2}" {wing2} fill="#effcff" stroke="#6aa8d8" stroke-width="1.4" opacity="0.92"/>'
+    s += f'<path d="M7 30 L0.8 31 L7 34 Z" fill="url(#ice)" stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/><clipPath id="wb{f}"><ellipse cx="23" cy="31" rx="17" ry="12.6"/></clipPath><ellipse cx="23" cy="31" rx="17" ry="12.6" fill="#ffd23a"/>'
+    s += f'<g clip-path="url(#wb{f})"><rect x="9" y="16" width="5" height="30" fill="#2f5fb0"/><rect x="18" y="16" width="5" height="30" fill="#2f5fb0"/><path d="M4 21 Q22 12 42 22 V16 H4 Z" fill="#fff" opacity="0.85"/><path d="M4 41 Q22 48 42 40 V46 H4 Z" fill="#c07a10" opacity="0.4"/></g><ellipse cx="23" cy="31" rx="17" ry="12.6" fill="none" stroke="{INK}" stroke-width="1.8"/>'
+    s += f'<path d="M26 19 Q31.5 31 26 43" stroke="{INK}" stroke-width="6" fill="none"/><path d="M26 19.6 Q31.5 31 26 42.6" stroke="#e2283c" stroke-width="3.8" fill="none"/><path d="M27.8 25 l2.4 -0.6 M28.6 31 h2.4 M27.8 37 l2.4 0.6" stroke="#fff" stroke-width="1.5"/>'
+    s += f'<circle cx="34.4" cy="28.6" r="4.4" fill="#fff" stroke="{INK}" stroke-width="1.3"/><circle cx="35.8" cy="29" r="2.1" fill="#111"/><path d="M30.4 23.6 L37.6 25.6" stroke="{INK}" stroke-width="1.8" stroke-linecap="round"/><path d="M33.4 37 q2.6 -1.8 4.6 -0.2" stroke="{INK}" stroke-width="1.5" fill="none" stroke-linecap="round"/>'
+    return s + f'<g transform="translate(18.5 5.5) rotate(9) scale(0.58)">{hat("red")}</g>'
+
+
+for f in range(2): save(f"spr_xmas_bee_{f}", 44, 46, winterbee(f))
+
+
+# A winter flower's bloom, seen from the side, its foot at (36, 60): 0 shut, 1 about to open, 2 half open, 3 open (a
+# letter sits in it, at (36, 34)). In white and grey: the game gives each flower its colour.
+def bloom(f):
+    def petal(ang, ln, w, fill):
+        return f'<g transform="rotate({ang} 36 58)"><path d="M36 59 C{36 - w} {58 - ln * 0.35:.1f} {36 - w * 0.8:.1f} {58 - ln * 0.8:.1f} 36 {58 - ln} C{36 + w * 0.8:.1f} {58 - ln * 0.8:.1f} {36 + w} {58 - ln * 0.35:.1f} 36 59 Z" fill="{fill}" stroke="#4a4a58" stroke-width="1.7" stroke-linejoin="round"/><path d="M36 54 V{58 - ln * 0.72:.1f}" stroke="#a8a8ba" stroke-width="1.3" stroke-linecap="round"/></g>'
+    back, front = "#d2d2de", "#ffffff"
+    if f == 0: ps = [(-9, 27, 9, back), (9, 27, 9, back), (0, 30, 9, front)]
+    elif f == 1: ps = [(0, 35, 10, back), (-19, 32, 10, back), (19, 32, 10, back), (-8, 31, 9, front), (9, 31, 9, front)]
+    elif f == 2: ps = [(0, 44, 12, back), (-24, 43, 12, back), (24, 43, 12, back), (-46, 38, 11, front), (46, 38, 11, front), (0, 24, 11, front)]
+    else: ps = [(0, 54, 14, back), (-26, 53, 14, back), (26, 53, 14, back), (-51, 45, 13, front), (51, 45, 13, front), (-74, 34, 10, front), (74, 34, 10, front)]
+    s = "".join(petal(*p) for p in ps)
+    if f == 1: s += '<circle cx="36" cy="25" r="4" fill="#fff"/>'
+    return s
+
+
+for f in range(4): save(f"spr_xmas_bloom_{f}", 72, 64, bloom(f))
+# What it stands on: its leaves, with snow on them, at (24, 14); a tall one also has a stem under them.
+_leaf = lambda d, y: f'<path d="M24 {y} Q{24 + d * 8} {y - 11} {24 + d * 21} {y - 7} Q{24 + d * 15} {y + 4} 24 {y} Z" fill="url(#green)" stroke="{INK}" stroke-width="1.5" stroke-linejoin="round"/><path d="M{24 + d * 7} {y - 6.4} Q{24 + d * 13} {y - 11} {24 + d * 20} {y - 7.4} Q{24 + d * 13} {y - 5.6} {24 + d * 7} {y - 6.4} Z" fill="#fff"/>'
+save("spr_xmas_leaves_0", 48, 18, _leaf(-1, 14) + _leaf(1, 14))
+save("spr_xmas_stem_0", 48, 46, f'<path d="M24 0 Q20 22 24 46" stroke="{INK}" stroke-width="7" fill="none"/><path d="M24 0 Q20 22 24 46" stroke="#2f9e57" stroke-width="4" fill="none"/>' + _leaf(-1, 32) + _leaf(1, 40))
+# The magic winter mushroom: icy blue, with stars for spots, and snow on top.
+save("spr_xmas_shroom_0", 36, 34, f"""<path d="M12 18 Q13 27 10 32 Q18 35 26 32 Q23 27 24 18 Z" fill="#f4f0ff" stroke="{INK}" stroke-width="1.7" stroke-linejoin="round"/><path d="M2 19 Q2 4 18 3 Q34 4 34 19 Q27 24 18 23 Q9 24 2 19 Z" fill="#7a4af0" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 18 Q9 21.6 18 21 Q27 21.6 32 18" stroke="#4a24b0" stroke-width="2" fill="none"/>
+<path d="M6.5 11 Q9 3.6 18 3.4 Q27 3.6 29.5 11 Q26 13 23.6 10 Q21 7.6 18.4 10.4 Q15 13 12.6 10 Q10 8.4 6.5 11 Z" fill="#fff"/>{star(10, 16.4, 3.6, "#ffe27a", "#b8700a", 0.7)}{star(26, 16.4, 3.6, "#ffe27a", "#b8700a", 0.7)}{star(18, 16.8, 3, "#8ef0ff", "#2f6da8", 0.6)}
+<circle cx="15" cy="27" r="1.4" fill="{INK}"/><circle cx="21" cy="27" r="1.4" fill="{INK}"/><path d="M16 29.6 q2 1.6 4 0" stroke="{INK}" stroke-width="1.1" fill="none" stroke-linecap="round"/>""")
+# A piece of a platform: turf under melting snow; and of the wall.
+save("spr_xmas_turf_0", 32, 20, """<rect width="32" height="20" fill="#7a5232"/><rect y="16.5" width="32" height="3.5" fill="#4a2e1a"/><circle cx="7" cy="14.4" r="1.8" fill="#a07850"/><circle cx="21" cy="15" r="1.4" fill="#a07850"/><circle cx="28" cy="13.6" r="1.6" fill="#5e3c22"/>
+<path d="M0 0 H32 V8 L30 12 L27.5 8.6 L25 13 L22 8.8 L19 12.6 L16.5 8.6 L13 13.2 L10.5 8.8 L7.5 12.4 L5 8.6 L2 12.6 L0 8 Z" fill="#3fae55"/><path d="M0 6 H32" stroke="#6fd67a" stroke-width="2.4"/><path d="M0 0 H32 V3.4 Q28.6 6.4 25.4 4 Q21 2.4 17.6 4.6 Q14 6.6 10.6 4 Q7 2.4 4 4.8 Q1.6 6 0 3.4 Z" fill="#fff"/>
+<g><circle cx="13" cy="9.6" r="1.5" fill="#ff8ac8"/><circle cx="16" cy="9.6" r="1.5" fill="#ff8ac8"/><circle cx="14.5" cy="8.2" r="1.5" fill="#ff8ac8"/><circle cx="14.5" cy="11" r="1.5" fill="#ff8ac8"/><circle cx="14.5" cy="9.6" r="1.1" fill="#ffe27a"/></g>""")
+save("spr_xmas_wall2_0", 32, 32, """<rect width="32" height="32" fill="#4a3a90"/><path d="M0 0 H32 L16 16 Z" fill="#b8a0f4"/><path d="M0 0 L16 16 L0 32 Z" fill="#8a70d8"/><path d="M32 0 V32 L16 16 Z" fill="#5a46a8"/><path d="M0 32 L16 16 L32 32 Z" fill="#35286e"/>
+<rect x="8" y="8" width="16" height="16" fill="#6a54bc"/><path d="M8 8 H24 L22 10 H10 V22 L8 24 Z" fill="#d8c8ff"/>""" + "".join(f'<circle cx="{16 + 3.6 * math.cos(a * math.pi * 0.4 - math.pi / 2):.1f}" cy="{16 + 3.6 * math.sin(a * math.pi * 0.4 - math.pi / 2):.1f}" r="2.7" fill="#ff9ad2"/>' for a in range(5)) + '<circle cx="16" cy="16" r="2.2" fill="#ffe27a"/>')
+
+
+# Behind it: spring hills where the snow melts, with cherry trees in blossom and Christmas lights in them.
+def springhills():
+    random.seed(12)
+    w, h = 1024, 420
+    line = lambda base, amp, k, ph: [(x, base - amp * math.sin(x / w * 2 * math.pi * k + ph) - amp * 0.4 * math.sin(x / w * 2 * math.pi * (k * 2 + 1) + ph * 2)) for x in range(0, w + 1, 16)]
+    path = lambda p: "M" + " L".join(f"{x} {y:.1f}" for x, y in p)
+    s = ""
+    for base, amp, k, ph, col, snow in ((130, 44, 2, 0.6, "#5a86b8", "#e6f2ff"), (215, 30, 3, 2.2, "#4a9a8a", "#d8f0ea"), (300, 22, 2, 4.0, "#3f9a58", "#dcf4dc")):
+        p = line(base, amp, k, ph)
+        s += f'<path d="{path(p)} V{h} H0 Z" fill="{col}"/><path d="{path(p)}" stroke="{snow}" stroke-width="9" fill="none" stroke-linejoin="round"/>'
+        for _ in range(9):          # snow that hasn't melted yet
+            x = random.randrange(30, w - 30); y = p[x // 16][1] + random.randrange(24, 70)
+            s += f'<ellipse cx="{x}" cy="{y:.0f}" rx="{random.randrange(16, 44)}" ry="{random.randrange(4, 8)}" fill="{snow}" opacity="0.75"/>'
+    p = line(300, 22, 2, 4.0)
+    for x, q in ((70, 1.1), (225, 0.8), (392, 1.0), (560, 0.75), (716, 1.05), (880, 0.85), (980, 1.1)):
+        y = p[x // 16][1] + 22
+        s += f'<g transform="translate({x} {y:.0f}) scale({q})"><path d="M-6 0 Q-2 -34 -4 -66 M-3 -40 Q-22 -52 -30 -72 M-3 -46 Q16 -56 26 -76" stroke="#5a3a34" stroke-width="9" fill="none" stroke-linecap="round"/>'
+        for bx, by, br in ((-34, -82, 24), (30, -86, 25), (-4, -72, 24), (-16, -108, 27), (16, -112, 25)):
+            s += f'<circle cx="{bx}" cy="{by}" r="{br}" fill="#f07ab4"/><circle cx="{bx - 5}" cy="{by - 6}" r="{br * 0.72:.0f}" fill="#ffa8d2"/>'
+        for i in range(9): s += f'<circle cx="{-44 + i * 11}" cy="{-78 + 12 * math.sin(i * 0.9):.0f}" r="3.4" fill="{("#ffe27a", "#8ef0ff", "#ff5a5a", "#7bf08a")[i % 4]}"/>'
+        s += '</g>'
+    for _ in range(46):             # tulips and snowdrops
+        x = random.randrange(8, w - 8); y = random.randrange(338, 408); c = random.choice(("#ff6a8a", "#ffffff", "#ffd84a", "#c08aff"))
+        s += f'<path d="M{x} {y} v-10" stroke="#2a7a44" stroke-width="2.4"/><path d="M{x - 4.5} {y - 19} l2.6 3 l1.9 -4 l1.9 4 l2.6 -3 q1.6 10 -4.5 10 q-6.1 0 -4.5 -10 Z" fill="{c}"/>'
+    return s
+
+
+save("spr_xmas_spring_0", 1024, 420, springhills())
+
+
 # ---------- Rendering ----------
 W = 1100
 cells, x, y, row = [], 2, 2, 0

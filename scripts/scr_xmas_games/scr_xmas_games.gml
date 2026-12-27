@@ -37,13 +37,14 @@ function xmas_events()
         {
             name: "LETTER HISS-TERIA", kind: "Word contest", tests: "ACCURACY",
             about: "You're both after the same hidden word: first to fill it wins! Snatch the letters your rival needs.",
-            start: function() { xmas_word_start(); },
+            levels: 2,      // (keys 1, 2 on the cards' page start with that one)
+            start: function(_level = 0) { xmas_word_start(_level); },
             keys: function(_ks)
             {
                 var _st = set_uses_pad(_ks) ? "Stick / " : "";
                 return ["Move: " + _st + act_text(_ks, "left") + ", " + act_text(_ks, "right") + "    Jump: " + act_text(_ks, "jump"),
                         "Drop through a platform: " + act_text(_ks, "down") + " + " + act_text(_ks, "jump"),
-                        "Take letters: touch them, or tongue: " + act_text(_ks, "tongue"),
+                        "Tongue (letters, bees, mushrooms): " + act_text(_ks, "tongue"),
                         "Stuck in Mango's snow-honey? Tap " + act_text(_ks, "jump")];
             },
             card: function(_m, _on, _c)
@@ -283,10 +284,13 @@ function xmas_games_menu_step(_menu)
         if (_menu.left || _menu.right) { xmas.event = (xmas.event + (_menu.right ? 1 : _n - 1)) mod _n; xmas.note_t = 0; play_sfx(sfx.select); }
         else if (_menu.up || _menu.down) { xmas_devices_turn(_menu.down ? 1 : -1); xmas.note_t = 0; play_sfx(sfx.select); }
         else if (_menu.back) { xmas.note_t = 0; menu_go("xmas_pick"); }
-        else if (_menu.ok)
+        else
         {
-            var _e = _all[xmas.event];
-            if (variable_struct_exists(_e, "start") && !xmas_pad_missing(0) && !xmas_pad_missing(1)) { xmas_sfx("jingle"); _e.start(); }
+            // Enter plays; so does the number of a level, if the event has levels.
+            var _e = _all[xmas.event], _level = _menu.ok ? 0 : -1;
+            if (variable_struct_exists(_e, "levels")) for (var _i = 0; _i < _e.levels; _i++) if (keyboard_check_pressed(ord("1") + _i)) _level = _i;
+            if (_level < 0) return;
+            if (variable_struct_exists(_e, "start") && !xmas_pad_missing(0) && !xmas_pad_missing(1)) { xmas_sfx("jingle"); _e.start(_level); }
             else { xmas.note_t = 150; play_sfx(sfx.wrong); }
         }
     }
@@ -453,7 +457,7 @@ function xmas_games_menu_draw()
             hud_text(320, 236, "A PRESENT FOR LATER", 0.5, fa_center, _gold);
             body_text(320, 264, "An event of " + string_lower(_e.tests) + ". No peeking!", (xmas.note_t > 0) ? make_colour_rgb(255, 170, 120) : c_white, fa_center);
         }
-        body_text(320, 338, "Left / Right: choose    Up / Down: keyboard or controller    " + xmas_hint_key("Enter", "A") + ": play    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);
+        body_text(320, 338, "Left / Right: choose    Up / Down: keyboard or controller    " + xmas_hint_key("Enter", "A") + ": play" + (variable_struct_exists(_e, "levels") ? " (1 / 2: level)" : "") + "    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);
         // Who won how many.
         if (xmas.medals[0] + xmas.medals[1] > 0)
         {
