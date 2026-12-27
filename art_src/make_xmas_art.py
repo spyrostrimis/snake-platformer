@@ -719,6 +719,48 @@ save("spr_xmas_wall_0", 32, 32, """<rect width="32" height="32" fill="#0f5a36"/>
 <rect x="8" y="8" width="16" height="16" fill="#1f8a4c"/><path d="M8 8 H24 L22 10 H10 V22 L8 24 Z" fill="#7be09a"/><circle cx="16" cy="16" r="4.4" fill="#d8362e"/><circle cx="14.6" cy="14.4" r="1.5" fill="#ffc0a0"/>""")
 
 
+# Mango the monkey (see monkey() in make_art.js) in his Christmas things, facing right. On a vine, which is at
+# x 12: 0, 1 climbing, 2 aiming, 3 throwing. Hanging from the beam, his hands at y 6: 4, 5 going along, 6 aiming, 7 throwing.
+def xmonkey(f):
+    fur, fur2, skin, line = "#e8862a", "#a8541a", "#ffd2a0", "#4a2008"
+    roof, pose = f >= 4, f % 4
+    if roof:
+        legs = [((26, 47), (22, 60)), ((38, 47), (42, 59))] if pose != 1 else [((26, 47), (18, 58)), ((38, 47), (36, 61))]
+        arms = [[((23, 32), (14, 6)), ((41, 32), (44, 6))], [((23, 32), (20, 6)), ((41, 32), (50, 6))], [((23, 32), (18, 6)), ((41, 34), (53, 28))], [((23, 32), (18, 6)), ((41, 34), (56, 43))]][pose]
+    else:
+        legs = [((26, 46), (13, 47)), ((32, 49), (15, 60))] if pose != 1 else [((26, 46), (13, 53)), ((32, 49), (16, 58))]
+        arms = [[((24, 33), (12, 16)), ((25, 37), (12, 36))], [((24, 33), (12, 25)), ((25, 37), (12, 31))], [((24, 34), (12, 24)), ((41, 35), (52, 27))], [((24, 34), (12, 24)), ((41, 35), (56, 43))]][pose]
+    limb = lambda a, b, c, w: f'<path d="M{a[0]} {a[1]} L{b[0]} {b[1]}" stroke="{line}" stroke-width="{w + 2}" stroke-linecap="round"/><path d="M{a[0]} {a[1]} L{b[0]} {b[1]}" stroke="{c}" stroke-width="{w}" stroke-linecap="round"/><circle cx="{b[0]}" cy="{b[1]}" r="3.4" fill="{skin}" stroke="{line}" stroke-width="1"/>'
+    tail = "M40 48 Q58 54 58 40 Q58 32 51 35" if not roof else "M24 47 Q6 52 6 38 Q7 30 13 34"
+    s = f'<path d="{tail}" stroke="{line}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="{tail}" stroke="{fur}" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    s += "".join(limb(a, b, fur2, 5) for a, b in legs)
+    s += f'<ellipse cx="32" cy="41" rx="12" ry="12" fill="{fur}" stroke="{line}" stroke-width="1.6"/><ellipse cx="33" cy="43" rx="7.4" ry="8" fill="{skin}"/>'
+    # His scarf.
+    s += f'<path d="M36 33 L42 45 L36 46 L32 35 Z" fill="#1f9a50" stroke="{line}" stroke-width="1.2" stroke-linejoin="round"/><path d="M36.5 40.5 L40 39.6" stroke="#fff" stroke-width="1.8"/><path d="M22 31 Q32 38 43 31" stroke="{line}" stroke-width="6.6" fill="none" stroke-linecap="round"/><path d="M22 31 Q32 38 43 31" stroke="#1f9a50" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M26 32 l1.4 3 M32 33.4 v3 M38 32 l-1.4 3" stroke="#fff" stroke-width="1.6"/>'
+    for x in (20, 45): s += f'<circle cx="{x}" cy="21" r="5.4" fill="{fur}" stroke="{line}" stroke-width="1.4"/><circle cx="{x}" cy="21" r="2.6" fill="{skin}"/>'
+    s += f"""<circle cx="32.5" cy="21" r="12" fill="{fur}" stroke="{line}" stroke-width="1.6"/><path d="M23.5 23 Q23 14.5 29.5 16 Q32.5 17.6 35.5 16 Q42.5 14.5 42 23 Q42 31.4 32.5 31.4 Q23.5 31.4 23.5 23 Z" fill="{skin}"/>
+    <circle cx="29.5" cy="21" r="3.3" fill="#fff" stroke="{line}" stroke-width="1"/><circle cx="37" cy="21" r="3.3" fill="#fff" stroke="{line}" stroke-width="1"/><circle cx="30.8" cy="21.3" r="1.7" fill="#111"/><circle cx="38.3" cy="21.3" r="1.7" fill="#111"/><ellipse cx="33.8" cy="25.4" rx="2.1" ry="1.3" fill="{line}"/>"""
+    if pose >= 2: s += f'<path d="M26 16.4 l5 2 M40.5 16.4 l-5 2" stroke="{line}" stroke-width="1.6"/><path d="M28.5 27.6 q5 3.8 9.6 -0.4" stroke="{line}" stroke-width="1.5" fill="none"/>'
+    else: s += f'<path d="M30 28.2 q3.6 1.8 7 0" stroke="{line}" stroke-width="1.5" fill="none"/>'
+    s += f'<g transform="translate(17.5 -4.5) scale(0.8)">{hat("red")}</g>' + "".join(limb(a, b, fur, 4.6) for a, b in arms)
+    if pose == 2: s += f'<g transform="translate({arms[1][1][0] - 9} {arms[1][1][1] - 19}) scale(0.9)">{snowhoney()}</g>'
+    return s
+
+
+def snowhoney():    # a chunk of honey with snow on it
+    return """<path d="M3 11 Q2 3 11 3 Q20 2 19 11 Q20 18 11 18 Q2 19 3 11 Z" fill="#ffb81a" stroke="#8a5a06" stroke-width="1.4"/><path d="M7 15 q0 4 2 4 q2 0 2 -3" fill="#ffb81a" stroke="#8a5a06" stroke-width="1"/>
+    <path d="M2.4 9 Q1.6 1.6 11 1.6 Q20.4 1.6 19.6 9 Q17.6 11.4 15.4 8.8 Q13 7 11 9.8 Q8.8 12 6.8 9 Q4.4 7.4 2.4 9 Z" fill="#fff" stroke="#8fb4dc" stroke-width="1.1" stroke-linejoin="round"/><path d="M6 5 q2 -1.6 4.4 -1.6" stroke="#cfe4fa" stroke-width="1.4" fill="none" stroke-linecap="round"/>"""
+
+
+for f in range(8): save(f"spr_xmas_monkey_{f}", 64, 64, xmonkey(f))
+save("spr_xmas_honey_0", 22, 20, snowhoney())
+# What he climbs: a vine of fir and holly (it goes on below itself), and a wooden beam under the roof.
+_fir = "".join(f'<path d="M{12 + 3 * math.sin(y / 32 * 2 * math.pi):.1f} {y} l{sx * 8} {5 if k % 2 else 3}" stroke="{c}" stroke-width="3" stroke-linecap="round"/>' for k, y in enumerate(range(-6, 38, 3)) for sx, c in ((-1, "#1c7a44"), (1, "#2f9e57")))
+save("spr_xmas_vine_0", 24, 32, f'{_fir}<path d="M12 0 C16.5 8 16.5 8 12 16 C7.5 24 7.5 24 12 32" stroke="#7a4a22" stroke-width="3" fill="none"/><path d="M12 0 C16.5 8 16.5 8 12 16 C7.5 24 7.5 24 12 32" stroke="#a87038" stroke-width="1.2" fill="none"/><circle cx="7.5" cy="10" r="2.6" fill="#e2283c" stroke="{INK}" stroke-width="0.8"/><circle cx="11" cy="13" r="2.6" fill="#ff5a5a" stroke="{INK}" stroke-width="0.8"/><circle cx="17" cy="26" r="2.6" fill="#e2283c" stroke="{INK}" stroke-width="0.8"/>')
+save("spr_xmas_beam_0", 96, 16, """<rect x="0" y="2" width="96" height="12" fill="#8a5a2c"/><path d="M0 2.8 H96" stroke="#b98146" stroke-width="1.6"/><path d="M0 13.2 H96" stroke="#4e2e12" stroke-width="1.8"/><path d="M6 6.5 H34 M44 9.5 H70 M58 5.8 H84 M12 10.4 H26 M78 10.8 H92" stroke="#6a421c" stroke-width="1.1"/><ellipse cx="38" cy="8" rx="3" ry="2" fill="#6a421c"/><path d="M47 1 V15 M51 1 V15" stroke="#4e2e12" stroke-width="3.6"/><path d="M47 1 V15 M51 1 V15" stroke="#e8c98a" stroke-width="2"/>
+<path d="M0 0 H96 V3 Q88 6.5 80 3.6 Q70 2 62 5 Q54 7 45 3.4 Q36 1.6 28 5 Q18 7.4 10 3.6 Q5 2 0 3 Z" fill="#fff"/>""")
+
+
 # ---------- Rendering ----------
 W = 1100
 cells, x, y, row = [], 2, 2, 0

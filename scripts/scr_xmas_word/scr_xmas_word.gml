@@ -6,6 +6,10 @@
 /// wins. A letter is gone for both once one snake has it, so taking one the other needs holds it up.
 /// A wrong letter, or one it has already, costs nothing.
 ///
+/// Mango the monkey (obj_monkey, from the volcano) climbs the vines on both sides and swings along the
+/// beam under the roof, and throws snow-honey: a snake it hits is stuck for a while, as in the levels
+/// (pressing Jump wriggles it free sooner). It flies through the platforms, as it does through logs there. He can't be touched himself.
+///
 /// The whole game is one struct, obj_game.xmas.contest (HissWord), played while obj_game's state is
 /// "xword". Like the race, nothing of it is in a room. The snakes move as in the levels (the numbers
 /// are those of obj_player), but both alike: they run, jump, drop through platforms (Down + Jump) and
@@ -17,12 +21,22 @@
 #macro WORD_TOP 36              // under the strip with the names
 #macro WORD_FLOOR 418
 #macro WORD_BRICK 20            // how thick a platform is
-#macro WORD_EVERY 65            // steps from one new letter to the next
+#macro WORD_EVERY 40            // steps from one letter going to a new one coming
+#macro WORD_THIRD 140           // steps more until a third one comes, when there are two
 #macro WORD_POP 24              // steps a letter takes to appear: it can't be taken yet
 #macro WORD_LIFE 600            // steps it stays
 #macro WORD_FADE 130            // ... the last of them blinking
 #macro WORD_TONGUE 104          // how far a tongue reaches
 #macro WORD_FLY 30              // steps a letter flies to its place in the word
+#macro MANGO_LOW 350            // the monkey's way: up the left vine from here...
+#macro MANGO_HIGH 72            // ... to here, along the beam, and down the right one
+#macro MANGO_IN 34              // how far from the walls he hangs on the vines
+#macro MANGO_SPEED 2.4
+#macro MANGO_AIM 30             // steps he shows his snow-honey before he throws it
+#macro MANGO_WAIT 140           // steps from one throw to the next (and up to half as many more)
+#macro HONEY_STUCK 120          // steps a snake is stuck in it...
+#macro HONEY_WRIGGLE 14         // ... that many fewer for each press of Jump...
+#macro HONEY_SAFE 120           // ... and steps after it until it can be stuck again
 
 /// The levels. ledges: the platforms, each [first tile, tile after the last, y of its top] (tiles of 32;
 /// the walls are tiles 0-1 and 23-24). A jump rises 138, so rows 80 apart are one jump each.
@@ -34,7 +48,7 @@ function xmas_word_levels()
     [
         {
             words: ["SANTA", "CAROL", "HOLLY", "BELLS", "GIFTS", "SNOWY", "MERRY", "ANGEL", "CANDY", "FROST", "SCARF", "ELVES", "SKATE", "BERRY"],
-            wrong: 6, most: 6,
+            wrong: 5, most: 3,
             ledges: [[4, 9, 338], [16, 21, 338], [2, 4, 258], [10, 15, 258], [21, 23, 258], [5, 9, 178], [16, 20, 178], [11, 14, 98]],
         },
     ];
@@ -72,6 +86,11 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
     end_t = 0;                  // steps since the word was found
     turn = irandom(1);          // whose missing letter comes next
     next_t = 10;                // steps until the next letter
+    last_n = 0;                 // how many there were in the last step
+    honeys = [];                // snow-honey flying: { x, y, vx, vy, age }
+    // Where he is on his way (0 at the foot of the left vine), where he's going, how long he rests there,
+    // and his throw: steps until he aims, aims for, and shows the throw; whose turn it is to be hit.
+    mango = { s: 60, to: 400, rest: 0, throw_t: 200, aim_t: 0, show_t: 0, target: irandom(1), x: 0, y: 0, face: 1, roof: false };
     letters = [];               // on the screen: { ch, x, y, by, bob, age, by_pid (whose tongue has it, or -1), pull }
     flying = [];                // on their way to a word: { ch, x, y, pid, slot, age }
     ledges = [];                // { x1, x2, y }; the floor is the last
@@ -94,7 +113,7 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
             pid: _i, who: (_i == 0) ? _first : 1 - _first,
             x: (_i == 0) ? WORD_LEFT + 60 : WORD_RIGHT - 60, y: WORD_FLOOR - 12, vx: 0, vy: 0,
             facing: _s, ground: true, coyote: 0, buffer: 0,
-            tongue_t: 0, tongue_len: 0, blink: 0,
+            tongue_t: 0, tongue_len: 0, blink: 0, honey_t: 0, honey_cd: 0,
             len: 5, segs: [],                       // its body: how many pieces, and where they are
             got: "",                                // the letters of the word it has
             shown: array_create(string_length(_word), 0),       // each place of its word: 0 empty, then steps since it was filled
@@ -110,7 +129,7 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
         for (var _i = 0; _i < array_length(ledges); _i++)
         {
             var _l = ledges[_i];
-            if (_x > _l.x1 - 18 && _x < _l.x2 + 26 && _y > _l.y - 18 && _y < _l.y + WORD_BRICK + 26) return false;
+            if (_x > _l.x1 - 22 && _x < _l.x2 + 22 && _y > _l.y - 18 && _y < _l.y + WORD_BRICK + 26) return false;
         }
         return _y > WORD_TOP + 20;
     };
@@ -120,9 +139,10 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
         // On every platform, and a hop above it where there's room.
         for (var _i = 0; _i < array_length(ledges); _i++)
         {
-            var _l = ledges[_i];
-            for (var _x = _l.x1 + 24; _x <= _l.x2 - 24; _x += 28)
+            var _l = ledges[_i], _n = (_l.x2 - _l.x1 - 48) div 28;
+            for (var _k = 0; _k <= _n; _k++)
             {
+                var _x = (_l.x1 + _l.x2) / 2 + (_k - _n / 2) * 28;
                 array_push(spots, [_x, _l.y - 21]);
                 if (clear_spot(_x, _l.y - 68)) array_push(spots, [_x, _l.y - 68]);
             }
@@ -150,21 +170,29 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
         return (array_length(_free) == 0) ? "" : _free[irandom(array_length(_free) - 1)];
     };
 
-    /// The next letter to appear. Each snake always has one that it needs on the screen (or coming);
-    /// the rest are more of those, wrong ones, and now and then any letter of the word.
+    /// The next letter to appear. There are only two or three at once, so first comes one that both
+    /// snakes need, to fight over; then one for a snake with nothing it needs on the screen. After that
+    /// it can be a letter that helps nobody, but never two of those at a time.
     static next_letter = function()
     {
         turn = 1 - turn;
+        var _needs = [word_hidden_letters(word, snakes[0].got), word_hidden_letters(word, snakes[1].got)];
+        var _both = [], _there = false, _idle = false;
+        for (var _i = 0; _i < array_length(_needs[0]); _i++) if (array_contains(_needs[1], _needs[0][_i])) array_push(_both, _needs[0][_i]);
+        for (var _i = 0; _i < array_length(_both); _i++) if (on_screen(_both[_i])) _there = true;
+        if (array_length(_both) > 0 && !_there) return pick_new(_both);
         for (var _i = 0; _i < 2; _i++)
         {
-            var _need = word_hidden_letters(word, snakes[(turn + _i) mod 2].got), _there = false;
+            var _need = _needs[(turn + _i) mod 2];
+            _there = false;
             for (var _k = 0; _k < array_length(_need); _k++) if (on_screen(_need[_k])) _there = true;
             if (!_there) return pick_new(_need);
         }
-        var _r = random(1), _ch = "";
-        if (_r < 0.3) _ch = pick_new(word_hidden_letters(word, snakes[turn].got));
-        else if (_r < 0.42) _ch = pick_new(word_hidden_letters(word, ""));
-        return (_ch != "") ? _ch : pick_new(wrong);
+        for (var _i = 0; _i < array_length(letters); _i++) if (!array_contains(_needs[0], letters[_i].ch) && !array_contains(_needs[1], letters[_i].ch)) _idle = true;
+        var _ch = "";
+        if (_idle || random(1) < 0.4) _ch = pick_new(_needs[turn]);
+        else if (random(1) < 0.2) _ch = pick_new(word_hidden_letters(word, ""));
+        return (_ch != "" || _idle) ? _ch : pick_new(wrong);
     };
 
     /// Puts letter _ch somewhere free: not right by a snake, and about as far from one as from the other.
@@ -189,12 +217,15 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
 
     static step_letters = function()
     {
-        if (--next_t <= 0 && array_length(letters) < level.most)
+        var _n = array_length(letters);
+        if (_n < last_n) next_t = WORD_EVERY;       // (one was taken, or went: a moment without)
+        if (--next_t <= ((_n < 2) ? 0 : -WORD_THIRD) && _n < level.most)
         {
             var _ch = next_letter();
             // (No room for it just now: soon again.)
-            next_t = (_ch == "" || put_letter(_ch)) ? WORD_EVERY : 10;
+            if (_ch == "" || put_letter(_ch)) next_t = WORD_EVERY; else next_t += 10;
         }
+        last_n = array_length(letters);
         for (var _i = array_length(letters) - 1; _i >= 0; _i--)
         {
             var _l = letters[_i];
@@ -236,6 +267,8 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
                 sound("boss_win");
                 _p.note_t = 0;
                 _other.note_t = 0;
+                _p.honey_t = 0;
+                honeys = [];
             }
             return;
         }
@@ -251,6 +284,108 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
         puff(_l.x, _l.y, 10, make_colour_rgb(150, 160, 200), 2.2);
         if (!word_has_letter(word, _l.ch)) tell(_p, "NO " + _l.ch, make_colour_rgb(190, 200, 235), 45);
         else tell(_p, "GOT " + _l.ch, make_colour_rgb(190, 200, 235), 45);
+    };
+
+    // ---------- Mango and his snow-honey ----------
+
+    /// How long his way is: up one vine, along the beam and down the other vine.
+    static mango_way = function() { return (MANGO_LOW - MANGO_HIGH) * 2 + WORD_RIGHT - WORD_LEFT - MANGO_IN * 2; };
+
+    /// Puts him where he is on his way: on a vine or under the beam.
+    static place_mango = function()
+    {
+        var _m = mango, _up = MANGO_LOW - MANGO_HIGH, _x1 = WORD_LEFT + MANGO_IN, _x2 = WORD_RIGHT - MANGO_IN;
+        _m.roof = _m.s > _up && _m.s < _up + _x2 - _x1;
+        _m.x = clamp(_x1 + _m.s - _up, _x1, _x2);
+        _m.y = MANGO_HIGH + max(0, _up - _m.s, _m.s - _up - (_x2 - _x1));
+        if (!_m.roof) _m.face = (_m.s <= _up) ? 1 : -1;
+    };
+
+    static step_mango = function()
+    {
+        var _m = mango, _way = mango_way();
+        _m.throw_t--;
+        if (_m.show_t > 0) { _m.show_t--; return; }
+        if (_m.aim_t > 0)
+        {
+            var _p = snakes[_m.target];
+            if (_m.roof && abs(_p.x - _m.x) > 8) _m.face = sign(_p.x - _m.x);
+            if (--_m.aim_t > 0) return;
+            throw_honey(_p);
+            _m.show_t = 18;
+            _m.throw_t = MANGO_WAIT + irandom(MANGO_WAIT / 2);
+            return;
+        }
+        if (_m.throw_t <= 0)
+        {
+            // The snakes take turns to be thrown at; not one that is stuck, or was a moment ago.
+            _m.target = 1 - _m.target;
+            if (!can_stick(snakes[_m.target])) _m.target = 1 - _m.target;
+            if (can_stick(snakes[_m.target])) { _m.aim_t = MANGO_AIM; sound("charge"); return; }
+            _m.throw_t = 20;
+        }
+        if (_m.s == _m.to)
+        {
+            if (_m.rest-- > 0) return;
+            _m.to = irandom(_way);
+            if (abs(_m.to - _m.s) < 150) _m.to = (_m.s < _way / 2) ? _m.s + 260 : _m.s - 260;
+            _m.rest = 15 + irandom(40);
+        }
+        var _d = sign(_m.to - _m.s);
+        _m.s = approach(_m.s, _m.to, MANGO_SPEED);
+        place_mango();
+        if (_m.roof && _d != 0) _m.face = _d;
+    };
+
+    /// He throws at snake _p, where it will be in a moment (as in obj_monkey).
+    static throw_honey = function(_p)
+    {
+        var _x = mango.x + mango.face * 20, _y = mango.y - 6, _grav = 0.3;
+        var _t = clamp(point_distance(_x, _y, _p.x, _p.y) / 7, 30, 90);
+        array_push(honeys, { x: _x, y: _y, vx: (_p.x + _p.vx * 12 - _x) / _t, vy: (_p.y - _y - 0.5 * _grav * _t * _t) / _t, age: 0 });
+        sound("throw_");
+    };
+
+    static can_stick = function(_p) { return _p.honey_t == 0 && _p.honey_cd == 0; };
+
+    static step_honeys = function()
+    {
+        for (var _i = array_length(honeys) - 1; _i >= 0; _i--)
+        {
+            var _h = honeys[_i], _gone = false;
+            _h.age++;
+            _h.vy += 0.3;
+            _h.x += _h.vx;
+            _h.y += _h.vy;
+            if (_h.age mod 3 == 0) puff(_h.x, _h.y, 1, c_white, 0.8);
+            // Whichever snake it meets; or the floor, or a wall.
+            for (var _k = 0; _k < 2 && !_gone; _k++)
+            {
+                var _p = snakes[_k];
+                if (abs(_h.x - _p.x) < 19 && abs(_h.y - _p.y) < 20 && can_stick(_p)) { stick(_p); _gone = true; }
+            }
+            if (!_gone && (_h.y + 7 > WORD_FLOOR || _h.x < WORD_LEFT + 8 || _h.x > WORD_RIGHT - 8))
+            {
+                puff(_h.x, _h.y, 8, make_colour_rgb(255, 200, 70), 2);
+                puff(_h.x, _h.y, 6, c_white, 2);
+                _gone = true;
+            }
+            if (_gone) array_delete(honeys, _i, 1);
+        }
+    };
+
+    /// Snake _p is stuck where it lands.
+    static stick = function(_p)
+    {
+        _p.honey_t = HONEY_STUCK;
+        _p.tongue_t = 0;
+        _p.tongue_len = 0;
+        _p.buffer = 0;
+        _p.vx = 0;
+        sound("slurp");
+        sound("squelch");
+        puff(_p.x, _p.y - 4, 12, make_colour_rgb(255, 200, 70), 2.6);
+        puff(_p.x, _p.y - 4, 10, c_white, 2.6);
     };
 
     // ---------- The snakes ----------
@@ -275,7 +410,7 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
         }
         // (They take turns to go first, so neither gets every letter that both reach at once.)
         for (var _i = 0; _i < 2; _i++) move(snakes[(_i + t) mod 2]);
-        if (phase == "go" && winner < 0) step_letters();
+        if (phase == "go" && winner < 0) { step_letters(); step_mango(); step_honeys(); }
         for (var _i = array_length(flying) - 1; _i >= 0; _i--)
         {
             var _f = flying[_i];
@@ -311,6 +446,16 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
         var _playing = phase == "go" && winner < 0;
         if (_p.note_t > 0) _p.note_t--;
         if (_p.blink > 0) _p.blink--; else if (irandom(180) == 0) _p.blink = 8;
+
+        // Stuck in snow-honey: it can only wriggle.
+        if (_p.honey_cd > 0) _p.honey_cd--;
+        if (_p.honey_t > 0 && _playing)
+        {
+            _p.honey_t -= (_in.jump_pressed || _in.tongue) ? HONEY_WRIGGLE : 1;
+            if (_p.honey_t <= 0) { _p.honey_t = 0; _p.honey_cd = HONEY_SAFE; sound("pop"); puff(_p.x, _p.y - 4, 10, c_white, 2.4); }
+            _playing = false;
+            if (_p.ground) _p.vx = 0;
+        }
 
         // Running.
         var _dir = _playing ? _in.right - _in.left : 0;
@@ -362,7 +507,7 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
                 if (_was_air && _fall > 4) puff(_p.x, _top, 5, c_white, 1.6);
             }
         }
-        else if (_p.y - 14 < WORD_TOP) { _p.y = WORD_TOP + 14; _p.vy = max(_p.vy, 0); }
+        else if (_p.y - 14 < WORD_TOP + 14) { _p.y = WORD_TOP + 28; _p.vy = max(_p.vy, 0); }
 
         // The tongue: out, a moment there, and back.
         if (_playing && _in.tongue && _p.tongue_t == 0) { _p.tongue_t = 1; sound("tongue"); }
@@ -428,10 +573,13 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
         var _m = matrix_get(matrix_world), _s = 640 / WORD_W;
         matrix_set(matrix_world, matrix_multiply(matrix_build(0, 0, 0, 0, 0, 0, _s, _s, 1), _m));
         draw_back();
+        draw_climb();
         for (var _i = 0; _i < array_length(ledges); _i++) draw_ledge(ledges[_i]);
         for (var _i = 0; _i < 2; _i++) draw_wall(_i);
+        draw_mango();
         for (var _i = 0; _i < array_length(letters); _i++) draw_letter(letters[_i]);
         for (var _i = 0; _i < 2; _i++) draw_snake(snakes[_i]);
+        for (var _i = 0; _i < array_length(honeys); _i++) draw_sprite_ext(spr_xmas_honey, 0, honeys[_i].x, honeys[_i].y, 1.1, 1.1, honeys[_i].age * -sign(honeys[_i].vx) * 9, c_white, 1);
         for (var _i = 0; _i < array_length(bits); _i++)
         {
             var _b = bits[_i];
@@ -479,6 +627,49 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
         draw_set_alpha(0.4);
         for (var _i = 0; _i < 30; _i++) draw_circle(WORD_LEFT + (_i * 71.9 + sin(t * 0.01 + _i) * 24 + 700) mod (WORD_RIGHT - WORD_LEFT), WORD_TOP + (_i * 47.3 + t * (0.4 + (_i mod 4) * 0.15)) mod 390, 1 + (_i mod 3) * 0.5, false);
         draw_set_alpha(1);
+    };
+
+    /// What Mango climbs: a vine of fir and holly down each side, and a wooden beam under the roof.
+    static draw_climb = function()
+    {
+        for (var _y = WORD_TOP + 8; _y < MANGO_LOW + 40; _y += 32)
+        {
+            draw_sprite_ext(spr_xmas_vine, 0, WORD_LEFT + MANGO_IN - 32, _y, 1, 1, 0, c_white, 1);
+            draw_sprite_ext(spr_xmas_vine, 0, WORD_RIGHT - MANGO_IN + 32, _y, -1, 1, 0, c_white, 1);
+        }
+        for (var _x = WORD_LEFT; _x < WORD_RIGHT; _x += 96) draw_sprite(spr_xmas_beam, 0, _x, WORD_TOP);
+    };
+
+    static draw_mango = function()
+    {
+        // Frames: on a vine 0, 1 climbing, 2 aiming, 3 throwing; the same under the beam from 4.
+        var _m = mango, _f = (_m.s div 16) mod 2;
+        if (_m.aim_t > 0) _f = 2; else if (_m.show_t > 0) _f = 3;
+        var _swing = (_m.roof && _f < 2) ? sin(_m.s * 0.1) * 3 : 0;
+        draw_sprite_ext(spr_xmas_monkey, _f + (_m.roof ? 4 : 0), _m.x, _m.y, _m.face, 1, _swing, c_white, 1);
+    };
+
+    /// Snow-honey over snake _p's head and back, dripping (as the honey in obj_player's Draw).
+    static draw_stuck = function(_p)
+    {
+        var _x = _p.x, _y = _p.y - 3;
+        draw_set_colour(make_colour_rgb(255, 184, 26));
+        draw_set_alpha(0.85);
+        draw_circle(_x, _y - 10, 11, false);
+        draw_circle(_x - _p.facing * 9, _y - 4, 8, false);
+        for (var _k = 0; _k < 3; _k++) draw_circle(_p.segs[_k][0], _p.segs[_k][1] - 4, 7, false);
+        for (var _k = 0; _k < 3; _k++)
+        {
+            var _dx = _x - 8 + _k * 8, _dl = 4 + ((t div 6 + _k * 3) mod 7);
+            draw_line_width(_dx, _y - 4, _dx, _y + _dl, 3);
+            draw_circle(_dx, _y + _dl, 2.2, false);
+        }
+        draw_set_alpha(1);
+        draw_set_colour(c_white);
+        for (var _k = -1; _k <= 1; _k++) draw_circle(_x + _k * 7, _y - 16 + abs(_k) * 3, 6, false);
+        draw_circle(_x - _p.facing * 13, _y - 9, 5, false);
+        // Which key gets it out.
+        if ((t div 10) mod 2 == 0) hud_text(clamp(_x, WORD_LEFT + 50, WORD_RIGHT - 50), _p.y - 50, "TAP " + xmas_first_key((_p.pid == 0) ? "p1" : "p2", "jump") + "!", 0.42, fa_center, make_colour_rgb(255, 230, 120));
     };
 
     /// A platform of bricks with a side in shadow below and to the right of it (the floor: down to the edge).
@@ -578,7 +769,7 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
             draw_sprite_ext(_tail ? _sn.tail : _sn.body, 0, _q[0], _q[1] + (_moving ? sin(t * 0.35 + _k * 1.1) * 1.5 : 0), _s, _s, 0, c_white, 1);
         }
         var _f = (_p.blink > 0) ? 1 : 0;
-        if (_p.tongue_t > 0 || winner == _p.pid) _f = 2; else if (winner >= 0) _f = 3;
+        if (_p.tongue_t > 0 || winner == _p.pid) _f = 2; else if (winner >= 0 || _p.honey_t > 0) _f = 3;
         draw_sprite_ext(_sn.head, _f, _p.x, _p.y - 3 + (_moving ? sin(t * 0.4) : 0), _p.facing, 1, 0, c_white, 1);
         if (_p.tongue_len > 0)
         {
@@ -591,6 +782,7 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
             draw_line_width(_tx, _my, _tx + _d * 7, _my + 5, 3);
             draw_set_colour(c_white);
         }
+        if (_p.honey_t > 0 && winner < 0) { draw_stuck(_p); return; }
         // (What it says takes the place of its P1 / P2.)
         if (_p.note_t > 0) hud_text(clamp(_p.x, WORD_LEFT + 50, WORD_RIGHT - 50), max(WORD_TOP + 2, _p.y - 48), _p.note, 0.42, fa_center, _p.note_col, min(1, _p.note_t / 15));
         else hud_text(_p.x, max(WORD_TOP + 2, _p.y - 42), "P" + string(_p.pid + 1), 0.3, fa_center, _sn.colour);
@@ -623,4 +815,7 @@ function HissWord(_first, _level, _word) : HissEvent() constructor
     };
 
     build();
+    // (He starts on either side.)
+    if (irandom(1) == 1) { mango.s = mango_way() - mango.s; mango.to = mango_way() - mango.to; }
+    place_mango();
 }
