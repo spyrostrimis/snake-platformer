@@ -904,6 +904,72 @@ def hive():
 save("spr_xmas_hive_0", 672, 382, hive())
 
 
+# ---------- The gingerbread house (LETTER HISS-TERIA, level 3) ----------
+# A piece of a platform: gingerbread with icing on top; of the house's walls; and of the screen's walls, with a peppermint.
+save("spr_xmas_cookie_0", 32, 20, """<rect width="32" height="20" fill="#b8682e"/><rect y="16.8" width="32" height="3.2" fill="#6e3614"/><circle cx="4" cy="13.4" r="1.1" fill="#8a4a1e"/><circle cx="19.6" cy="14" r="1.1" fill="#8a4a1e"/><circle cx="28.4" cy="12.6" r="1.1" fill="#8a4a1e"/><circle cx="12" cy="13.8" r="2.1" fill="#e2283c" stroke="#7a1420" stroke-width="0.7"/><circle cx="24" cy="13.6" r="2.1" fill="#4fd36a" stroke="#1c6a34" stroke-width="0.7"/>
+<path d="M0 0 H32 V5 Q30 8.4 27.6 6 Q25 4 23 6.6 V9.6 Q21.4 11.8 19.8 9.6 V6 Q17 4.2 14 5.8 Q11.6 7.6 9.6 6 V8 Q8 10 6.4 8 V5.8 Q3 4 0 5 Z" fill="#e8c4a0"/><path d="M0 0 H32 V3.8 Q30 7 27.6 4.8 Q25 3 23 5.4 V8.2 Q21.4 10.2 19.8 8.2 V4.8 Q17 3 14 4.6 Q11.6 6.2 9.6 4.8 V6.6 Q8 8.4 6.4 6.6 V4.6 Q3 3 0 3.8 Z" fill="#fff"/>""")
+save("spr_xmas_cookiewall_0", 32, 32, """<rect width="32" height="32" fill="#b8682e"/><rect width="3" height="32" fill="#dc9250"/><rect x="28" width="4" height="32" fill="#7a3d18"/><path d="M3 4 q3.25 5 6.5 0 t6.5 0 t6.5 0 t5.5 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="16" cy="19" r="6" fill="#e2283c" stroke="#7a1420" stroke-width="1.2"/><path d="M12.6 17 q1.4 -2.6 4 -2.8" stroke="#ffb0b0" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="7" cy="28" r="1.2" fill="#8a4a1e"/><circle cx="24.4" cy="12" r="1.2" fill="#8a4a1e"/><circle cx="25" cy="27" r="1.2" fill="#8a4a1e"/>""")
+save("spr_xmas_wall4_0", 32, 32, """<rect width="32" height="32" fill="#1f8a86"/><path d="M0 0 H32 L16 16 Z" fill="#a8f0dc"/><path d="M0 0 L16 16 L0 32 Z" fill="#5ccfb8"/><path d="M32 0 V32 L16 16 Z" fill="#1f8a86"/><path d="M0 32 L16 16 L32 32 Z" fill="#125a5e"/><rect x="6" y="6" width="20" height="20" fill="#17706e"/><circle cx="16" cy="16" r="8.6" fill="#b4dcd2"/>"""
+     + "".join(f'<path d="M16 16 Q{16 + 6 * math.cos(a - 0.5):.1f} {16 + 6 * math.sin(a - 0.5):.1f} {16 + 8.6 * math.cos(a):.1f} {16 + 8.6 * math.sin(a):.1f} A8.6 8.6 0 0 1 {16 + 8.6 * math.cos(a + 0.62):.1f} {16 + 8.6 * math.sin(a + 0.62):.1f} Q{16 + 6 * math.cos(a + 0.12):.1f} {16 + 6 * math.sin(a + 0.12):.1f} 16 16 Z" fill="#b03a50"/>' for a in (k * math.pi * 0.4 for k in range(5))) + '<circle cx="16" cy="16" r="8.6" fill="none" stroke="#0e4a4e" stroke-width="1.4"/>')
+
+
+# The house from inside, 416 wide: its room, and the attic (from 80 to 336) where the hive hangs. Its floor is at the bottom.
+def parlour():
+    random.seed(9)
+    s = '<clipPath id="plr"><path d="M96 10 H320 V70 H400 V250 H16 V70 H96 Z"/></clipPath><g clip-path="url(#plr)"><rect width="416" height="250" fill="#5a2c1a"/>'
+    for y in range(0, 250, 25):     # rows of biscuits, each a little different
+        for x in range(-25 if (y // 25) % 2 else 0, 416, 50):
+            s += f'<rect x="{x + 1.5}" y="{y + 1.5}" width="47" height="22" rx="5" fill="{random.choice(("#643220", "#6a3622", "#5e2e1c", "#703a24"))}"/><circle cx="{x + 9}" cy="{y + 12}" r="1.3" fill="#4a2214"/><circle cx="{x + 41}" cy="{y + 12}" r="1.3" fill="#4a2214"/>'
+    for x in (102, 314):            # windows of sugar glass, with the snow outside
+        s += f'<rect x="{x - 25}" y="98" width="50" height="58" rx="22" fill="#d8a878"/><rect x="{x - 20}" y="103" width="40" height="48" rx="18" fill="#e8b04a"/><rect x="{x - 20}" y="103" width="40" height="48" rx="18" fill="#ffdf8a" opacity="0.45"/><path d="M{x} 103 V151 M{x - 20} 127 H{x + 20}" stroke="#d8a878" stroke-width="4"/><path d="M{x - 27} 155 q4 -7 10 -4 q5 -5 11 -1 q6 -4 11 0 q7 -5 12 -1 q8 -2 10 5 Z" fill="#f4e4d8"/>'
+    s += '<path d="M16 74 ' + " ".join(f"q12 {18 if k % 2 else 12} 24 0" for k in range(16)) + '" stroke="#e8c8b0" stroke-width="4" fill="none" opacity="0.8"/>'
+    for k in range(12):             # sweets along the skirting board
+        x = 34 + k * 31.6
+        s += f'<path d="M{x - 8:.0f} 250 V240 Q{x - 8:.0f} 230 {x:.0f} 230 Q{x + 8:.0f} 230 {x + 8:.0f} 240 V250 Z" fill="{("#a83048", "#3a8a58", "#b8883a", "#3f78a8", "#9a4a88")[k % 5]}"/><circle cx="{x - 3:.0f}" cy="236" r="1.8" fill="#fff" opacity="0.5"/>'
+    return s + '<rect x="16" y="0" width="384" height="250" fill="none"/></g>'
+
+
+save("spr_xmas_parlour_0", 416, 250, parlour())
+# The bees' home, hung from its top: a hive of straw with icing, a bow and a door (its middle at (36, 58)).
+save("spr_xmas_beehive_0", 72, 78, f"""<path d="M36 0 V10" stroke="{INK}" stroke-width="7"/><path d="M36 0 V10" stroke="#c49a4a" stroke-width="4"/>""" + "".join(f'<rect x="{36 - w}" y="{y}" width="{w * 2}" height="15" rx="7.5" fill="{c}" stroke="{INK}" stroke-width="1.9"/><path d="M{36 - w + 7} {y + 4.4} H{36 + w * 0.2:.0f}" stroke="#fff2b0" stroke-width="2" stroke-linecap="round"/>' for w, y, c in ((29, 60, "#e8981e"), (33, 47, "#f7b32e"), (31, 34, "#ffc648"), (25, 21, "#f7b32e"), (16, 9, "#ffc648")))
+     + f"""<path d="M17 21 Q18 8 36 7 Q54 8 55 21 Q58 30 53 30 Q49 30 49 25 Q44 21 41 26 V31 Q38 36 35 31 V26 Q30 21 26 26 Q25 34 20 32 Q15 29 17 21 Z" fill="#fff" stroke="#8fb4dc" stroke-width="1.3" stroke-linejoin="round"/><ellipse cx="36" cy="58" rx="11" ry="10" fill="#2a1408" stroke="{INK}" stroke-width="2"/><ellipse cx="36" cy="61" rx="8" ry="6" fill="#8a4a10"/>
+<path d="M36 15 L23 8 Q19 15 23 22 Z M36 15 L49 8 Q53 15 49 22 Z" fill="url(#red)" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="36" cy="15" r="4.4" fill="#ff5a5a" stroke="{INK}" stroke-width="1.6"/>""")
+# The pepper-mushroom: its cap is a hot red chilli, lying on its side.
+save("spr_xmas_pepper_0", 36, 34, f"""<path d="M12 19 Q13 27 10 32 Q18 35 26 32 Q23 27 24 19 Z" fill="#fff4e0" stroke="{INK}" stroke-width="1.7" stroke-linejoin="round"/><path d="M28.6 7.6 Q35 12 32 18.6 Q27.6 24.8 17 23.6 Q4.6 22 1 8.4 Q0.8 5.4 3 7 Q8.6 12.6 14 9 Q21 3.6 28.6 7.6 Z" fill="#f02a1c" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M5.4 15.6 Q11 22 18.6 21.6 Q26.6 21.8 30.4 17" stroke="#98101c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M11.6 13.6 Q18 11.8 22.6 9.2" stroke="#ffb8a4" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<path d="M26 10.4 Q24.6 4.6 29 4.8 Q30 1.4 33.6 1.2 L34 3.6 Q32 4 31.8 6 Q35.4 8.6 34 14 Q31.6 10.8 30 12.6 Q28 9.8 26 10.4 Z" fill="#3fae55" stroke="{INK}" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="15" cy="27.4" r="1.4" fill="{INK}"/><circle cx="21" cy="27.4" r="1.4" fill="{INK}"/><path d="M13 25.4 l3 1 M23 25.4 l-3 1" stroke="{INK}" stroke-width="1.1" stroke-linecap="round"/><path d="M16 30.4 q2 -1.4 4 0" stroke="{INK}" stroke-width="1.1" fill="none" stroke-linecap="round"/>""")
+
+
+# Behind it: hills of ice cream at night, with lollipops, candy canes and little houses, their windows lit.
+def candyland():
+    random.seed(21)
+    w, h = 1024, 420
+    line = lambda base, amp, k, ph: [(x, base - amp * math.sin(x / w * 2 * math.pi * k + ph)) for x in range(0, w + 1, 16)]
+    path = lambda p: "M" + " L".join(f"{x} {y:.1f}" for x, y in p)
+    s = ""
+    def lolly(x, y, q, c):
+        return f'<g transform="translate({x} {y:.0f}) scale({q})"><path d="M0 10 V-70" stroke="#e8dcf4" stroke-width="6"/><circle cy="-92" r="27" fill="{c}"/><path d="M0 -92 m0 -4 a5 5 0 0 1 6 6 a10 10 0 0 1 -14 5 a13 13 0 0 1 -2 -19 a17 17 0 0 1 24 1 a19 19 0 0 1 -4 28" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.85"/></g>'
+    def cane(x, y, q):
+        d = "M0 10 V-52 q0 -18 16 -18 q16 0 16 16"
+        return f'<g transform="translate({x} {y:.0f}) scale({q})" fill="none" stroke-linecap="round"><path d="{d}" stroke="#fff" stroke-width="12"/><path d="{d}" stroke="#d8304a" stroke-width="12" stroke-dasharray="9 13" stroke-linecap="butt"/></g>'
+    def house(x, y, q):
+        return f'<g transform="translate({x} {y:.0f}) scale({q})"><rect x="-30" y="-44" width="60" height="50" fill="#a85e30"/><path d="M-40 -40 L0 -80 L40 -40 Z" fill="#7a3d22"/><path d="M-42 -38 L0 -82 L42 -38" stroke="#fff" stroke-width="8" fill="none" stroke-linejoin="round" stroke-linecap="round"/><rect x="-20" y="-32" width="14" height="15" rx="3" fill="#ffd86a"/><rect x="6" y="-32" width="14" height="15" rx="3" fill="#ffd86a"/><rect x="-6" y="-16" width="12" height="22" rx="5" fill="#5a2a18"/></g>'
+    for base, amp, k, ph, col, top in ((140, 36, 3, 0.4, "#5a4a9a", "#a898dc"), (226, 30, 2, 2.6, "#8a4a90", "#e0a8dc"), (312, 20, 3, 4.2, "#3f7f96", "#b8f0e8")):
+        p = line(base, amp, k, ph)
+        at = lambda x: p[x // 16][1]
+        if base == 140: s += "".join(lolly(x, at(x), 0.7, c) for x, c in ((130, "#d85a8a"), (420, "#5aa8d8"), (690, "#d8a03a"), (930, "#8a6ad8")))
+        elif base == 226: s += "".join(house(x, at(x), 0.8) for x in (210, 560, 860)) + "".join(cane(x, at(x), 0.8) for x in (90, 330, 730))
+        else: s += "".join(lolly(x, at(x), 1, c) for x, c in ((60, "#e8506a"), (300, "#4fbf7a"), (780, "#e8506a"), (985, "#4f9fe0"))) + "".join(cane(x, at(x), 1) for x in (170, 440, 640, 900))
+        s += f'<path d="{path(p)} V{h} H0 Z" fill="{col}"/><path d="{path(p)}" stroke="{top}" stroke-width="11" fill="none" stroke-linejoin="round"/>'
+        for _ in range(34):         # sprinkles
+            x = random.randrange(10, w - 10); y = at(x) + random.randrange(20, 90); a = random.random() * 3.14
+            s += f'<path d="M{x} {y:.0f} l{7 * math.cos(a):.1f} {7 * math.sin(a):.1f}" stroke="{random.choice(("#ff9ab8", "#ffe27a", "#8ef0ff", "#b0f0a0"))}" stroke-width="3" stroke-linecap="round" opacity="0.7"/>'
+    return s
+
+
+save("spr_xmas_candy_0", 1024, 420, candyland())
+
+
 # ---------- Rendering ----------
 W = 1100
 cells, x, y, row = [], 2, 2, 0

@@ -37,7 +37,7 @@ function xmas_events()
         {
             name: "LETTER HISS-TERIA", kind: "Word contest", tests: "ACCURACY",
             about: "You're both after the same hidden word: first to fill it wins! Snatch the letters your rival needs.",
-            levels: 3,      // (keys 1, 2, 3 on the cards' page start with that one)
+            levels: 4,      // (keys 1 to 4 on the cards' page start with that one)
             start: function(_level = 0) { xmas_word_start(_level); },
             keys: function(_ks)
             {
