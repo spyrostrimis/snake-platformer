@@ -1100,6 +1100,55 @@ def nightmare():
 save("spr_xmas_nightmare_0", 1024, 590, nightmare())
 
 
+# ---------- BEST SERVED COLD: the machine behind each snake ----------
+# The mast: a candy cane as thick as a post, in a box of snow. Its foot is at the bottom, in the middle.
+def snowmast():
+    s = f'<clipPath id="smc"><rect x="17" y="12" width="18" height="372" rx="8"/></clipPath><rect x="17" y="12" width="18" height="372" rx="8" fill="#fff"/><g clip-path="url(#smc)">'
+    for y in range(-10, 400, 30): s += f'<path d="M14 {y + 18} L38 {y} V{y + 14} L14 {y + 32} Z" fill="#e2283c"/>'
+    s += f'<rect x="29" y="12" width="6" height="372" fill="#2a1a50" opacity="0.18"/><rect x="19.5" y="12" width="3" height="372" fill="#fff" opacity="0.6"/></g><rect x="17" y="12" width="18" height="372" rx="8" fill="none" stroke="{INK}" stroke-width="2.4"/>'
+    s += f'<circle cx="26" cy="11" r="9" fill="url(#gold)" stroke="{INK}" stroke-width="2"/><path d="M21 9 Q23 5 27 5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8"/>'
+    s += f'<rect x="4" y="352" width="44" height="34" rx="4" fill="#a8642a" stroke="{INK}" stroke-width="2.2"/><path d="M6 363 H46 M6 374 H46" stroke="#6e3c16" stroke-width="1.8"/><path d="M8 355 V384 M44 355 V384" stroke="#c98a4a" stroke-width="3"/>'
+    return s + '<path d="M1 354 Q3 345 11 347 Q16 340 25 345 Q34 339 40 346 Q50 345 51 354 Q47 361 41 356 Q35 364 28 357 Q20 363 14 356 Q6 362 1 354 Z" fill="#8fbdec"/><path d="M1 351 Q3 343 11 345 Q16 338 25 343 Q34 337 40 344 Q50 343 51 351 Q47 357 41 353 Q35 360 28 354 Q20 359 14 353 Q6 358 1 351 Z" fill="#f6fbff"/>'
+
+
+save("spr_xmas_snowmast_0", 52, 386, snowmast())
+
+
+# The crate of snow that rolls on the rails: open at the top (the heap is drawn behind it) and at the bottom (the doors).
+def snowcrate():
+    s = f'<path d="M6 6 H138 L130 52 H14 Z" fill="#b06c30" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M9 21 H135 M11 36 H132" stroke="#6e3c16" stroke-width="2"/><path d="M10 10 H134" stroke="#dca060" stroke-width="2.4" opacity="0.8"/>'
+    for x, l in ((22, 2), (118, -2)): s += f'<path d="M{x - 6} 5 H{x + 6} L{x + 6 + l} 53 H{x - 6 + l} Z" fill="#e2283c" stroke="{INK}" stroke-width="2"/><circle cx="{x}" cy="14" r="2" fill="#ffe27a"/><circle cx="{x + l}" cy="44" r="2" fill="#ffe27a"/>'
+    s += f'<path d="M72 13 L77 24 L89 25 L80 33 L83 45 L72 38.6 L61 45 L64 33 L55 25 L67 24 Z" fill="url(#gold)" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>'
+    for x in (30, 114): s += f'<circle cx="{x}" cy="55" r="8" fill="#7c8ab4" stroke="{INK}" stroke-width="2.2"/><circle cx="{x}" cy="55" r="3" fill="#dfe8ff" stroke="{INK}" stroke-width="1.2"/>'
+    return s + '<path d="M3 8 Q6 1 14 4 Q20 -1 28 3 L28 6 Q24 13 18 8 Q12 15 8 9 Q4 13 3 8 Z M141 8 Q138 1 130 4 Q124 -1 116 3 L116 6 Q120 13 126 8 Q132 15 136 9 Q140 13 141 8 Z" fill="#f6fbff"/>'
+
+
+save("spr_xmas_snowcrate_0", 144, 65, snowcrate())
+
+# One of its two doors, hinged on the left.
+save("spr_xmas_trapdoor_0", 60, 14, f'<rect x="3" y="2" width="55" height="9.4" rx="2" fill="#c47c38" stroke="{INK}" stroke-width="2"/><path d="M8 6.6 H54" stroke="#7a4418" stroke-width="1.5"/><path d="M12 2 V11.4 M46 2 V11.4" stroke="{INK}" stroke-width="5"/><path d="M12 3 V10.4 M46 3 V10.4" stroke="#9aa8d0" stroke-width="2.6"/><circle cx="4.6" cy="6.8" r="3.6" fill="#7c8ab4" stroke="{INK}" stroke-width="1.6"/>')
+
+
+# The plank that keeps the doors shut: whole (0), and with more cracks after each snowball (1 to 5).
+def snowplank(f):
+    s = f'<rect x="2" y="3" width="88" height="13" rx="2.5" fill="#e0a860" stroke="{INK}" stroke-width="2"/><path d="M7 7.4 H40 M52 12 H84 M20 12 H34" stroke="#a8702e" stroke-width="1.4" stroke-linecap="round"/>'
+    for x in (9, 83): s += f'<circle cx="{x}" cy="9.5" r="3" fill="#9aa8d0" stroke="{INK}" stroke-width="1.4"/>'
+    cracks = ["M46 3 L43 8 L47 11", "M47 11 L44 16 M43 8 L36 9", "M30 16 L33 11 L29 7 M47 11 L56 9", "M62 3 L59 8 L64 12 L61 16 M29 7 L22 6", "M46 3 L43 8 L47 11 L44 16 M64 12 L73 10 M22 6 L18 12"]
+    for k in range(f): s += f'<path d="{cracks[k]}" stroke="#3a1c10" stroke-width="{1.5 + f * 0.22:.2f}" fill="none" stroke-linejoin="round" stroke-linecap="round"/>'
+    if f >= 3: s += f'<path d="M40 3 L46 0 L49 4 Z M42 16 L47 19 L50 15 Z" fill="#f4d090" stroke="{INK}" stroke-width="1"/>'
+    if f >= 5: s += f'<path d="M58 3 L61 -1 L66 4 Z M26 16 L30 19.6 L34 15 Z" fill="#f4d090" stroke="{INK}" stroke-width="1"/>'
+    return s
+
+
+for f in range(6): save(f"spr_xmas_snowplank_{f}", 92, 20, snowplank(f))
+
+# The cog that carries the net up and down the mast.
+save("spr_xmas_cog_0", 40, 40, "".join(f'<rect x="16.4" y="1.6" width="7.2" height="9" rx="1.6" fill="#8c9ac6" stroke="{INK}" stroke-width="1.8" transform="rotate({a} 20 20)"/>' for a in range(0, 360, 45)) + f'<circle cx="20" cy="20" r="13" fill="#a9b6de" stroke="{INK}" stroke-width="2"/><circle cx="20" cy="20" r="8" fill="none" stroke="#6a78a8" stroke-width="2"/><path d="M20 12 V28 M12 20 H28" stroke="#6a78a8" stroke-width="2.4"/><circle cx="20" cy="20" r="4" fill="url(#gold)" stroke="{INK}" stroke-width="1.6"/>')
+
+# A big heap of snow: in the crate, and over the snake that lost. Its foot is at the bottom, in the middle.
+save("spr_xmas_heap_0", 184, 92, '<path d="M2 91 Q6 76 20 74 Q22 58 38 56 Q42 36 60 34 Q68 12 90 10 Q114 8 122 30 Q142 32 146 54 Q162 56 165 72 Q180 76 182 91 Z" fill="#7faae0"/><path d="M6 91 Q9 79 22 77 Q26 61 41 59 Q46 40 62 38 Q70 16 90 14 Q111 13 119 34 Q138 36 142 57 Q157 59 161 75 Q175 79 178 91 Z" fill="url(#snow)"/><path d="M52 60 Q58 48 70 46 M82 26 Q92 19 102 25 M124 62 Q131 56 137 64 M30 82 Q36 72 46 74 M92 60 Q104 50 114 58 M70 80 Q82 72 92 80" stroke="#9cc4f0" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/><path d="M68 32 Q74 20 86 18" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>')
+
+
 # ---------- Rendering ----------
 W = 1100
 cells, x, y, row = [], 2, 2, 0

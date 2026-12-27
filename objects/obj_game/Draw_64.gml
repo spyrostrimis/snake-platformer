@@ -686,6 +686,10 @@ switch (state)
     case "xword":
         xmas_word_draw();
         break;
+
+    case "xsnow":
+        xmas_snow_draw();
+        break;
 }
 
 // Online chat: the latest lines, and the box while typing.

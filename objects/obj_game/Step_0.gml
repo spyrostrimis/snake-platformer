@@ -477,6 +477,11 @@ switch (state)
         // The word contest of the Hiss-mas Games.
         xmas_word_step(_menu, _pause);
         break;
+
+    case "xsnow":
+        // The snowball duel of the Hiss-mas Games.
+        xmas_snow_step(_menu, _pause);
+        break;
 }
 
 // Online: pause or carry on to match both players' pauses.

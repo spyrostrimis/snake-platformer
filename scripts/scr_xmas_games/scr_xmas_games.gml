@@ -4,9 +4,9 @@
 /// show in the room, for both players, and the host chooses (see scr_xmas_net).
 ///
 /// To add an event: put its card in xmas_events(), with a start() that begins it, a card() that draws its
-/// picture and its room, the XROOM_... that begins it online. An event plays in a state of obj_game's own, with a line in its Step and one in
-/// its Draw GUI (see "xrace", the snowboard race in scr_xmas_race, and "xword", the word contest in
-/// scr_xmas_word). It is a struct made from HissEvent, below. At its end it calls xmas_games_won.
+/// picture and its room, the XROOM_... that begins it online (without one it's only for one PC). An event plays in a
+/// state of obj_game's own, with a line in its Step and one in its Draw GUI (see "xrace", the snowboard race in
+/// scr_xmas_race, "xword", the word contest in scr_xmas_word, and "xsnow", the snowball duel in scr_xmas_snow). It is a struct made from HissEvent, below. At its end it calls xmas_games_won.
 
 /// The events, in the order of their cards. One without start() isn't ready: its card is a wrapped present.
 function xmas_events()
@@ -63,7 +63,34 @@ function xmas_events()
                 }
             },
         },
-        { tests: "STRENGTH" },
+        {
+            name: "BEST SERVED COLD", kind: "Snowball duel", tests: "STRENGTH",
+            about: "Serve snowballs over the net into the basket behind your rival. A full one brings the snow down on them!",
+            start: function() { xmas_snow_start(); },
+            keys: function(_ks)
+            {
+                var _st = set_uses_pad(_ks) ? "Stick / " : "", _l = act_text(_ks, "left"), _r = act_text(_ks, "right");
+                return ["Move: " + _st + _l + ", " + _r + "    Jump, twice: " + act_text(_ks, "jump"),
+                        "Toss a snowball: hold " + act_text(_ks, "tongue") + "    Hit it: let go",
+                        "Later is harder. Aim meanwhile: " + _st + _l + ", " + _r,
+                        "Parry a snowball: " + act_text(_ks, "parry")];
+            },
+            card: function(_m, _on, _c)
+            {
+                var _first = xmas_first_snake(), _t = _on ? obj_game.frame : 0;
+                draw_sprite_ext(spr_xmas_heap, 0, _m - 38, 190, 0.3, 0.2, 0, _c, 1);
+                draw_sprite_ext(spr_xmas_heap, 0, _m + 38, 190, 0.3, 0.2, 0, _c, 1);
+                draw_set_colour(_c);
+                for (var _k = 0; _k <= 2; _k++) draw_line_width(_m - 4 + _k * 4, 140 + _k * 3, _m - 4 + _k * 4, 184 + _k * 3, 1.2);
+                for (var _k = 0; _k <= 8; _k++) draw_line_width(_m - 4, 140 + _k * 5.5, _m + 4, 146 + _k * 5.5, (_k == 0) ? 3 : 1.2);
+                draw_set_colour(c_white);
+                for (var _k = 0; _k < 2; _k++) draw_sprite_ext(obj_game.xmas.snakes[(_k == 0) ? _first : 1 - _first].head, _on ? 2 : 0, _m + (_k * 2 - 1) * 36, 172, 1 - _k * 2, 1, 0, _c, 1);
+                // A snowball goes over the net, and back.
+                var _q = 0.5 - 0.5 * cos(_t * 0.05);
+                if (!_on) _q = 0.35;
+                draw_sprite_ext(spr_xmas_snowball, 0, _m - 34 + 68 * _q, 156 - dsin(180 * _q) * 38, 0.75, 0.75, _t * 6, _c, 1);
+            },
+        },
         { tests: "TIMING" },
         { tests: "PRECISION" },
     ];
@@ -79,6 +106,7 @@ function xmas_games_setup()
     xmas.medals = [0, 0];       // events won by Peto and by Sockee since the game was opened
     xmas.race = undefined;
     xmas.contest = undefined;
+    xmas.duel = undefined;
     xmas.contest_last = "";     // the word contest's last word
     xmas.word_won = [];         // the levels of the word contest won since it was started: { at, who }
 }
@@ -311,7 +339,7 @@ function xmas_games_menu_step(_menu)
             var _e = _all[xmas.event], _level = _menu.ok ? 0 : -1;
             if (variable_struct_exists(_e, "levels")) for (var _i = 0; _i < _e.levels; _i++) if (keyboard_check_pressed(ord("1") + _i)) _level = _i;
             if (_level < 0) return;
-            if (!variable_struct_exists(_e, "start") || xmas_pad_missing(0) || xmas_pad_missing(1) || (_online && xmas_room_old(_e.room))) { xmas.note_t = 150; play_sfx(sfx.wrong); return; }
+            if (!variable_struct_exists(_e, "start") || xmas_pad_missing(0) || xmas_pad_missing(1) || (_online && (!variable_struct_exists(_e, "room") || xmas_room_old(_e.room)))) { xmas.note_t = 150; play_sfx(sfx.wrong); return; }
             xmas_sfx("jingle");
             if (_online) xmas_room_play(_e.room, _level); else _e.start(_level);
         }
@@ -460,7 +488,8 @@ function xmas_games_menu_draw()
         if (variable_struct_exists(_e, "start"))
         {
             hud_text(320, 230, _e.name, 0.5, fa_center, _gold);
-            if (_online && !_join && xmas_room_old(_e.room)) body_text(320, 252, "Your friend's copy of the game is too old for this: send a new one.", make_colour_rgb(255, 200, 140), fa_center);
+            if (_online && !variable_struct_exists(_e, "room")) body_text(320, 252, "This one is only for two players on one PC, for now.", (xmas.note_t > 0 && (frame div 8) mod 2 == 0) ? c_white : make_colour_rgb(255, 200, 140), fa_center);
+            else if (_online && !_join && xmas_room_old(_e.room)) body_text(320, 252, "Your friend's copy of the game is too old for this: send a new one.", make_colour_rgb(255, 200, 140), fa_center);
             else body_text(320, 252, _e.about, c_white, fa_center);
             for (var _i = 0; _i < 2; _i++)
             {
