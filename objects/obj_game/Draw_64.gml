@@ -366,11 +366,13 @@ switch (state)
                         title_arrow(500, 178, 1, _blink ? c_white : _hint_col);
                     }
                     var _mine = snakes[_my_c];
-                    body_text(320, 240, _mine.nice + ": " + string_replace(_mine.power, "C:", act_text("p1", "boost") + ":"), c_white, fa_center);
+                    // (In the word contest the snakes are alike, and it has its own levels.)
+                    var _contest = xmas.room == XROOM_WORD;
+                    body_text(320, 240, _contest ? "Both snakes move alike: the first to fill the word wins!" : _mine.nice + ": " + string_replace(_mine.power, "C:", act_text("p1", "boost") + ":"), c_white, fa_center);
                     if (_n.role == "host")
                     {
                         if (_blink) hud_text(320, 258, "ENTER: START THE GAME", 0.45, fa_center, make_colour_rgb(160, 255, 140));
-                        body_text(320, 280, "Left / Right: choose your snake    1-" + string(min(array_length(levels), 9)) + ": start at that level", c_white, fa_center);
+                        body_text(320, 280, "Left / Right: choose your snake    1-" + string(min(array_length(_contest ? xmas_word_levels() : levels), 9)) + ": start at that level", c_white, fa_center);
                     }
                     else body_text(320, 264, "Waiting for your friend to start the game...", make_colour_rgb(160, 255, 140), fa_center);
                     body_text(320, 300, "Space: wave to your friend    You waved " + string(_n.waves_out) + "    Your friend waved " + string(_n.waves_in), _gold, fa_center);

@@ -10,11 +10,15 @@
 /// All of it hangs on to the ordinary online game from here (xmas_net_init), so nothing in the
 /// normal game had to change for it.
 ///
-/// In the room, the host chooses the game with Up / Down: the usual one or Winter Wonderland. If it
+/// In the room, the host chooses the game with Up / Down: the usual one, Winter Wonderland or LETTER
+/// HISS-TERIA (which has its own online part: see scr_xmas_word_net). If it
 /// isn't Christmas on the friend's PC (see XMAS_MODE), Christmas arrives there with the host's game.
 
 #macro XNET_MARK 0x584D         // the last two bytes of a packet with a Christmas part
 #macro XNET_NO_SEAT 65535
+#macro XROOM_USUAL 0            // the games of a room (xmas.room)
+#macro XROOM_WONDERLAND 1
+#macro XROOM_WORD 2
 #macro XNET_SLEIGH 65534
 #macro XNET_BOSS_ID 60000       // Sir Meltsalot's net_id: he isn't one of the room's own things
 
@@ -29,8 +33,9 @@ function xmas_net_states()
 /// Hangs Christmas on to the online game. Called by xmas_init (obj_game), in season or not.
 function xmas_net_init()
 {
-    xmas.room = false;          // the room is for Winter Wonderland (the host's choice)
-    xmas.room_sent = false;     // what the friend was told
+    xmas.room = XROOM_USUAL;    // the room's game (the host's choice)
+    xmas.room_sent = undefined; // what the friend was told
+    xmas_word_net_init();
     xmas.peer_tick = -1;        // the newest Christmas part read
     xmas.shots_gone = {};       // joiner: snowballs already used up here
 
@@ -45,13 +50,14 @@ function xmas_net_init()
     net_apply_event = function(_e) { if (!xmas_net_event(_e)) xmas.net_apply_event(_e); };
 
     xmas.net_update = net_update;
-    net_update = function() { xmas_net_room(); xmas.net_update(); };
+    net_update = function() { xmas_net_room(); xmas_word_net_check(); xmas.net_update(); };
 
     // Enter in the room: the game the host chose.
     xmas.new_game = new_game;
     new_game = function(_first_level = 0)
     {
-        if (net_mode == "host" && state == "online" && xmas.room && !xmas.playing) xmas_start();
+        if (net_mode == "host" && state == "online" && xmas.room == XROOM_WORD) xmas_word_net_begin(_first_level);
+        else if (net_mode == "host" && state == "online" && xmas.room == XROOM_WONDERLAND && !xmas.playing) xmas_start();
         else xmas.new_game(_first_level);
     };
 
@@ -62,6 +68,7 @@ function xmas_net_init()
     {
         net_receive(_buf, _offset, _size);
         xmas_net_read(_buf, _offset, _size);
+        xmas_word_net_read(_buf, _offset, _size);
     };
 }
 
@@ -99,15 +106,15 @@ function xmas_near(_x, _y, _far)
 function xmas_net_room()
 {
     // (2 PLAYERS > ONLINE starts with the usual game, CHRISTMAS TIME with this one.)
-    if (state == "title" && menu_page == "duo") xmas.room = false;
+    if (state == "title" && menu_page == "duo") xmas.room = XROOM_USUAL;
     if (state != "online" || online_mode != "room" || net.state != "connected") { xmas.room_sent = undefined; return; }
     if (net_mode != "host") return;
     if (xmas.on && !chat_open && !note_open)
     {
         var _menu = menu_input();
-        if (_menu.up || _menu.down) { xmas.room = !xmas.room; play_sfx(sfx.select); }
+        if (_menu.up || _menu.down) { xmas.room = (xmas.room + (_menu.down ? 1 : 2)) mod 3; play_sfx(sfx.select); }
     }
-    if (xmas.room_sent != xmas.room) { xmas.room_sent = xmas.room; net_event({ t: "xroom", on: xmas.room }); }
+    if (xmas.room_sent != xmas.room) { xmas.room_sent = xmas.room; net_event({ t: "xroom", on: xmas.room == XROOM_WONDERLAND, g: xmas.room }); }     // (on: for copies older than g)
 }
 
 /// The room's Christmas part: which game it is, and the snakes in their hats. (Called by
@@ -119,11 +126,11 @@ function xmas_net_draw_room()
         if (state != "online" || online_mode != "room") return;
         if (net.state != "connected")
         {
-            if (xmas.room && net.role == "host") xmas_rainbow_text(320, 226, "WINTER WONDERLAND", 0.6);
+            if (xmas.room != XROOM_USUAL && net.role == "host") xmas_rainbow_text(320, 226, xmas_net_room_name(), 0.6);
             return;
         }
         var _host = (net.role == "host");
-        if (xmas.room)
+        if (xmas.room != XROOM_USUAL)
         {
             for (var _i = 0; _i < 4; _i++) xmas_lights(_i * 160, 4, _i * 160 + 160, 4, 14, 9);
             var _mine = _host ? character : 1 - net_lobby_c;
@@ -141,10 +148,19 @@ function xmas_net_draw_room()
         var _y = 337;
         if (_host) body_text(134, _y + 2, "Up / Down: choose the game", make_colour_rgb(190, 210, 255), fa_left);
         else body_text(134, _y + 2, "Your friend's game:", make_colour_rgb(190, 210, 255), fa_left);
-        if (xmas.room) xmas_rainbow_text(400, _y, "WINTER WONDERLAND", 0.42);
+        if (xmas.room != XROOM_USUAL) xmas_rainbow_text(400, _y, xmas_net_room_name(), 0.42);
         else hud_text(400, _y, "THE USUAL GAME", 0.42, fa_center);
+        if (xmas.room == XROOM_WORD && _host && xmas_word_net_old())
+        {
+            draw_set_colour(make_colour_rgb(60, 10, 30));
+            draw_roundrect(110, 254, 530, 296, false);
+            draw_set_colour(c_white);
+            body_text(320, 267, "Your friend's copy of the game is too old for LETTER HISS-TERIA: send a new one.", make_colour_rgb(255, 200, 140), fa_center);
+        }
     }
 }
+
+function xmas_net_room_name() { return (obj_game.xmas.room == XROOM_WORD) ? "LETTER HISS-TERIA" : "WINTER WONDERLAND"; }
 
 // ---------- Things that happen once ----------
 
@@ -166,7 +182,8 @@ function xmas_net_event(_e)
             var _all = xmas_phrases();
             for (var _i = 0; _i < array_length(_all); _i++) if (string_replace_all(_all[_i], " ", "") == word) xmas.phrase = _all[_i];
             return true;
-        case "xroom": xmas.room = _e.on; return true;
+        case "xroom": xmas.room = _e[$ "g"] ?? (_e.on ? XROOM_WONDERLAND : XROOM_USUAL); return true;
+        case "xw": xmas_word_net_event(_e); return true;
     }
     if (string_char_at(_e.t, 1) != "x") return false;
     if (!xmas.playing) return true;
@@ -254,6 +271,7 @@ function xmas_net_heard(_n)
 /// Adds Christmas's part to a packet of _size bytes in _b (from _off). Returns its new size.
 function xmas_net_write(_b, _off, _size)
 {
+    if (state == "xword") return xmas_word_net_write(_b, _off, _size);
     if (!xmas.playing || array_length(pl) != 2 || (state != "play" && state != "paused" && state != "clear")) return _size;
     var _from = _off + _size;
     buffer_seek(_b, buffer_seek_start, _from);

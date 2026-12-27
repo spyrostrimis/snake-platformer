@@ -1,5 +1,5 @@
 /// LETTER HISS-TERIA: the word contest of the HISS-MAS GAMES (see scr_xmas_games), for two snakes on
-/// one PC, on one screen, like Bubble Bobble: platforms to jump on, and letters that come and go.
+/// one PC, or online (see scr_xmas_word_net), on one screen, like Bubble Bobble: platforms to jump on, and letters that come and go.
 ///
 /// Both snakes look for the same hidden word. Each has its own copy of it at its side of the screen,
 /// and fills it with the letters it takes, with its body or its tongue; the first with the whole word
@@ -211,16 +211,21 @@ function xmas_word_levels()
     return _all;
 }
 
+/// A word for level _at, at random, but not the last one again.
+function xmas_word_pick(_at)
+{
+    var _words = xmas_word_levels()[_at].words, _word = "";
+    do { _word = _words[irandom(array_length(_words) - 1)]; } until (_word != obj_game.xmas.contest_last);
+    obj_game.xmas.contest_last = _word;
+    return _word;
+}
+
 /// Starts a contest (obj_game) in level _at (0 is the first), from its card or after another.
 function xmas_word_start(_at = 0)
 {
     with (obj_game)
     {
-        var _level = xmas_word_levels()[_at];
-        var _word = "";
-        do { _word = _level.words[irandom(array_length(_level.words) - 1)]; } until (_word != xmas.contest_last);
-        xmas.contest_last = _word;
-        xmas.contest = new HissWord(character, _at, _word);
+        xmas.contest = new HissWord(character, _at, xmas_word_pick(_at));
         state = "xword";
         xmas_games_music(1.06);
     }
@@ -232,7 +237,11 @@ function xmas_word_next() { xmas_word_start((obj_game.xmas.contest.level_at + 1)
 function xmas_word_free() { obj_game.xmas.contest = undefined; }
 
 /// One step of the state "xword" (obj_game). _pause: P, Esc or Start was pressed.
-function xmas_word_step(_menu, _pause) { xmas_event_step(obj_game.xmas.contest, _menu, _pause, xmas_word_next, xmas_word_free); }
+function xmas_word_step(_menu, _pause)
+{
+    if (!is_undefined(xmas_word_online())) xmas_word_net_step(_menu, _pause);
+    else xmas_event_step(obj_game.xmas.contest, _menu, _pause, xmas_word_next, xmas_word_free);
+}
 
 /// Draws the contest over the whole screen (obj_game's Draw GUI, 640 x 360).
 function xmas_word_draw() { obj_game.xmas.contest.draw(); }
@@ -361,6 +370,13 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         }
     }
 
+    // (These two are different online: see HissWordOnline.)
+    /// True if snake _p is played on this PC: only then do things here touch it.
+    static here = function(_p) { return true; };
+    /// The key set snake _p plays with, and what is pressed.
+    static key_set = function(_p) { return control_set(_p.pid, 2); };
+    static controls = function(_p) { return read_controls(_p.pid, 2); };
+
     /// True if a letter at (_x, _y) would be clear of every platform.
     static clear_spot = function(_x, _y)
     {
@@ -421,7 +437,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     static step_notice = function()
     {
         if (t == 1) sound("guard");
-        if (--notice_t > 0 && (t < 90 || !(read_controls(0, 2).jump_pressed || read_controls(1, 2).jump_pressed))) return;
+        if (--notice_t > 0 && (t < 90 || !(controls(snakes[0]).jump_pressed || controls(snakes[1]).jump_pressed))) return;
         if (level.vowels)
         {
             var _f = flowers[0];
@@ -677,11 +693,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             _h.y += _h.vy;
             if (_h.age mod 3 == 0) puff(_h.x, _h.y, 1, c_white, 0.8);
             // Whichever snake it meets; or the floor, or a wall.
-            for (var _k = 0; _k < 2 && !_gone; _k++)
-            {
-                var _p = snakes[_k];
-                if (abs(_h.x - _p.x) < 19 && abs(_h.y - _p.y) < 20 && can_stick(_p)) { stick(_p); _gone = true; }
-            }
+            _gone = honey_meets(_h);
             if (!_gone && (_h.y + 7 > floor_y || _h.x < wall_l + 8 || _h.x > wall_r - 8))
             {
                 puff(_h.x, _h.y, 8, make_colour_rgb(255, 200, 70), 2);
@@ -690,6 +702,17 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             }
             if (_gone) array_delete(honeys, _i, 1);
         }
+    };
+
+    /// Snow-honey _h sticks to the snake it meets. True if it did.
+    static honey_meets = function(_h)
+    {
+        for (var _k = 0; _k < 2; _k++)
+        {
+            var _p = snakes[_k];
+            if (here(_p) && abs(_h.x - _p.x) < 19 && abs(_h.y - _p.y) < 20 && can_stick(_p)) { stick(_p); return true; }
+        }
+        return false;
     };
 
     /// Snake _p is stuck where it lands.
@@ -841,19 +864,24 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             var _p = snakes[_g.target];
             if (_g.t mod 12 == 0) find_way(ghost_room, _g, clamp(_p.x, wall_l + GHOST_SIDE, wall_r - GHOST_SIDE), min(_p.y - 4, floor_y - GHOST_DOWN));
             fly_way(ghost_room, _g, can_swap(_p) ? GHOST_SPEED : GHOST_SPEED * 0.4, 0.08);
-            var _gone = false;
-            for (var _k = 0; _k < 2 && !_gone; _k++)
-            {
-                _p = snakes[_k];
-                if (!can_swap(_p) || abs(_g.x - _p.x) >= 20 || abs(_g.y - _p.y) >= 22) continue;
-                _p.swap_t = GHOST_SWAP;
-                sound("growl");
-                puff(_p.x, _p.y - 6, 18, make_colour_rgb(190, 255, 120), 3);
-                tell(_p, "BOO! LEFT IS RIGHT!", make_colour_rgb(190, 255, 120), 110);
-                _gone = true;
-            }
-            if (_gone) array_delete(ghosts, _i, 1);
+            if (ghost_meets(_g)) array_delete(ghosts, _i, 1);
         }
+    };
+
+    /// Ghost _g swaps left and right of the snake it touches. True if it did.
+    static ghost_meets = function(_g)
+    {
+        for (var _k = 0; _k < 2; _k++)
+        {
+            var _p = snakes[_k];
+            if (!here(_p) || !can_swap(_p) || abs(_g.x - _p.x) >= 20 || abs(_g.y - _p.y) >= 22) continue;
+            _p.swap_t = GHOST_SWAP;
+            sound("growl");
+            puff(_p.x, _p.y - 6, 18, make_colour_rgb(190, 255, 120), 3);
+            tell(_p, "BOO! LEFT IS RIGHT!", make_colour_rgb(190, 255, 120), 110);
+            return true;
+        }
+        return false;
     };
 
     static worm_x = function() { return view_w / 2 + worm.side * WORM_OFF; };
@@ -885,21 +913,39 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             sound("splash");
             puff(worm_x(), floor_y + 2, 22, make_colour_rgb(130, 72, 42), 4);
         }
-        if (_w.state == "up") { _w.up = min(1, _w.t / 11); _w.up = 1 - sqr(1 - _w.up); if (_w.t >= 11) { _w.state = "stay"; _w.t = 0; sound("growl"); } }
+        worm_rise();
+        if (_w.state == "up") { if (_w.t >= 11) { _w.state = "stay"; _w.t = 0; sound("growl"); } }
         else if (_w.state == "stay") { if (_w.t >= WORM_STAY) { _w.state = "sink"; _w.t = 0; } }
-        else if (_w.state == "sink")
-        {
-            _w.up = 1 - sqr(min(1, _w.t / 26));
-            if (_w.t >= 26) { _w.up = 0; _w.state = "down"; _w.wait = WORM_EVERY + irandom(WORM_EVERY); return; }
-        }
+        else if (_w.state == "sink" && _w.t >= 26) { _w.state = "down"; _w.wait = WORM_EVERY + irandom(WORM_EVERY); return; }
+        worm_meets();
+    };
+
+    /// How far the worm is out now.
+    static worm_rise = function()
+    {
+        var _w = worm;
+        if (_w.state == "up") _w.up = 1 - sqr(1 - min(1, _w.t / 11));
+        else if (_w.state == "stay") _w.up = 1;
+        else if (_w.state == "sink") _w.up = 1 - sqr(min(1, _w.t / 26));
+        else _w.up = 0;
+    };
+
+    /// The worm gets the snakes that are in its way, and sinks. True if it got one.
+    static worm_meets = function()
+    {
+        var _got = false;
         for (var _k = 0; _k < 2; _k++)
         {
             var _p = snakes[_k];
-            if (!can_sting(_p) || _w.up < 0.3 || abs(_p.x - worm_x()) >= 36 || _p.y + 10 < worm_top() + 12) continue;
+            if (!here(_p) || !can_sting(_p) || worm.up < 0.3 || abs(_p.x - worm_x()) >= 36 || _p.y + 10 < worm_top() + 12) continue;
             sting(_p, "GULP!", "gulp");
-            if (_w.state != "sink") { _w.state = "sink"; _w.t = 0; }
+            worm_sinks();
+            _got = true;
         }
+        return _got;
     };
+
+    static worm_sinks = function() { if (worm.state != "sink") { worm.state = "sink"; worm.t = 0; } };
 
     /// The middle of the gap in the roof nearest to _x.
     static gap_near = function(_x)
@@ -1127,8 +1173,14 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             }
             var _bob = sin(t * 0.14 + _i * 2) * 0.7;
             if (fits(bee_room, _b.x, _b.y + _bob)) _b.y += _bob;
-            for (var _k = 0; _k < 2; _k++) if (can_sting(snakes[_k]) && abs(_b.x - snakes[_k].x) < 21 && abs(_b.y - snakes[_k].y) < 22) sting(snakes[_k]);
+            bee_meets(_b);
         }
+    };
+
+    /// Bee _b stings the snakes it touches.
+    static bee_meets = function(_b)
+    {
+        for (var _k = 0; _k < 2; _k++) if (here(snakes[_k]) && can_sting(snakes[_k]) && abs(_b.x - snakes[_k].x) < 21 && abs(_b.y - snakes[_k].y) < 22) sting(snakes[_k]);
     };
 
     /// The Queen Bee: she comes, hunts the snakes, and leaves once she has stung one (or gives up).
@@ -1210,16 +1262,23 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             if (_far < 3) { sound("bonk"); puff(_q.x, _q.y, 10, c_white, 2.4); _q.state = "hunt"; _q.t = 0; _q.rest = round(QUEEN_REST * 1.5); _q.vx = 0; _q.vy = 0; }
             else if (_q.t >= QUEEN_DASH) { _q.state = "hunt"; _q.t = 0; _q.rest = QUEEN_REST; _q.vx = lengthdir_x(3, _q.ang); _q.vy = lengthdir_y(3, _q.ang); }
         }
+        queen_meets();
+    };
+
+    /// The Queen stings the snake she touches, and leaves.
+    static queen_meets = function()
+    {
         for (var _k = 0; _k < 2; _k++)
         {
             var _p = snakes[_k];
-            if (!can_sting(_p) || abs(_q.x - _p.x) >= 30 || abs(_q.y - _p.y) >= 30) continue;
+            if (!here(_p) || !can_sting(_p) || abs(queen.x - _p.x) >= 30 || abs(queen.y - _p.y) >= 30) continue;
             sting(_p);
-            _q.state = "leave";
-            _q.t = 0;
+            queen_leaves();
             return;
         }
     };
+
+    static queen_leaves = function() { queen.state = "leave"; queen.t = 0; };
 
     /// A bee touched snake _p (or the worm, or it fell in the river): back to where it started, without what's on
     /// its tongue.
@@ -1234,11 +1293,17 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         _p.buffer = 0;
         _p.vx = 0;
         _p.vy = 0;
-        for (var _i = 0; _i < array_length(letters); _i++) if (letters[_i].by_pid == _p.pid) { letters[_i].by_pid = -1; letters[_i].x = letters[_i].hx; letters[_i].pull = 0; }
-        if (!is_undefined(shroom) && shroom.by_pid == _p.pid) { shroom.by_pid = -1; shroom.x = shroom.hx; shroom.y = shroom.hy; shroom.pull = 0; }
+        let_go(_p);
         sound(_sound);
         puff(_p.x, _p.y, 16, make_colour_rgb(255, 230, 90), 3);
         tell(_p, _text, make_colour_rgb(255, 150, 120), 80);
+    };
+
+    /// What's on snake _p's tongue goes back to where it was.
+    static let_go = function(_p)
+    {
+        for (var _i = 0; _i < array_length(letters); _i++) if (letters[_i].by_pid == _p.pid) { letters[_i].by_pid = -1; letters[_i].x = letters[_i].hx; letters[_i].pull = 0; }
+        if (!is_undefined(shroom) && shroom.by_pid == _p.pid) { shroom.by_pid = -1; shroom.x = shroom.hx; shroom.y = shroom.hy; shroom.pull = 0; }
     };
 
     static shroom_colour = function() { return (level.shroom == "pepper") ? make_colour_rgb(255, 130, 50) : make_colour_rgb(190, 150, 255); };
@@ -1274,11 +1339,15 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         var _p = snakes[shroom.by_pid], _mx = mouth_x(_p), _my = _p.y + 18;
         shroom.x = lerp(shroom.x, _mx, 0.3);
         shroom.y = lerp(shroom.y, _my, 0.3);
-        if (++shroom.pull <= 14 && point_distance(shroom.x, shroom.y, _mx, _my) >= 10) return;
+        if (++shroom.pull > 14 || point_distance(shroom.x, shroom.y, _mx, _my) < 10) eat_shroom(_p);
+    };
+
+    static eat_shroom = function(_p)
+    {
         shroom = undefined;
         shroom_t = SHROOM_EVERY;
         sound("oneup");
-        puff(_mx, _my - 12, 18, shroom_colour(), 3);
+        puff(mouth_x(_p), _p.y + 6, 18, shroom_colour(), 3);
         if (level.shroom == "pepper") { _p.long_t = PEPPER_LONG; tell(_p, "GIANT TONGUE!", make_colour_rgb(255, 170, 90), 80); }
         else { _p.fast_t = SHROOM_FAST; tell(_p, "SUPER SPEED!", make_colour_rgb(200, 180, 255), 80); }
     };
@@ -1358,7 +1427,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     /// One step of snake _p.
     static move = function(_p)
     {
-        var _in = read_controls(_p.pid, 2);
+        var _in = controls(_p);
         var _playing = phase == "go" && winner < 0;
         if (_p.note_t > 0) _p.note_t--;
         if (_p.blink > 0) _p.blink--; else if (irandom(180) == 0) _p.blink = 8;
@@ -2056,7 +2125,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         for (var _k = -1; _k <= 1; _k++) draw_circle(_x + _k * 7, _y - 16 + abs(_k) * 3, 6, false);
         draw_circle(_x - _p.facing * 13, _y - 9, 5, false);
         // Which key gets it out.
-        if ((t div 10) mod 2 == 0) hud_text(clamp(_x, wall_l + 50, wall_r - 50), _p.y - 50, "TAP " + xmas_first_key((_p.pid == 0) ? "p1" : "p2", "jump") + "!", 0.42, fa_center, make_colour_rgb(255, 230, 120));
+        if (here(_p) && (t div 10) mod 2 == 0) hud_text(clamp(_x, wall_l + 50, wall_r - 50), _p.y - 50, "TAP " + xmas_first_key(key_set(_p), "jump") + "!", 0.42, fa_center, make_colour_rgb(255, 230, 120));
     };
 
     /// A block, with its side in shadow.
@@ -2201,7 +2270,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         // (What it says takes the place of its P1 / P2.)
         var _side = max(50 * zoom, string_length(_p.note) * text_size(5.4));
         if (_p.note_t > 0) hud_text(clamp(_p.x, wall_l + _side, wall_r - _side), max(roof + 2, _p.y - 48 * lerp(1, zoom, 0.4)), _p.note, text_size(0.42), fa_center, _p.note_col, min(1, _p.note_t / 15));
-        else hud_text(_p.x, max(roof + 2, _p.y - 42 * lerp(1, zoom, 0.4)), "P" + string(_p.pid + 1), text_size(0.3), fa_center, _sn.colour);
+        else hud_text(_p.x, max(roof + 2, _p.y - 42 * lerp(1, zoom, 0.4)), label(_p.pid), text_size(0.3), fa_center, _sn.colour);
     };
 
     /// The strip at the top: who is on which side, and what to find.
@@ -2213,7 +2282,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         for (var _i = 0; _i < 2; _i++)
         {
             var _sn = obj_game.xmas.snakes[snakes[_i].who];
-            hud_text((_i == 0) ? 10 : WORD_W - 10, 8, (_i == 0) ? "P1 " + _sn.name : _sn.name + " P2", 0.5, (_i == 0) ? fa_left : fa_right, _sn.colour);
+            hud_text((_i == 0) ? 10 : WORD_W - 10, 8, (_i == 0) ? label(0) + " " + _sn.name : _sn.name + " " + label(1), 0.5, (_i == 0) ? fa_left : fa_right, _sn.colour);
         }
         hud_text(WORD_W / 2, 8, level.find, 0.5, fa_center, make_colour_rgb(255, 230, 120));
     };
