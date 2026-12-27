@@ -970,6 +970,136 @@ def candyland():
 save("spr_xmas_candy_0", 1024, 420, candyland())
 
 
+# ---------- The Nightmare Before Hissmas (LETTER HISS-TERIA, level 4): Halloween, Christmas and chocolate, all crooked ----------
+def curl(cx, cy, r, turns, start, way=1, n=9):      # points of a spiral, from its outside in; it starts at the angle start
+    m = int(turns * n)
+    return [(cx + r * (1 - k / m * 0.86) * math.cos(math.radians(start + way * 360 * turns * k / m)), cy + r * (1 - k / m * 0.86) * math.sin(math.radians(start + way * 360 * turns * k / m))) for k in range(m + 1)]
+
+
+def drips(w, c, d=0):       # icing that runs down from the top of a piece of a platform
+    return f'<path d="M0 0 H{w} V{4 + d} Q30 {7 + d} 28 {5 + d} Q25.4 {3 + d} 24 {6 + d} V{11 + d} Q22.4 {13.4 + d} 20.8 {11 + d} V{6 + d} Q18 {4 + d} 15 {5.4 + d} Q12.6 {7 + d} 11 {5 + d} V{8 + d} Q9.4 {10.4 + d} 7.8 {8 + d} V{5 + d} Q4 {3.4 + d} 0 {4 + d} Z" fill="{c}"/>'
+
+
+# A piece of a platform: a bar of chocolate with white icing; of a branch of the tree; of a block; and of the screen's walls, with candy corn.
+save("spr_xmas_choc_0", 32, 20, '<rect width="32" height="20" fill="#5a2f1c"/><rect y="17" width="32" height="3" fill="#2a120a"/>' + "".join(f'<rect x="{x}" y="7" width="13.6" height="9" rx="1.6" fill="#7a452a"/><path d="M{x + 1} 15 V8 H{x + 12.6}" stroke="#a8683f" stroke-width="1.5" fill="none"/><path d="M{x + 1.6} 15.4 H{x + 13} V8.6" stroke="#3a1c10" stroke-width="1.3" fill="none"/>' for x in (1.2, 17.2))
+     + drips(32, "#c8b0d8", 1.2) + drips(32, "#fff") + '<path d="M4 2 l2.6 1 M13 2.4 l2.8 -1 M27 1.4 l2.4 1.4" stroke="#ff8a1e" stroke-width="1.7" stroke-linecap="round"/><path d="M18.4 1.6 l2.4 1.2 M9 1.2 l-1.8 1.4" stroke="#7a3ac0" stroke-width="1.7" stroke-linecap="round"/>')
+save("spr_xmas_bark_0", 32, 20, '<rect width="32" height="20" fill="#4a3246"/><rect y="17" width="32" height="3" fill="#1e1020"/><path d="M0 9 Q8 6.6 16 9.4 T32 9 M0 13 Q6 15.4 13 12.8 T26 13.6 T32 13" stroke="#2c1a2c" stroke-width="1.6" fill="none"/><path d="M0 7 Q9 5 17 7.2 T32 7" stroke="#6e4c66" stroke-width="1.4" fill="none"/><path d="M18 14 a3 2 0 1 1 5 0 a2 1.2 0 1 1 -3.4 0" stroke="#2c1a2c" stroke-width="1.3" fill="none"/>'
+     + '<path d="M0 0 H32 V4.2 Q29 6.6 26 4.4 Q22 2.8 18.4 5 Q15 7 11.4 4.6 Q8 2.8 4.6 5 Q2 6.2 0 4.2 Z" fill="#b4bce0"/><path d="M0 0 H32 V3 Q29 5.2 26 3.2 Q22 1.8 18.4 3.8 Q15 5.6 11.4 3.4 Q8 1.8 4.6 3.8 Q2 5 0 3 Z" fill="#fff"/>')
+save("spr_xmas_chocwall_0", 32, 32, '<rect width="32" height="32" fill="#4a2616"/>' + "".join(f'<rect x="{x}" y="{y}" width="14" height="14" rx="2" fill="#6e3d25"/><path d="M{x + 1} {y + 13} V{y + 1} H{y * 0 + x + 13}" stroke="#a0633c" stroke-width="1.8" fill="none"/><path d="M{x + 1.4} {y + 13.2} H{x + 13.2} V{y + 1.4}" stroke="#30160c" stroke-width="1.6" fill="none"/>' for x in (1, 17) for y in (1, 17)))
+save("spr_xmas_wall5_0", 32, 32, """<rect width="32" height="32" fill="#2c1c4a"/><path d="M0 0 H32 L16 16 Z" fill="#8a6cc4"/><path d="M0 0 L16 16 L0 32 Z" fill="#5e4696"/><path d="M32 0 V32 L16 16 Z" fill="#38265e"/><path d="M0 32 L16 16 L32 32 Z" fill="#1c1032"/><rect x="6" y="6" width="20" height="20" fill="#241640"/>
+<clipPath id="ccn"><path d="M16 7.6 Q18.6 8 20 12 L23.4 21 Q23.6 24.4 16 24.4 Q8.4 24.4 8.6 21 L12 12 Q13.4 8 16 7.6 Z"/></clipPath><g clip-path="url(#ccn)"><rect width="32" height="32" fill="#c8862a"/><rect width="32" height="19.4" fill="#c05a1e"/><rect width="32" height="13" fill="#d8d0e0"/></g><path d="M13.4 13 L11 20" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="0.4"/>""")
+
+
+# The crooked tree, 560 x 600: its roots stand in the river, its middle is at 280, and the branches lie under the platforms.
+def crooktree():
+    bark, light = [], []
+    def limb(pts, ws): bark.append(taper(pts, ws))
+    limb([(284, 506), (270, 420), (292, 330), (270, 236), (282, 150)], [78, 52, 46, 36, 30])
+    for x1, x2, y in ((262, 214, 596), (298, 350, 596), (274, 250, 600), (290, 316, 600)): limb([(x1, 486), ((x1 + x2) / 2 + (-10 if x2 < 280 else 10), 520), (x2, y)], [34, 24, 12])
+    for d in (-1, 1):
+        k = 0 if d < 0 else 1
+        X = lambda o: 280 + d * o
+        for a, y, r, turns in ((((14, 440), (60, 416), (130, 412), (176, 406)), 395, 22, 1.7), (((10, 350), (44, 330), (92, 326)), 310, 17, 1.6), (((8, 282), (60, 262), (130, 246), (200, 243), (256, 238)), 225, 21 + 3 * k, 1.9), (((4, 176), (40, 160), (80, 156)), 140, 18, 1.6), (((60, 166), (110, 150), (160, 104), (208, 94), (238, 90)), 75, 22, 1.8)):
+            pts = [(X(o), q) for o, q in a]
+            ex, ey = pts[-1]
+            pts += [(x, q) for x, q in curl(ex + d * 2, ey + r, r, turns, -90, d)[1:]]
+            n = len(pts)
+            m = len(a); limb(pts, [(30 if y != 310 and y != 140 else 24) - 17 * i / (m - 1) if i < m else max(2.4, 11 * (1 - (i - m) / (n - m)) ** 0.8) for i in range(n)])
+        for x, q, dx, dy in ((X(40), 408, 14, 44), (X(118), 250, 10, 34), (X(150), 414, 6, 26), (X(20), 300, 34, -26), (X(196), 246, 12, 30)): limb([(x, q), (x + d * dx * 0.3, q + dy * 0.6), (x + d * dx, q + dy)], [9, 6, 2.6])
+    s = "".join(f'<path d="{p}" fill="#120a1c" stroke="#120a1c" stroke-width="5" stroke-linejoin="round"/>' for p in bark) + "".join(f'<path d="{p}" fill="#3a2638"/>' for p in bark)
+    s += '<path d="M262 486 Q252 420 274 334 Q256 250 270 176 M280 480 Q272 420 290 340 Q272 262 280 190 M300 484 Q290 430 304 350" stroke="#593c54" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M272 470 Q266 440 272 410 M288 300 Q280 270 278 246" stroke="#1e1222" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    # Its face: two hollow eyes and a stitched smile.
+    s += '<path d="M258 366 Q264 350 276 360 Q278 374 268 378 Q258 378 258 366 Z M290 360 Q302 348 310 362 Q312 376 300 378 Q290 376 290 360 Z" fill="#0c0612"/><circle cx="268" cy="368" r="3.4" fill="#ffb02e"/><circle cx="300" cy="367" r="3.4" fill="#ffb02e"/><path d="M256 396 Q284 420 312 394" stroke="#0c0612" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M264 396 l-3 10 M274 401 l-2 11 M285 403 v11 M296 401 l2 11 M306 395 l3 10" stroke="#0c0612" stroke-width="2.6" stroke-linecap="round"/>'
+    return s
+
+
+save("spr_xmas_crooktree_0", 560, 600, crooktree())
+
+
+# The worm in the chocolate, striped like a stocking, in a hat: 0 its mouth shut, 1 open, with a smaller head inside. Its top is at y 0.
+def chocworm(f):
+    d = "M16 200 Q8 160 18 120 Q26 90 18 62 V48 H62 V62 Q54 90 62 120 Q72 160 64 200 Z"
+    s = f'<clipPath id="cwm{f}"><path d="{d}"/></clipPath><path d="{d}" fill="#f2eef8"/><g clip-path="url(#cwm{f})">' + "".join(f'<path d="M-4 {y} Q40 {y + 16} 84 {y} V{y + 12} Q40 {y + 28} -4 {y + 12} Z" fill="#2e2440"/>' for y in range(56, 210, 25)) + f'<path d="M58 40 Q48 95 54 125 Q62 165 54 210 H84 V40 Z" fill="#1a1030" opacity="0.28"/></g><path d="{d}" fill="none" stroke="{INK}" stroke-width="2.4"/>'
+    if f == 0:
+        s += f'<path d="M10 52 Q6 22 40 18 Q74 22 70 52 Q66 70 40 70 Q14 70 10 52 Z" fill="#f2eef8" stroke="{INK}" stroke-width="2.4"/><path d="M12 42 Q40 54 68 42 V33 Q40 44 13 33 Z" fill="#2e2440"/><path d="M15 57 Q40 67 65 57" stroke="#7a2ac0" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M20 58 l3 5 l3 -4 l4 5 l3 -4 l4 5 l3 -5 l4 5 l3 -5 l4 4 l3 -5 l3 3 l3 -5" stroke="{INK}" stroke-width="1.5" fill="none"/>'
+        ey, hat_y = 40, 0
+    else:
+        s += f'<path d="M4 58 Q0 22 40 18 Q80 22 76 58 Q72 84 40 84 Q8 84 4 58 Z" fill="#f2eef8" stroke="{INK}" stroke-width="2.4"/><path d="M8 40 Q40 48 72 40 V32 Q40 40 11 32 Z" fill="#2e2440"/><ellipse cx="40" cy="62" rx="29" ry="18" fill="#7a2ac0" stroke="{INK}" stroke-width="2"/><ellipse cx="40" cy="62" rx="24" ry="14" fill="#1a0a20"/>'
+        s += "".join(f'<path d="M{40 + 25 * math.cos(a) - 3.4:.1f} {62 + 14.6 * math.sin(a):.1f} L{40 + 14 * math.cos(a):.1f} {62 + 7 * math.sin(a):.1f} L{40 + 25 * math.cos(a) + 3.4:.1f} {62 + 14.6 * math.sin(a):.1f} Z" fill="#fff" stroke="{INK}" stroke-width="0.9"/>' for a in (math.pi * k / 6 for k in (1, 2, 3, 4, 5, 7, 8, 9, 10, 11)))
+        s += f'<circle cx="40" cy="64" r="8" fill="#4fd36a" stroke="{INK}" stroke-width="1.6"/><circle cx="37" cy="62.4" r="1.6" fill="#111"/><circle cx="43" cy="62.4" r="1.6" fill="#111"/><path d="M36 67 l2 1.6 l2 -1.6 l2 1.6 l2 -1.6" stroke="{INK}" stroke-width="1.3" fill="none"/>'
+        ey, hat_y = 32, 0
+    s += f'<circle cx="28" cy="{ey - 4}" r="7" fill="#ffe27a" stroke="{INK}" stroke-width="1.8"/><circle cx="52" cy="{ey - 4}" r="7" fill="#ffe27a" stroke="{INK}" stroke-width="1.8"/><circle cx="29.6" cy="{ey - 3}" r="2.5" fill="#111"/><circle cx="50.4" cy="{ey - 3}" r="2.5" fill="#111"/><path d="M19 {ey - 13} L34 {ey - 7} M61 {ey - 13} L46 {ey - 7}" stroke="{INK}" stroke-width="3" stroke-linecap="round"/>'
+    return s + f'<g transform="translate(18 {hat_y - 1}) scale(1.1)">{hat("red")}</g>'
+
+
+for f in range(2): save(f"spr_xmas_chocworm_{f}", 80, 200, chocworm(f))
+
+
+# A pumpkin with a lantern's face, in a Santa hat, its foot at (26, 52): 0 a treat, smiling; 1 a trick, just as it gives itself away; 2 bursting open.
+def lantern(f):
+    c1, c2, glow = (("#ff9a2e", "#d8601a", "#fff2a0"), ("#9fd03a", "#5a8a1c", "#f0ffb0"), ("#ff9a2e", "#d8601a", "#fff2a0"))[f]
+    s = f'<ellipse cx="13" cy="38" rx="10" ry="13" fill="{c2}" stroke="{INK}" stroke-width="1.8"/><ellipse cx="39" cy="38" rx="10" ry="13" fill="{c2}" stroke="{INK}" stroke-width="1.8"/><ellipse cx="26" cy="38" rx="14.6" ry="14" fill="{c1}" stroke="{INK}" stroke-width="1.8"/><path d="M12 28 Q8 34 9.6 42" stroke="#fff" stroke-width="2" opacity="0.45" fill="none" stroke-linecap="round"/>'
+    if f == 0: s += f'<path d="M14 36 L18.4 29.4 L22.6 36 Z M29.4 36 L33.6 29.4 L38 36 Z M26 36.4 l2.2 3.6 h-4.4 Z" fill="{glow}" stroke="{INK}" stroke-width="1.1" stroke-linejoin="round"/><path d="M12.6 40.6 Q26 47 39.4 40.6 Q36 50 26 50 Q16 50 12.6 40.6 Z" fill="{glow}" stroke="{INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M19 43.4 v3.4 h3.6 v-2.6 M29.6 49.6 v-3.4 h3.6 v2.4" stroke="{INK}" stroke-width="1.2" fill="{c1}"/>'
+    elif f == 1: s += f'<path d="M12.6 29 L23 35 L13.4 37 Z M39.4 29 L29 35 L38.6 37 Z" fill="{glow}" stroke="{INK}" stroke-width="1.1" stroke-linejoin="round"/><path d="M11.6 41 L16 44 L19 40.6 L22.6 44.4 L26 41 L29.4 44.4 L33 40.6 L36 44 L40.4 41 Q37 50.4 26 50.4 Q15 50.4 11.6 41 Z" fill="{glow}" stroke="{INK}" stroke-width="1.2" stroke-linejoin="round"/>'
+    else: s += f'<path d="M9 33 L15 27.4 L20 33 L26 26.4 L32 33 L37 27.4 L43 33 Q41 37 26 37 Q11 37 9 33 Z" fill="#3a1408" stroke="{INK}" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="26" cy="33.6" rx="11" ry="2.6" fill="#ffd24a"/><path d="M15 41 q3 -4 6 0 M31 41 q3 -4 6 0" stroke="{INK}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M20 45 Q26 50 32 45" stroke="{INK}" stroke-width="2" fill="none" stroke-linecap="round"/>'
+    top = {0: "translate(8.5 1) rotate(-4 18 18) scale(0.86)", 1: "translate(8.5 1) rotate(-4 18 18) scale(0.86)", 2: "translate(16 -2) rotate(20 18 18) scale(0.76)"}[f]
+    return s + f'<g transform="{top}">{hat("red")}</g>'
+
+
+for f in range(3): save(f"spr_xmas_lantern_{f}", 52, 54, lantern(f))
+
+
+# The ghost of a marshmallow, dipped in chocolate, its middle at (22, 26): 0 floating, 1 "BOO!".
+def mallow(f):
+    up = 0 if f == 0 else 5
+    s = f'<path d="M8 20 Q8 7 22 7 Q36 7 36 20 V40 Q33 47 29.4 41 Q26 36.6 22.6 42 Q19 48 15.4 41.4 Q12 37 8 43 Q5 32 8 20 Z" fill="#f8f4ff" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M7.4 21 Q7 7 22 7 Q37 7 36.6 21 Q34.6 25 32 21.4 Q29.6 17.6 27 21 V25 Q25 28 23 25 V20.6 Q19 16.6 16 20.6 Q13.6 24.4 11.4 21.4 Q9.4 19 7.4 21 Z" fill="#5a2f1c" stroke="{INK}" stroke-width="1.4" stroke-linejoin="round"/>'
+    s += f'<path d="M8 {29 - up} Q3 {28 - up * 2} 4 {22 - up * 2} M36 {29 - up} Q41 {28 - up * 2} 40 {22 - up * 2}" stroke="{INK}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M8 {29 - up} Q3 {28 - up * 2} 4 {22 - up * 2} M36 {29 - up} Q41 {28 - up * 2} 40 {22 - up * 2}" stroke="#f8f4ff" stroke-width="3.8" fill="none" stroke-linecap="round"/>'
+    s += f'<ellipse cx="16.6" cy="27" rx="3.4" ry="{4.2 + f}" fill="#111"/><ellipse cx="28.4" cy="27" rx="3.4" ry="{4.2 + f}" fill="#111"/><circle cx="17.6" cy="25.6" r="1.1" fill="#fff"/><circle cx="29.4" cy="25.6" r="1.1" fill="#fff"/><ellipse cx="22.4" cy="{34 + f}" rx="{2.6 + f * 1.6}" ry="{2 + f * 3}" fill="#111"/>'
+    return s + f'<g transform="translate(10 -1) rotate(8 12 12) scale(0.6)">{hat("green")}</g>'
+
+
+for f in range(2): save(f"spr_xmas_mallow_{f}", 44, 50, mallow(f))
+
+
+# Behind it: the moon, a hill that curls at its top, crooked houses, a graveyard with candy canes, and candles in the snow.
+def nightmare():
+    random.seed(31)
+    w, h = 1024, 590
+    s = f'<linearGradient id="nms" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120a2e"/><stop offset="0.5" stop-color="#3a1c5e"/><stop offset="0.8" stop-color="#8a3a5a"/><stop offset="1" stop-color="#d8702e"/></linearGradient><radialGradient id="nmh" cx="0.5" cy="0.5" r="0.5"><stop offset="0.6" stop-color="#ffe9a0" stop-opacity="0.5"/><stop offset="1" stop-color="#ffd060" stop-opacity="0"/></radialGradient><rect width="{w}" height="{h}" fill="url(#nms)"/>'
+    for _ in range(70): s += f'<circle cx="{random.randrange(w)}" cy="{random.randrange(260)}" r="{random.choice((0.8, 1.1, 1.6))}" fill="#fff" opacity="{random.uniform(0.3, 0.8):.2f}"/>'
+    s += '<circle cx="452" cy="205" r="250" fill="url(#nmh)"/><circle cx="452" cy="205" r="172" fill="#f0d88a"/>' + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#d8b866" opacity="0.7"/>' for x, y, r in ((380, 140, 24), (520, 110, 15), (548, 240, 30), (400, 280, 18), (346, 216, 12), (480, 330, 20), (590, 168, 10)))
+    for x, y, k in ((120, 120, 1), (800, 90, -1), (930, 190, 1), (250, 60, -1)):     # clouds that curl
+        s += f'<g transform="translate({x} {y}) scale({k} 1)" stroke="#6a4a90" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.6"><path d="M-80 14 H40 q26 0 26 -20 q0 -16 -16 -16 q-13 0 -13 12 q0 9 9 9"/><path d="M-50 28 H70"/></g>'
+    far, mid, near = "#33204e", "#25163c", "#160c26"
+    def hill(pts, c, snow):
+        d = "M" + " ".join(("C" if i % 3 == 1 else "") + f"{x} {y}" for i, (x, y) in enumerate(pts))
+        return f'<path d="{d} V{h} H{pts[0][0]} Z" fill="{c}"/><path d="{d}" stroke="{snow}" stroke-width="6" fill="none" stroke-linecap="round"/>'
+    s += hill([(0, 400), (120, 330), (220, 440), (360, 410), (500, 380), (560, 440), (700, 420), (800, 400), (900, 330), (1024, 380)], far, "#8a78b8")
+    # The hill that curls.
+    c = [(690, 600), (740, 470), (820, 380), (846, 290), (836, 222), (790, 196)] + curl(780, 236, 42, 1.4, -70, -1)[1:]
+    n = len(c)
+    s += f'<path d="{taper(c, [240, 150, 92, 64, 46, 38] + [max(7, 34 * (1 - k / (n - 6))) for k in range(n - 6)])}" fill="{mid}"/><path d="M868 330 Q884 262 852 216 Q824 178 780 184" stroke="#a894d8" stroke-width="7" fill="none" stroke-linecap="round"/>'
+    def house(x, y, q, lean):       # tall, thin and leaning
+        g = f'<g transform="translate({x} {y}) scale({q}) skewX({lean})"><path d="M-24 0 L-32 -110 L30 -118 L24 0 Z" fill="{mid}"/><path d="M-44 -100 Q-14 -130 -6 -190 Q8 -132 44 -108 Z" fill="{near}"/><path d="M-44 -100 Q-14 -130 -6 -190 Q8 -132 44 -108" stroke="#b4a4e0" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 -128 l2 -36 h14 l-1 46 Z" fill="{near}"/>'
+        for wx, wy, r in ((-14, -84, 8), (12, -88, 8), (-12, -48, 8), (0, -140, 6)): g += f'<ellipse cx="{wx}" cy="{wy}" rx="{r}" ry="{r * 1.35}" fill="#ffc84a"/><path d="M{wx} {wy - r * 1.35} V{wy + r * 1.35} M{wx - r} {wy} H{wx + r}" stroke="{near}" stroke-width="2"/>'
+        return g + f'<path d="M4 0 V-26 Q12 -38 20 -26 V0 Z" fill="{near}"/></g>'
+    s += house(96, 440, 1.05, -8) + house(186, 452, 0.8, 9) + house(936, 440, 0.95, 7) + house(600, 446, 0.7, -9)
+    s += hill([(0, 440), (100, 400), (200, 470), (330, 450), (460, 430), (560, 480), (690, 452), (820, 424), (920, 480), (1024, 440)], mid, "#9484c4")
+    for x, y, q, lean in ((60, 500, 1, -6), (252, 498, 0.9, 8), (390, 486, 0.8, -9), (680, 494, 0.9, 6), (860, 494, 1, -7), (970, 510, 0.85, 9)):      # gravestones, and candy canes beside them
+        s += f'<g transform="translate({x} {y}) scale({q}) rotate({lean})"><path d="M-20 14 V-30 Q-20 -50 0 -50 Q20 -50 20 -30 V14 Z" fill="#4a3a68"/><path d="M-21 -30 Q-20 -51 0 -51 Q20 -51 21 -30" stroke="#d8ccf4" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M0 -36 V-10 M-9 -27 H9" stroke="#2a1c44" stroke-width="5" stroke-linecap="round"/><path d="M34 14 V-26 q0 -13 11 -13 q11 0 11 11" stroke="#e8e0f0" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M34 14 V-26 q0 -13 11 -13 q11 0 11 11" stroke="#a82a48" stroke-width="8" fill="none" stroke-dasharray="6 8"/></g>'
+    s += hill([(0, 520), (140, 490), (260, 540), (400, 520), (540, 500), (640, 540), (760, 522), (880, 500), (960, 540), (1024, 520)], near, "#7c6cb0")
+    for x in range(8, w, 26):       # an iron fence, a little crooked
+        y = 528 + 8 * math.sin(x * 0.012); d = 4 * math.sin(x * 1.7)
+        s += f'<path d="M{x} {y + 44:.0f} L{x + d:.1f} {y - 4:.0f} l-4 2 l4 -12 l4 12 l-4 -2" stroke="#0a0514" stroke-width="3.4" fill="#0a0514" stroke-linejoin="round"/>'
+    s += f'<path d="M0 542 Q256 556 512 540 T1024 542 M0 562 Q256 576 512 560 T1024 562" stroke="#0a0514" stroke-width="4" fill="none"/>'
+    for x, y, q in ((150, 578, 1), (330, 580, 0.8), (720, 580, 0.9), (905, 578, 1.1)):      # candles in the snow (no pumpkins: they'd look like those of the game)
+        s += f'<g transform="translate({x} {y}) scale({q})"><circle cy="-40" r="26" fill="#ffb04a" opacity="0.25"/><path d="M-26 6 q8 -14 20 -9 q10 -8 18 1 q10 -1 14 8 Z" fill="#8a7cc0"/><path d="M-5 0 V-30 h10 V0 Z M8 2 V-18 h8 V2 Z" fill="#d8cce8"/><path d="M0 -31 q-6 -7 0 -16 q6 9 0 16 Z M12 -19 q-5 -6 0 -13 q5 7 0 13 Z" fill="#ffd24a"/></g>'
+    return s
+
+
+save("spr_xmas_nightmare_0", 1024, 590, nightmare())
+
+
 # ---------- Rendering ----------
 W = 1100
 cells, x, y, row = [], 2, 2, 0

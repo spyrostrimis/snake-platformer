@@ -20,13 +20,18 @@
 /// out of a hive under its ceiling: one is always inside, and only the others fly about outside (pick_guard). The
 /// pepper-mushroom makes a snake's tongue twice as long, so it reaches the flower from a door.
 ///
+/// Level 4 is Halloween at Christmas, in chocolate: a crooked tree under the moon. The letters are in pumpkins that
+/// a tongue opens (treats). Some hold a trick: a ghost, and a snake it touches has its left and right swapped for a
+/// while. A chocolate river runs through the ground: who falls in goes back to the start, and so does who gets in
+/// the way of the worm that shoots up out of it (it bubbles there first).
+///
 /// The last level is a garden with a big tulip, half as big again, with more bees. The letters are in
 /// flowers, which shake and glow, open, and shut again. The Queen Bee visits twice: she hunts the snakes,
 /// nothing stops her, and once she has stung one she leaves.
 ///
 /// No enemy goes through a platform, a block or the roof, in any level: the bees and the Queen Bee find a way
-/// around them (find_way), and Mango's vines and beam have nothing in their way. So leave room for them in a
-/// level: 12 more than their size (BEE_ and QUEEN_ SIDE, UP, DOWN), or there are places they can't get to. Only
+/// around them (find_way), the ghosts too, and Mango's vines and beam and the worm have nothing in their way. So leave room for them in a
+/// level: 12 more than their size (BEE_, QUEEN_ and GHOST_ SIDE, UP, DOWN), or there are places they can't get to. Only
 /// the snow-honey flies through.
 ///
 /// The whole game is one struct, obj_game.xmas.contest (HissWord), played while obj_game's state is
@@ -97,20 +102,37 @@
 #macro PEPPER_THICK 1.8         // ... and how much thicker it is
 #macro VOWEL_REST 80            // steps until the flower of the vowels stirs again
 #macro VOWEL_IDLE 0.25          // how often its vowel helps nobody (never twice running)
-#macro VOWEL_NOTICE 300         // steps "Looking for a vowel?" is shown before the start
+#macro WORD_NOTICE 300          // steps a notice is shown before the start
+#macro TREAT_LIFE 960           // steps a pumpkin stays
+#macro TREAT_TRICK 0.35         // how often there's a ghost in it (never the first, nor twice running)
+#macro TRICK_EVERY 100          // steps from one time a trick's face flickers green to the next
+#macro GHOST_STAY 480           // steps a ghost stays
+#macro GHOST_SPEED 2.3
+#macro GHOST_SIDE 16            // its size, as a bee's
+#macro GHOST_UP 18
+#macro GHOST_DOWN 16
+#macro GHOST_SWAP 240           // steps a snake it touched has left and right swapped...
+#macro GHOST_SAFE 90            // ... and steps after that until it can be again
+#macro WORM_EVERY 170           // steps from the worm going down to the next time it bubbles (and up to as many more)
+#macro WORM_WARN 60             // steps it bubbles before it comes up...
+#macro WORM_STAY 50             // ... it stays up...
+#macro WORM_HIGH 168            // ... and how high it comes
+#macro WORM_OFF 109             // how far from the middle, on either side
 #macro HIVE_FIRST 260           // steps until the first bee comes out of the hive
 
 /// The levels. zoom: how much bigger than the screen's 800 x 450 it is. ledges: the platforms, each
 /// [first tile, tile after the last, y of its top] (tiles of 32; the walls are 2 tiles x zoom wide). A
 /// jump rises 138, so rows 80 to 100 apart are one jump each.
-/// half: more platforms, each [from, to, y, 1 if it's of petals]: from and to are counted in pixels from
+/// half: more platforms, each [from, to, y, 1: of petals, 2: a branch]: from and to are counted in pixels from
 /// the middle, and it's there on both sides of it (from 0: one, across the middle).
 /// solids: blocks that stop a snake from the side and its tongue, counted the same way: [from, to, y of the top,
-/// y of the bottom, look: 0 a stem, 1 a petal, 2 gingerbread]. A platform has to lie on the top of each.
+/// y of the bottom, look: 0 a stem, 1 a petal, 2 gingerbread, 3 chocolate]. A platform has to lie on the top of each.
 /// gaps: then the roof is closed, but for these: each [x1, x2].
 /// words: one is picked at random; wrong: how many different wrong letters are about; most: letters on
 /// the screen at once; life: steps each stays. mango: with the monkey, his vines and his beam.
 /// flowers (then the letters are only in them), on both sides too: [from the middle, y of the ground, 1 if it's tall].
+/// river: half the width of the chocolate river in the middle of the ground (0: none), with its worm.
+/// treats: the letters are in pumpkins. notice: what is shown before the start: "vowel", "trick" or "".
 /// vowels: the flowers give only vowels, and there are none anywhere else.
 /// bees: how many at the same time, at most; queen: whether the Queen Bee comes; shroom: "magic", "pepper" or "".
 /// house: { half, top, floor, hive }: the room of the house in the middle (half its width, y of its ceiling by the
@@ -124,7 +146,7 @@ function xmas_word_levels()
             find: "FIND THE CHRISTMAS WORD", zoom: 1, back: "night", brick: spr_xmas_brick, wall: spr_xmas_wall,
             shade: [make_colour_rgb(92, 12, 28), make_colour_rgb(66, 8, 24), make_colour_rgb(6, 40, 26)],
             words: ["SANTA", "CAROL", "HOLLY", "BELLS", "GIFTS", "SNOWY", "MERRY", "ANGEL", "CANDY", "FROST", "SCARF", "ELVES", "SKATE", "BERRY"],
-            wrong: 5, most: 3, life: 600, mango: true, half: [], solids: [], gaps: [], flowers: [], vowels: false, bees: 0, queen: false, shroom: "", house: undefined,
+            wrong: 5, most: 3, life: 600, mango: true, half: [], solids: [], gaps: [], flowers: [], vowels: false, treats: false, river: 0, notice: "", bees: 0, queen: false, shroom: "", house: undefined,
             // (Nothing under the vines and the beam: Mango climbs there.)
             ledges: [[4.5, 9.5, 338], [15.5, 20.5, 338], [4.5, 6.5, 258], [10, 15, 258], [18.5, 20.5, 258], [5, 9, 178], [16, 20, 178], [11, 14, 112]],
         },
@@ -137,7 +159,7 @@ function xmas_word_levels()
             // A big cell of honeycomb, with a step in the middle of it, and shelves on the walls.
             ledges: [],
             half: [[0, 80, 340], [136, 200, 285], [216, 280, 225], [120, 184, 165], [0, 64, 110], [0, 32, 235], [272, 336, 318], [272, 336, 140]],
-            solids: [], gaps: [[192, 288], [512, 608]], flowers: [], vowels: false, bees: 3, queen: false, shroom: "magic", house: undefined,
+            solids: [], gaps: [[192, 288], [512, 608]], flowers: [], vowels: false, treats: false, river: 0, notice: "", bees: 3, queen: false, shroom: "magic", house: undefined,
         },
         {
             name: "THE GINGERBREAD HOUSE", hint: "The hot pepper-mushroom gives you a giant tongue for a while!",
@@ -151,8 +173,23 @@ function xmas_word_levels()
             half: [[0, 128, 150], [112, 240, 210], [176, 208, 342], [0, 208, 400],
                    [300, 364, 440], [356, 420, 350], [276, 340, 262], [356, 420, 170]],
             solids: [[0, 128, 150, 182, 2], [96, 128, 150, 230, 2], [112, 240, 210, 230, 2], [176, 208, 210, 262, 2], [176, 208, 342, 400, 2], [0, 208, 400, 432, 2]],
-            gaps: [], flowers: [[0, 400, 1]], vowels: true, bees: 4, queen: false, shroom: "pepper",
+            gaps: [], flowers: [[0, 400, 1]], vowels: true, treats: false, river: 0, notice: "vowel", bees: 4, queen: false, shroom: "pepper",
             house: { half: 176, top: 230, floor: 400, hive: 182 },
+        },
+        {
+            name: "THE NIGHTMARE BEFORE HISSMAS", hint: "Don't fall in the chocolate: a hungry worm lives there!",
+            find: "FIND THE SPOOKY WORD", zoom: 1.5, back: "nightmare", brick: spr_xmas_choc, wall: spr_xmas_wall5,
+            shade: [make_colour_rgb(58, 28, 16), make_colour_rgb(38, 17, 10), make_colour_rgb(18, 10, 34)],
+            words: ["PUMPKIN", "LANTERN", "SHADOW", "MONSTER", "COBWEB", "NOUGAT", "BROWNIE", "COSTUME", "PHANTOM", "SPIDER", "WITCHES", "POTION"],
+            wrong: 5, most: 3, life: 600, mango: false,
+            // The crooked tree: its root is a bridge over the river, and its branches are platforms. (The worm comes
+            // up between the root and the banks, and the lowest branch is just over it.) By each wall, a block of
+            // chocolate and shelves going up.
+            ledges: [],
+            half: [[0, 64, 560, 2], [48, 176, 470, 2], [32, 96, 385, 2], [128, 256, 300, 2], [0, 80, 215, 2], [176, 240, 150, 2],
+                   [304, 368, 560], [408, 504, 475], [288, 352, 400], [440, 504, 320], [336, 400, 240], [440, 504, 150]],
+            solids: [[304, 368, 560, 643, 3]],
+            gaps: [], flowers: [], vowels: false, treats: true, river: 144, notice: "trick", bees: 0, queen: false, shroom: "pepper", house: undefined,
         },
         {
             name: "THE FROSTY GARDEN", hint: "The letters are in the flowers. Mind the bees, and flee from their Queen!",
@@ -168,7 +205,7 @@ function xmas_word_levels()
             solids: [[0, 16, 450, 643, 0], [112, 144, 340, 450, 1]],
             gaps: [[352, 456], [744, 848]],
             flowers: [[0, 450, 1], [0, 240, 0], [330, 643, 1], [472, 405, 1], [360, 160, 0], [70, 550, 0], [280, 400, 0]],
-            vowels: false, bees: 5, queen: true, shroom: "magic", house: undefined,
+            vowels: false, treats: false, river: 0, notice: "", bees: 5, queen: true, shroom: "magic", house: undefined,
         },
     ];
     return _all;
@@ -230,12 +267,19 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     // state: away, coming (its gap glows), hunt, aim, dash, leave. gap: where she comes in.
     queen = { state: "away", t: 0, visits: 0, x: 0, y: 0, vx: 0, vy: 0, face: 1, ang: 0, rest: 0, stay: 0, gap: 0, target: 0, way: [], at: 0 };
     vowel_idle = false;         // whether the last vowel helped nobody
-    notice_t = 0;               // steps left of "Looking for a vowel?"
+    notice_t = (level.notice != "") ? WORD_NOTICE : 0;      // steps left of the notice before the start
+    river = level.river;
+    treats = [];                // the pumpkins: { x, y (the ground), trick, t, open }
+    trick_last = true;          // whether the last one had a ghost in it
+    ghosts = [];                // { x, y, vx, vy, way, at, t, face, target }
+    ghost_room = undefined;     // where a ghost fits (see room_for)
+    // state: down, warn (it bubbles), up, stay, sink. up: how far it's out (0 to 1); side: left -1 or right 1.
+    worm = { state: "down", t: 0, wait: WORM_EVERY, side: 1, up: 0 };
     shroom = undefined;         // the magic mushroom (or the pepper one): { x, y, hx, hy, age, by_pid, pull }
     shroom_t = SHROOM_FIRST;    // steps until it comes
     shroom_spots = [];          // where it can: [x, y]
     flying = [];                // on their way to a word: { ch, x, y, pid, slot, age }
-    ledges = [];                // { x1, x2, y, brick, shade }; the floor is the last
+    ledges = [];                // { x1, x2, y, brick, shade, look }; the floor is the last (with a river: the last two)
     solids = [];                // { x1, x2, y1, y2, look }
     roofs = [];                 // the pieces of a closed roof, like ledges
     ceil_y = roof + ((array_length(level.gaps) > 0) ? 26 : 14);     // how high a snake's head can go
@@ -249,17 +293,19 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     for (var _i = 0; _i < array_length(level.ledges); _i++)
     {
         var _l = level.ledges[_i];
-        array_push(ledges, { x1: _l[0] * TILE, x2: _l[1] * TILE, y: _l[2], brick: level.brick, shade: level.shade });
+        array_push(ledges, { x1: _l[0] * TILE, x2: _l[1] * TILE, y: _l[2], brick: level.brick, shade: level.shade, look: 0 });
     }
     // Both sides of the middle (or one, across it).
-    var _mid = view_w / 2, _pink = [make_colour_rgb(120, 22, 72), make_colour_rgb(86, 12, 52)];
+    var _mid = view_w / 2;
+    var _bricks = [level.brick, spr_xmas_petal, spr_xmas_bark];
+    var _shades = [level.shade, [make_colour_rgb(120, 22, 72), make_colour_rgb(86, 12, 52)], [make_colour_rgb(38, 22, 40), make_colour_rgb(24, 13, 28)]];
     for (var _i = 0; _i < array_length(level.half); _i++)
     {
-        var _l = level.half[_i], _petal = array_length(_l) > 3;
+        var _l = level.half[_i], _look = (array_length(_l) > 3) ? _l[3] : 0;
         for (var _k = (_l[0] == 0) ? 1 : -1; _k <= 1; _k += 2)
         {
             var _x1 = (_l[0] == 0) ? _mid - _l[1] : _mid + min(_k * _l[0], _k * _l[1]);
-            array_push(ledges, { x1: _x1, x2: _mid + max(_k * _l[0], _k * _l[1]), y: _l[2], brick: _petal ? spr_xmas_petal : level.brick, shade: _petal ? _pink : level.shade });
+            array_push(ledges, { x1: _x1, x2: _mid + max(_k * _l[0], _k * _l[1]), y: _l[2], brick: _bricks[_look], shade: _shades[_look], look: _look });
         }
     }
     for (var _i = 0; _i < array_length(level.solids); _i++)
@@ -271,7 +317,8 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             array_push(solids, { x1: _x1, x2: _mid + max(_k * _l[0], _k * _l[1]), y1: _l[2], y2: _l[3], look: _l[4] });
         }
     }
-    array_push(ledges, { x1: wall_l, x2: wall_r, y: floor_y, brick: level.brick, shade: level.shade });
+    if (river > 0) array_push(ledges, { x1: wall_l, x2: _mid - river, y: floor_y, brick: level.brick, shade: level.shade, look: 0 });
+    array_push(ledges, { x1: (river > 0) ? _mid + river : wall_l, x2: wall_r, y: floor_y, brick: level.brick, shade: level.shade, look: 0 });
     if (array_length(level.gaps) > 0)
     {
         var _x = wall_l;
@@ -294,6 +341,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             tongue_t: 0, tongue_len: 0, tongue_max: WORD_TONGUE, blink: 0, honey_t: 0, honey_cd: 0,
             out_t: 0, out_x: 0, out_y: 0, safe_t: 0,            // stung: steps left of its flight back, from where, and then safe
             fast_t: 0, long_t: 0,                   // steps left of the magic mushroom, and of the pepper one
+            swap_t: 0, swap_cd: 0, dipped: false,   // a ghost's touch: steps left, then safe; and covered in chocolate
             len: 5, segs: [],                       // its body: how many pieces, and where they are
             got: "",                                // the letters of the word it has
             shown: array_create(string_length(_word), 0),       // each place of its word: 0 empty, then steps since it was filled
@@ -359,27 +407,30 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         for (var _i = 0; _i < array_length(roofs); _i++) { var _l = roofs[_i]; array_push(blocks, [_l.x1, roof - 300, _l.x2, roof + WORD_BRICK + 9]); }
         if (level.bees > 0) bee_room = room_for(BEE_SIDE, BEE_UP, BEE_DOWN);
         if (level.queen) queen_room = room_for(QUEEN_SIDE, QUEEN_UP, QUEEN_DOWN);
+        if (level.treats) ghost_room = room_for(GHOST_SIDE, GHOST_UP, GHOST_DOWN);
         if (!level.vowels) return;
         // (Before the start its flower is open, with an A in it.)
         var _f = flowers[0];
-        notice_t = VOWEL_NOTICE;
         _f.state = "open";
         _f.t = 20;
         _f.letter = { ch: "A", x: _f.x, y: _f.foot - 20, hx: _f.x, by: _f.foot - 20, bob: 0, age: WORD_POP, by_pid: -1, pull: 0 };
         letters = [_f.letter];
     };
 
-    /// "Looking for a vowel?", before the countdown, until it's over or somebody jumps.
+    /// The notice, before the countdown, until it's over or somebody jumps.
     static step_notice = function()
     {
         if (t == 1) sound("guard");
         if (--notice_t > 0 && (t < 90 || !(read_controls(0, 2).jump_pressed || read_controls(1, 2).jump_pressed))) return;
-        var _f = flowers[0];
-        puff(_f.x, _f.foot - 20, 14, flower_colour(_f), 2.4);
-        letters = [];
-        _f.letter = undefined;
-        _f.state = "shut";
-        _f.t = FLOWER_REST;
+        if (level.vowels)
+        {
+            var _f = flowers[0];
+            puff(_f.x, _f.foot - 20, 14, flower_colour(_f), 2.4);
+            letters = [];
+            _f.letter = undefined;
+            _f.state = "shut";
+            _f.t = FLOWER_REST;
+        }
         notice_t = 0;
         t = 0;
         sound("pop");
@@ -424,10 +475,10 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         return _list[irandom(array_length(_list) - 1)];
     };
 
-    /// How many letters are about, with those that are about to come (the flower of the vowels doesn't count).
+    /// How many letters are about, with those that are about to come and the pumpkins (the flower of the vowels doesn't count).
     static about = function()
     {
-        if (!level.vowels) return array_length(letters) + stirring();
+        if (!level.vowels) return array_length(letters) + stirring() + array_length(treats);
         var _n = 0;
         for (var _i = 0; _i < array_length(letters); _i++) if (!is_vowel(letters[_i].ch)) _n++;
         return _n;
@@ -483,13 +534,14 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         // (A flower that is about to open counts too.)
         var _garden = array_length(flowers) > 0 && !level.vowels;
         if (array_length(flowers) > 0) step_flowers();
+        if (level.treats) step_treats();
         var _n = about();
         if (_n < last_n) next_t = WORD_EVERY;       // (one was taken, or went: a moment without)
         if (--next_t <= ((_n < 2) ? 0 : -WORD_THIRD) && _n < level.most)
         {
-            var _ch = _garden ? "" : next_letter();
+            var _ch = (_garden || level.treats) ? "" : next_letter();
             // (No room for it just now: soon again.)
-            if (_garden ? stir_flower() : (_ch == "" || put_letter(_ch))) next_t = WORD_EVERY; else next_t += 10;
+            if (level.treats ? put_treat() : (_garden ? stir_flower() : (_ch == "" || put_letter(_ch)))) next_t = WORD_EVERY; else next_t += 10;
         }
         last_n = about();
         for (var _i = array_length(letters) - 1; _i >= 0; _i--)
@@ -711,6 +763,141 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             }
             else if (_f.state == "shutting" && _f.t >= FLOWER_SHUT) { _f.state = "shut"; _f.t = 0; }
             else if (_f.state == "shut" && level.vowels && _f.t >= VOWEL_REST) { _f.state = "stir"; _f.t = 0; sound("rattle"); }
+        }
+    };
+
+    // ---------- The nightmare: its pumpkins, ghosts and worm ----------
+
+    /// A pumpkin grows somewhere on a platform: not right by a snake, and about as far from one as from the other.
+    static put_treat = function()
+    {
+        var _best = undefined, _score_best = 100000;
+        repeat (14)
+        {
+            var _s = shroom_spots[irandom(array_length(shroom_spots) - 1)], _free = true;
+            var _da = point_distance(_s[0], _s[1], snakes[0].x, snakes[0].y), _db = point_distance(_s[0], _s[1], snakes[1].x, snakes[1].y);
+            if (min(_da, _db) < 110) continue;
+            for (var _i = 0; _i < array_length(treats); _i++) if (point_distance(_s[0], _s[1], treats[_i].x, treats[_i].y) < 130) _free = false;
+            for (var _i = 0; _i < array_length(letters); _i++) if (point_distance(_s[0], _s[1], letters[_i].x, letters[_i].y) < 70) _free = false;
+            if (!is_undefined(shroom) && point_distance(_s[0], _s[1], shroom.x, shroom.y) < 50) _free = false;
+            var _off = abs(_da - _db) + random(200);
+            if (_free && _off < _score_best) { _score_best = _off; _best = _s; }
+        }
+        if (is_undefined(_best)) return false;
+        trick_last = !trick_last && random(1) < TREAT_TRICK;
+        array_push(treats, { x: _best[0], y: _best[1], trick: trick_last, t: 0, open: false });
+        sound("spring");
+        puff(_best[0], _best[1] - 8, 8, make_colour_rgb(255, 150, 50), 2);
+        return true;
+    };
+
+    static step_treats = function()
+    {
+        for (var _i = array_length(treats) - 1; _i >= 0; _i--)
+        {
+            var _k = treats[_i];
+            _k.t++;
+            if (_k.t <= (_k.open ? 18 : TREAT_LIFE)) continue;
+            puff(_k.x, _k.y - 18, 8, make_colour_rgb(255, 150, 50), 2);
+            array_delete(treats, _i, 1);
+        }
+    };
+
+    /// True while the pumpkin _k with a trick in it gives itself away.
+    static sly = function(_k) { return _k.trick && _k.t > 40 && _k.t mod TRICK_EVERY > TRICK_EVERY - 16; };
+
+    /// A tongue opened pumpkin _k: a letter jumps out, for whoever takes it first; or a ghost, after snake _p.
+    static open_treat = function(_k, _p)
+    {
+        _k.open = true;
+        _k.t = 0;
+        puff(_k.x, _k.y - 22, 16, make_colour_rgb(255, 170, 60), 3);
+        if (_k.trick)
+        {
+            xmas_sfx("howl");
+            array_push(ghosts, { x: _k.x, y: _k.y - 24, vx: 0, vy: 0, way: [], at: 0, t: 0, face: _p.facing, target: _p.pid });
+            tell(_p, "TRICK!", make_colour_rgb(190, 255, 120), 60);
+            return;
+        }
+        sound("guard");
+        var _ch = next_letter(), _y = _k.y - 42;
+        if (_ch == "") _ch = pick_new(wrong);
+        array_push(letters, { ch: _ch, x: _k.x, y: _y, hx: _k.x, by: _y, bob: 0, age: 0, by_pid: -1, pull: 0 });
+    };
+
+    static can_swap = function(_p) { return _p.swap_t == 0 && _p.swap_cd == 0 && can_sting(_p); };
+
+    /// The ghosts: each flies after the snake that let it out (or the other, while that one is safe).
+    static step_ghosts = function()
+    {
+        for (var _i = array_length(ghosts) - 1; _i >= 0; _i--)
+        {
+            var _g = ghosts[_i];
+            _g.t++;
+            if (_g.t > GHOST_STAY) { puff(_g.x, _g.y, 12, c_white, 2); array_delete(ghosts, _i, 1); continue; }
+            // (First it rises out of the pumpkin.)
+            if (_g.t < 45) { slide(ghost_room, _g, 0, -0.5); continue; }
+            if (!can_swap(snakes[_g.target]) && can_swap(snakes[1 - _g.target])) _g.target = 1 - _g.target;
+            var _p = snakes[_g.target];
+            if (_g.t mod 12 == 0) find_way(ghost_room, _g, clamp(_p.x, wall_l + GHOST_SIDE, wall_r - GHOST_SIDE), min(_p.y - 4, floor_y - GHOST_DOWN));
+            fly_way(ghost_room, _g, can_swap(_p) ? GHOST_SPEED : GHOST_SPEED * 0.4, 0.08);
+            var _gone = false;
+            for (var _k = 0; _k < 2 && !_gone; _k++)
+            {
+                _p = snakes[_k];
+                if (!can_swap(_p) || abs(_g.x - _p.x) >= 20 || abs(_g.y - _p.y) >= 22) continue;
+                _p.swap_t = GHOST_SWAP;
+                sound("growl");
+                puff(_p.x, _p.y - 6, 18, make_colour_rgb(190, 255, 120), 3);
+                tell(_p, "BOO! LEFT IS RIGHT!", make_colour_rgb(190, 255, 120), 110);
+                _gone = true;
+            }
+            if (_gone) array_delete(ghosts, _i, 1);
+        }
+    };
+
+    static worm_x = function() { return view_w / 2 + worm.side * WORM_OFF; };
+    static worm_top = function() { return floor_y + 44 - WORM_HIGH * worm.up; };
+
+    /// The worm: the chocolate bubbles on one side of the tree's root, it shoots up there, looks about and sinks.
+    static step_worm = function()
+    {
+        var _w = worm;
+        _w.t++;
+        if (_w.state == "down")
+        {
+            if (--_w.wait > 0) return;
+            // Rather on the side of a snake that is near the river.
+            _w.side = choose(-1, 1);
+            var _p = snakes[irandom(1)];
+            if (random(1) < 0.7 && abs(_p.x - view_w / 2) < river + 90 && _p.y > floor_y - 200) _w.side = (_p.x < view_w / 2) ? -1 : 1;
+            _w.state = "warn";
+            _w.t = 0;
+            sound("rattle");
+            return;
+        }
+        if (_w.state == "warn")
+        {
+            if (_w.t mod 3 == 0) puff(worm_x() + random_range(-22, 22), floor_y + 6, 1, make_colour_rgb(150, 86, 50), 2.4);
+            if (_w.t < WORM_WARN) return;
+            _w.state = "up";
+            _w.t = 0;
+            sound("splash");
+            puff(worm_x(), floor_y + 2, 22, make_colour_rgb(130, 72, 42), 4);
+        }
+        if (_w.state == "up") { _w.up = min(1, _w.t / 11); _w.up = 1 - sqr(1 - _w.up); if (_w.t >= 11) { _w.state = "stay"; _w.t = 0; sound("growl"); } }
+        else if (_w.state == "stay") { if (_w.t >= WORM_STAY) { _w.state = "sink"; _w.t = 0; } }
+        else if (_w.state == "sink")
+        {
+            _w.up = 1 - sqr(min(1, _w.t / 26));
+            if (_w.t >= 26) { _w.up = 0; _w.state = "down"; _w.wait = WORM_EVERY + irandom(WORM_EVERY); return; }
+        }
+        for (var _k = 0; _k < 2; _k++)
+        {
+            var _p = snakes[_k];
+            if (!can_sting(_p) || _w.up < 0.3 || abs(_p.x - worm_x()) >= 36 || _p.y + 10 < worm_top() + 12) continue;
+            sting(_p, "GULP!", "gulp");
+            if (_w.state != "sink") { _w.state = "sink"; _w.t = 0; }
         }
     };
 
@@ -1034,9 +1221,11 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         }
     };
 
-    /// A bee touched snake _p: back to where it started, without what's on its tongue.
-    static sting = function(_p)
+    /// A bee touched snake _p (or the worm, or it fell in the river): back to where it started, without what's on
+    /// its tongue.
+    static sting = function(_p, _text = "OUCH!", _sound = "hurt")
     {
+        _p.dipped = false;
         _p.out_t = STING_FLY;
         _p.out_x = _p.x;
         _p.out_y = _p.y;
@@ -1047,9 +1236,9 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         _p.vy = 0;
         for (var _i = 0; _i < array_length(letters); _i++) if (letters[_i].by_pid == _p.pid) { letters[_i].by_pid = -1; letters[_i].x = letters[_i].hx; letters[_i].pull = 0; }
         if (!is_undefined(shroom) && shroom.by_pid == _p.pid) { shroom.by_pid = -1; shroom.x = shroom.hx; shroom.y = shroom.hy; shroom.pull = 0; }
-        sound("hurt");
+        sound(_sound);
         puff(_p.x, _p.y, 16, make_colour_rgb(255, 230, 90), 3);
-        tell(_p, "OUCH!", make_colour_rgb(255, 150, 120), 80);
+        tell(_p, _text, make_colour_rgb(255, 150, 120), 80);
     };
 
     static shroom_colour = function() { return (level.shroom == "pepper") ? make_colour_rgb(255, 130, 50) : make_colour_rgb(190, 150, 255); };
@@ -1066,6 +1255,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
                 var _s = shroom_spots[irandom(array_length(shroom_spots) - 1)];
                 var _da = point_distance(_s[0], _s[1], snakes[0].x, snakes[0].y), _db = point_distance(_s[0], _s[1], snakes[1].x, snakes[1].y);
                 var _off = abs(_da - _db) + random(140) + ((min(_da, _db) < 120) ? 2000 : 0);
+                for (var _i = 0; _i < array_length(treats); _i++) if (point_distance(_s[0], _s[1], treats[_i].x, treats[_i].y) < 50) _off += 2000;
                 if (_off < _score_best) { _score_best = _off; _best = _s; }
             }
             shroom = { x: _best[0], y: _best[1], hx: _best[0], hy: _best[1], age: 0, by_pid: -1, pull: 0 };
@@ -1122,6 +1312,8 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             if (level.mango) { step_mango(); step_honeys(); }
             if (level.bees > 0) step_bees();
             if (level.queen) step_queen();
+            if (level.treats) step_ghosts();
+            if (river > 0) step_worm();
             if (level.shroom != "") step_shroom();
         }
         for (var _i = array_length(flying) - 1; _i >= 0; _i--)
@@ -1185,6 +1377,9 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             return;
         }
         if (_p.safe_t > 0) _p.safe_t--;
+        if (_p.safe_t == 0) _p.dipped = false;
+        if (_p.swap_cd > 0) _p.swap_cd--;
+        if (_p.swap_t > 0 && --_p.swap_t == 0) { _p.swap_cd = GHOST_SAFE; sound("snap"); }
         if (_p.fast_t > 0)
         {
             _p.fast_t--;
@@ -1210,6 +1405,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
 
         // Running.
         var _dir = _playing ? _in.right - _in.left : 0;
+        if (_p.swap_t > 0) _dir = -_dir;
         if (_dir != 0)
         {
             var _max = (_p.fast_t > 0) ? 5.4 : 3.3;
@@ -1270,6 +1466,18 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         }
         else if (_p.y - 14 < ceil_y) { _p.y = ceil_y + 14; _p.vy = max(_p.vy, 0); }
 
+        // In the chocolate: between its banks, and then under.
+        if (river > 0 && _p.y + 12 > floor_y + 1)
+        {
+            _p.x = clamp(_p.x, view_w / 2 - river + 10, view_w / 2 + river - 10);
+            if (_p.y > floor_y + 12)
+            {
+                puff(_p.x, floor_y + 4, 24, make_colour_rgb(130, 72, 42), 3.6);
+                if (winner >= 0) { _p.y = floor_y + 10; _p.vy = -11; }
+                else { sting(_p, "CHOCO-DIPPED!", "splash"); _p.dipped = true; body(_p); return; }
+            }
+        }
+
         // The tongue: out, a moment there, and back.
         if (_playing && _in.tongue && _p.tongue_t == 0) { _p.tongue_t = 1; _p.tongue_max = (_p.long_t > 0) ? PEPPER_REACH : WORD_TONGUE; sound("tongue"); }
         if (_p.tongue_t > 0)
@@ -1321,6 +1529,16 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
                 sound("pop");
                 puff(_b.x, _b.y, 16, make_colour_rgb(255, 230, 90), 3);
             }
+            for (var _i = array_length(ghosts) - 1; _i >= 0; _i--)
+            {
+                var _g = ghosts[_i];
+                if (_g.t < 20 || !on_tongue(_p, _g.x, _g.y, 18)) continue;
+                array_delete(ghosts, _i, 1);
+                sound("pop");
+                puff(_g.x, _g.y, 16, c_white, 3);
+                tell(_p, "YUM!", c_white, 45);
+            }
+            for (var _i = 0; _i < array_length(treats); _i++) if (!treats[_i].open && treats[_i].t >= WORD_POP && on_tongue(_p, treats[_i].x, treats[_i].y - 18, 20)) open_treat(treats[_i], _p);
             // (The Queen doesn't mind.)
             if (queen.state != "away" && _p.note_t == 0 && on_tongue(_p, queen.x, queen.y, 28))
             {
@@ -1331,6 +1549,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             if (!is_undefined(shroom) && shroom.by_pid < 0 && on_tongue(_p, shroom.x, shroom.y - 12, 16)) { shroom.by_pid = _p.pid; sound("slurp"); }
         }
         if (!is_undefined(shroom) && shroom.by_pid < 0 && _p.note_t == 0 && abs(shroom.x - _p.x) < 14 && abs(shroom.y - 12 - _p.y) < 14) tell(_p, "USE YOUR TONGUE!", make_colour_rgb(200, 180, 255), 70);
+        for (var _i = 0; _i < array_length(treats); _i++) if (!treats[_i].open && _p.note_t == 0 && abs(treats[_i].x - _p.x) < 14 && abs(treats[_i].y - 14 - _p.y) < 14) tell(_p, "USE YOUR TONGUE!", make_colour_rgb(255, 200, 110), 70);
         for (var _i = array_length(letters) - 1; _i >= 0; _i--)
         {
             var _l = letters[_i];
@@ -1387,6 +1606,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         if (level.back == "spring") draw_garden();
         else if (level.back == "hive") draw_hive();
         else if (level.back == "candy") draw_candy();
+        else if (level.back == "nightmare") draw_nightmare();
         else draw_back();
         if (level.mango) draw_climb();
         if (!is_undefined(house)) draw_house();
@@ -1399,6 +1619,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             xmas_lights(_r.x1, roof + 30, _r.x2, roof + 30, 12, round((_r.x2 - _r.x1) / 30), 4);
         }
         if (!is_undefined(house)) draw_beehive();
+        if (river > 0) draw_river();
         if (queen.state == "coming") draw_gap_glow();
         matrix_set(matrix_world, _frame);
         for (var _i = 0; _i < 2; _i++) draw_wall(_i);
@@ -1406,6 +1627,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         if (level.mango) draw_mango();
         for (var _i = 0; _i < array_length(flowers); _i++) draw_flower(flowers[_i]);
         for (var _i = 0; _i < array_length(letters); _i++) draw_letter(letters[_i]);
+        for (var _i = 0; _i < array_length(treats); _i++) draw_treat(treats[_i]);
         draw_shroom();
         for (var _i = 0; _i < array_length(bees); _i++)
         {
@@ -1413,6 +1635,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             draw_sprite_ext(spr_xmas_bee, (t div 3) mod 2, _b.x, _b.y, _b.face * _b.grow, _b.grow, -_b.vy * _b.face * 5, c_white, 1);
         }
         for (var _i = 0; _i < 2; _i++) draw_snake(snakes[_i]);
+        for (var _i = 0; _i < array_length(ghosts); _i++) draw_ghost(ghosts[_i]);
         if (queen.state != "away") draw_queen();
         for (var _i = 0; _i < array_length(honeys); _i++) draw_sprite_ext(spr_xmas_honey, 0, honeys[_i].x, honeys[_i].y, 1.1, 1.1, honeys[_i].age * -sign(honeys[_i].vx) * 9, c_white, 1);
         for (var _i = 0; _i < array_length(bits); _i++)
@@ -1436,7 +1659,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         matrix_set(matrix_world, _m);
         if (phase == "over") { draw_over(); return; }
         if (paused) { draw_paused(); return; }
-        if (notice_t > 0) draw_notice();
+        if (notice_t > 0) { if (level.notice == "vowel") draw_notice(); else draw_tricks(); }
         else if (phase == "ready")
         {
             // (On a dark band, so it can be read over the platforms.)
@@ -1447,7 +1670,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             draw_set_colour(c_white);
             draw_ready();
             var _name = "LEVEL " + string(level_at + 1) + ": " + level.name;
-            hud_text(320, 122, _name, 0.55 * min(1, 29 / string_length(_name)), fa_center, make_colour_rgb(160, 255, 200));
+            hud_text(320, 122, _name, 0.55 * min(1, 28 / string_length(_name)), fa_center, make_colour_rgb(160, 255, 200));
             body_text(320, 226, level.hint, c_white, fa_center);
         }
         else if (winner >= 0 && end_t > 40) xmas_rainbow_text(320, 110, word + "!", 1.3);
@@ -1571,6 +1794,119 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         hud_text(320, 44, "LOOKING FOR A VOWEL?", 0.9, fa_center, make_colour_rgb(255, 230, 120), _q);
         body_text(320, 292, "A, E, I, O and U only bloom inside the gingerbread house!", c_white, fa_center);
         if (t >= 90) body_text(320, 316, "Jump: go on", make_colour_rgb(170, 180, 220), fa_center);
+    };
+
+    /// Behind the crooked tree: the moon with bats before it, crooked houses and gravestones; the tree; and snow.
+    static draw_nightmare = function()
+    {
+        var _w = wall_r - wall_l, _x = view_w / 2;
+        draw_sprite_ext(spr_xmas_nightmare, 0, _x - 512, floor_y - 590, 1, 1, 0, make_colour_rgb(166, 158, 186), 1);
+        draw_set_colour(make_colour_rgb(20, 10, 34));
+        for (var _i = 0; _i < 6; _i++)
+        {
+            var _bx = wall_l + (_i * 211.3 + t * (0.5 + _i * 0.09)) mod _w, _by = 120 + (_i * 67) mod 190 + sin(t * 0.03 + _i * 2) * 22, _s = 0.7 + (_i mod 3) * 0.25, _f = sin(t * 0.3 + _i) * 7 * _s;
+            draw_triangle(_bx - 17 * _s, _by - _f, _bx, _by - 3 * _s, _bx - 5 * _s, _by + 5 * _s, false);
+            draw_triangle(_bx + 17 * _s, _by - _f, _bx, _by - 3 * _s, _bx + 5 * _s, _by + 5 * _s, false);
+            draw_circle(_bx, _by, 4 * _s, false);
+        }
+        draw_set_colour(c_white);
+        draw_sprite(spr_xmas_crooktree, 0, _x - 280, view_h - 600);
+        for (var _i = 0; _i < array_length(ledges); _i++)
+        {
+            var _l = ledges[_i];
+            if (_l.look == 2 && _l.y < 500) xmas_lights(_l.x1 + 4, _l.y + 30, _l.x2 + 4, _l.y + 30, 9, round((_l.x2 - _l.x1) / 22), 3.4);
+        }
+        draw_set_colour(c_white);
+        draw_set_alpha(0.5);
+        for (var _i = 0; _i < 44; _i++) draw_circle(wall_l + (_i * 71.9 + sin(t * 0.012 + _i) * 34 + _w) mod _w, roof + (_i * 47.3 + t * (0.4 + (_i mod 4) * 0.15)) mod (floor_y - roof), 1.4 + (_i mod 3) * 0.6, false);
+        draw_set_alpha(1);
+    };
+
+    /// The chocolate river, and the worm that comes up out of it.
+    static draw_river = function()
+    {
+        var _x1 = view_w / 2 - river, _x2 = view_w / 2 + river, _y = floor_y + 6, _c1 = make_colour_rgb(150, 86, 50), _c2 = make_colour_rgb(62, 28, 16);
+        draw_set_colour(make_colour_rgb(34, 15, 10));
+        draw_rectangle(_x1, floor_y, _x2, view_h, false);
+        draw_set_colour(c_white);
+        if (worm.up > 0) draw_sprite_ext(spr_xmas_chocworm, (worm.state == "stay" && (worm.t div 9) mod 2 == 0) ? 0 : 1, worm_x(), worm_top(), 1, 1, (worm.state == "stay") ? sin(worm.t * 0.25) * 1.5 : 0, c_white, 1);
+        draw_primitive_begin(pr_trianglestrip);
+        for (var _x = _x1; _x <= _x2; _x += 8)
+        {
+            draw_vertex_colour(_x, _y + sin(_x * 0.07 + t * 0.06) * 2.4 + sin(_x * 0.031 - t * 0.04) * 1.6, _c1, 1);
+            draw_vertex_colour(_x, view_h, _c2, 1);
+        }
+        draw_primitive_end();
+        draw_set_colour(make_colour_rgb(196, 130, 84));
+        for (var _i = 0; _i < 7; _i++)
+        {
+            var _hx = _x1 + 16 + (_i * 53 + t * 0.3) mod (river * 2 - 56);
+            draw_line_width(_hx, _y + 7 + (_i mod 3) * 5, _hx + 16 + (_i mod 2) * 8, _y + 7 + (_i mod 3) * 5, 2);
+        }
+        if (worm.state == "warn") for (var _i = 0; _i < 5; _i++)
+        {
+            var _q = ((worm.t + _i * 9) mod 22) / 22;
+            draw_set_colour(_c1);
+            draw_circle(worm_x() - 26 + _i * 13, _y + 3 - _q * 9, 3 + 6 * _q, false);
+            draw_set_colour(make_colour_rgb(224, 164, 116));
+            draw_circle(worm_x() - 28 + _i * 13, _y + 1 - _q * 9, 1 + 1.6 * _q, false);
+        }
+        draw_set_colour(c_white);
+    };
+
+    /// A pumpkin, glowing. If there's a trick in it, its face flickers green now and then.
+    static draw_treat = function(_k)
+    {
+        var _sly = !_k.open && sly(_k), _s = _k.open ? 1 + 0.2 * (1 - _k.t / 18) : min(1, _k.t / WORD_POP) * (1 + 0.03 * sin(_k.t * 0.13));
+        var _a = (!_k.open && TREAT_LIFE - _k.t < WORD_FADE && ((TREAT_LIFE - _k.t) div 8) mod 2 == 0) ? 0.35 : 1;
+        gpu_set_blendmode(bm_add);
+        draw_set_colour(_sly ? make_colour_rgb(120, 220, 40) : make_colour_rgb(255, 140, 40));
+        draw_set_alpha((0.24 + 0.08 * sin(_k.t * 0.21)) * _a);
+        draw_circle(_k.x, _k.y - 18, 32 * _s, false);
+        gpu_set_blendmode(bm_normal);
+        draw_set_alpha(1);
+        draw_set_colour(c_white);
+        draw_sprite_ext(spr_xmas_lantern, _k.open ? 2 : (_sly ? 1 : 0), _k.x, _k.y + 1, _s, _s, _sly ? sin(_k.t * 1.3) * 5 : 0, c_white, _a);
+    };
+
+    static draw_ghost = function(_g)
+    {
+        var _s = min(1, _g.t / 24), _left = GHOST_STAY - _g.t;
+        draw_sprite_ext(spr_xmas_mallow, (_g.t < 45 || (_g.t div 30) mod 3 == 0) ? 1 : 0, _g.x, _g.y + sin(_g.t * 0.1) * 3, _g.face * _s, _s, _g.vx * -3, c_white, (_left < 60 && (_left div 6) mod 2 == 0) ? 0.35 : 0.92);
+    };
+
+    /// Before the start: what can be in a pumpkin.
+    static draw_tricks = function()
+    {
+        var _q = min(1, t / 20, notice_t / 10);
+        draw_set_colour(make_colour_rgb(10, 4, 20));
+        draw_set_alpha(0.8 * _q);
+        draw_rectangle(0, 0, 640, 360, false);
+        draw_set_alpha(1);
+        draw_set_colour(c_white);
+        hud_text(320, 40, "TRICK OR TREAT?", 0.95, fa_center, make_colour_rgb(255, 170, 60), _q);
+        body_text(320, 88, "Open the pumpkins with your tongue!", c_white, fa_center);
+        for (var _k = 0; _k < 2; _k++)
+        {
+            var _x = 170 + _k * 300, _hop = abs(sin(t * 0.08)) * 8, _sly = _k == 1 && t mod 60 > 30, _c = (_k == 0) ? make_colour_rgb(255, 210, 110) : make_colour_rgb(170, 240, 90);
+            gpu_set_blendmode(bm_add);
+            draw_set_alpha(0.3 * _q);
+            draw_circle_colour(_x, 190, 120, _c, c_black, false);
+            gpu_set_blendmode(bm_normal);
+            draw_set_alpha(1);
+            draw_sprite_ext(spr_xmas_lantern, _sly ? 1 : 0, _x - 52, 232, 1.7 * _q, 1.7 * _q, _sly ? sin(t * 1.3) * 4 : 0, c_white, 1);
+            draw_set_colour(_c);
+            draw_triangle(_x + 14, 196, _x + 2, 187, _x + 2, 205, false);
+            draw_line_width(_x - 12, 196, _x + 3, 196, 6);
+            draw_set_colour(c_white);
+            if (_k == 0) draw_bubble(_x + 52, 194 - _hop, "A", 1.6 * _q);
+            else draw_sprite_ext(spr_xmas_mallow, (t div 24) mod 2, _x + 54, 198 - _hop, 1.5 * _q, 1.5 * _q, 0, c_white, 1);
+            hud_text(_x, 122, (_k == 0) ? "TREAT" : "TRICK", 0.55, fa_center, _c, _q);
+            body_text(_x, 252, (_k == 0) ? "A letter jumps out." : "A ghost! Its touch swaps", c_white, fa_center);
+            body_text(_x, 268, (_k == 0) ? "Be the first to take it!" : "your left and right.", c_white, fa_center);
+        }
+        body_text(470, 290, "(A trick's face flickers green.)", make_colour_rgb(170, 240, 90), fa_center);
+        if (t >= 90) body_text(320, 328, "Jump: go on", make_colour_rgb(170, 180, 220), fa_center);
     };
 
     /// Behind the garden: an evening in early spring, with the last snow and the first petals falling.
@@ -1726,11 +2062,12 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     /// A block, with its side in shadow.
     static draw_solid = function(_s)
     {
-        static _shades = [make_colour_rgb(10, 50, 32), make_colour_rgb(86, 12, 52), make_colour_rgb(78, 36, 14)];
+        static _shades = [make_colour_rgb(10, 50, 32), make_colour_rgb(86, 12, 52), make_colour_rgb(78, 36, 14), make_colour_rgb(38, 17, 10)];
+        static _sprites = [spr_xmas_solid, spr_xmas_solid, spr_xmas_cookiewall, spr_xmas_chocwall];
         draw_set_colour(_shades[_s.look]);
         draw_rectangle(_s.x2, _s.y1 + 9, _s.x2 + 8, _s.y2, false);
         draw_set_colour(c_white);
-        for (var _y = _s.y1; _y < _s.y2; _y += 32) for (var _x = _s.x1; _x < _s.x2; _x += 32) draw_sprite_part((_s.look == 2) ? spr_xmas_cookiewall : spr_xmas_solid, (_s.look == 2) ? 0 : _s.look, 0, 0, min(32, _s.x2 - _x), min(32, _s.y2 - _y), _x, _y);
+        for (var _y = _s.y1; _y < _s.y2; _y += 32) for (var _x = _s.x1; _x < _s.x2; _x += 32) draw_sprite_part(_sprites[_s.look], (_s.look == 1) ? 1 : 0, 0, 0, min(32, _s.x2 - _x), min(32, _s.y2 - _y), _x, _y);
     };
 
     /// A platform of bricks with a side in shadow below and to the right of it (the floor: down to the edge).
@@ -1752,7 +2089,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             draw_triangle(_l.x2, _y2, _l.x2 + _d, _l.y + _d, _l.x2 + _d, _y2 + _d, false);
         }
         draw_set_colour(c_white);
-        for (var _x = _l.x1; _x < _l.x2; _x += TILE) draw_sprite(_l.brick, 0, _x, _l.y);
+        for (var _x = _l.x1; _x < _l.x2; _x += TILE) draw_sprite_part(_l.brick, 0, 0, 0, min(TILE, _l.x2 - _x), WORD_BRICK, _x, _l.y);
     };
 
     static slot_colour = function(_slot) { return make_colour_hsv((_slot * 47 + 250) mod 256, 190, 245); };
@@ -1823,16 +2160,16 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     {
         var _sn = obj_game.xmas.snakes[_p.who];
         var _moving = abs(_p.vx) > 0.3 && _p.ground;
-        var _al = (_p.safe_t > 0 && (_p.safe_t div 5) mod 2 == 0) ? 0.35 : 1;
+        var _al = (_p.safe_t > 0 && (_p.safe_t div 5) mod 2 == 0) ? 0.35 : 1, _tint = _p.dipped ? make_colour_rgb(150, 88, 56) : c_white;
         for (var _k = _p.len; _k >= 1; _k--)
         {
             var _q = _p.segs[_k - 1], _tail = _k == _p.len;
             var _s = 1 - _k / (_p.len + 2) * 0.45 + (_tail ? 0.2 : 0);
-            draw_sprite_ext(_tail ? _sn.tail : _sn.body, 0, _q[0], _q[1] + (_moving ? sin(t * 0.35 + _k * 1.1) * 1.5 : 0), _s, _s, 0, c_white, _al);
+            draw_sprite_ext(_tail ? _sn.tail : _sn.body, 0, _q[0], _q[1] + (_moving ? sin(t * 0.35 + _k * 1.1) * 1.5 : 0), _s, _s, 0, _tint, _al);
         }
         var _f = (_p.blink > 0) ? 1 : 0;
         if (_p.tongue_t > 0 || winner == _p.pid) _f = 2; else if (winner >= 0 || _p.honey_t > 0 || _p.out_t > 0) _f = 3;
-        draw_sprite_ext(_sn.head, _f, _p.x, _p.y - 3 + (_moving ? sin(t * 0.4) : 0), _p.facing, 1, _p.out_t * 20, c_white, _al);
+        draw_sprite_ext(_sn.head, _f, _p.x, _p.y - 3 + (_moving ? sin(t * 0.4) : 0), _p.facing, 1, _p.out_t * 20, _tint, _al);
         if (_p.tongue_len > 0)
         {
             var _mx = mouth_x(_p), _my = _p.y + 6, _d = _p.facing, _tx = _mx + _d * _p.tongue_len, _k = tongue_size(_p);
@@ -1845,6 +2182,13 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             draw_set_colour(c_white);
         }
         if (_p.honey_t > 0 && winner < 0) { draw_stuck(_p); return; }
+        // Left and right swapped: its head spins.
+        if (_p.swap_t > 0)
+        {
+            draw_set_colour(make_colour_rgb(190, 255, 120));
+            for (var _k = 0; _k < 9; _k++) draw_circle(_p.x + dcos(t * 9 + _k * 40) * (5 + _k * 1.5), _p.y - 21 + dsin(t * 9 + _k * 40) * (1.6 + _k * 0.5), 0.8 + _k * 0.17, false);
+            draw_set_colour(c_white);
+        }
         // How long the mushroom still works.
         if (_p.fast_t > 0 || _p.long_t > 0)
         {
@@ -1855,7 +2199,8 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             draw_set_colour(c_white);
         }
         // (What it says takes the place of its P1 / P2.)
-        if (_p.note_t > 0) hud_text(clamp(_p.x, wall_l + 50 * zoom, wall_r - 50 * zoom), max(roof + 2, _p.y - 48 * lerp(1, zoom, 0.4)), _p.note, text_size(0.42), fa_center, _p.note_col, min(1, _p.note_t / 15));
+        var _side = max(50 * zoom, string_length(_p.note) * text_size(5.4));
+        if (_p.note_t > 0) hud_text(clamp(_p.x, wall_l + _side, wall_r - _side), max(roof + 2, _p.y - 48 * lerp(1, zoom, 0.4)), _p.note, text_size(0.42), fa_center, _p.note_col, min(1, _p.note_t / 15));
         else hud_text(_p.x, max(roof + 2, _p.y - 42 * lerp(1, zoom, 0.4)), "P" + string(_p.pid + 1), text_size(0.3), fa_center, _sn.colour);
     };
 
