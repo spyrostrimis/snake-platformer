@@ -1149,8 +1149,216 @@ save("spr_xmas_cog_0", 40, 40, "".join(f'<rect x="16.4" y="1.6" width="7.2" heig
 save("spr_xmas_heap_0", 184, 92, '<path d="M2 91 Q6 76 20 74 Q22 58 38 56 Q42 36 60 34 Q68 12 90 10 Q114 8 122 30 Q142 32 146 54 Q162 56 165 72 Q180 76 182 91 Z" fill="#7faae0"/><path d="M6 91 Q9 79 22 77 Q26 61 41 59 Q46 40 62 38 Q70 16 90 14 Q111 13 119 34 Q138 36 142 57 Q157 59 161 75 Q175 79 178 91 Z" fill="url(#snow)"/><path d="M52 60 Q58 48 70 46 M82 26 Q92 19 102 25 M124 62 Q131 56 137 64 M30 82 Q36 72 46 74 M92 60 Q104 50 114 58 M70 80 Q82 72 92 80" stroke="#9cc4f0" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/><path d="M68 32 Q74 20 86 18" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>')
 
 
+# ---------- GODS REST YE MERRY: four gods round a column ----------
+# Their heads, as one sheet of cells of GCW x GCH, so a head can turn round: a column for each 15 degrees from 0 (it looks at us)
+# over 90 (to the right) to 120; three rows for each god (Frost, Holly, Yule, Night): asleep, half awake, awake. All that is on a head
+# is put on a round shape, at an angle and a height, and drawn as seen from the front. Its middle is at (GCX, GCY) of a cell.
+GCW, GCH, GCX, GCY, GRX, GRY = 128, 140, 64, 82, 41, 48
+GODS = [dict(face="#9fd0ee", dark="#3f78ac", light="#dcf4ff", gem="#38c4ff", glow="#d8fbff", band="#dfe8ff"),
+        dict(face="#8ccf8c", dark="#35784a", light="#d2f4bc", gem="#3fdc58", glow="#eaffb0", band="url(#gold)"),
+        dict(face="#eda070", dark="#a0452a", light="#ffd8ac", gem="#ff4a34", glow="#fff0a0", band="url(#gold)"),
+        dict(face="#a894e4", dark="#51409a", light="#dcd0ff", gem="#ffd23c", glow="#fff6c0", band="url(#gold)")]
+
+
+def hull(pts):
+    pts = sorted(set(pts))
+    def half(ps):
+        out = []
+        for p in ps:
+            while len(out) > 1 and (out[-1][0] - out[-2][0]) * (p[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0]) <= 0: out.pop()
+            out.append(p)
+        return out[:-1]
+    return half(pts) + half(pts[::-1])
+
+
+def godhead(who, state, yaw):
+    c = GODS[who]
+    def P(phi, y, out=0.0):
+        a = math.radians(yaw + phi)
+        return GCX + (GRX * math.sqrt(max(0, 1 - (y / GRY) ** 2)) + out) * math.sin(a), GCY + y, math.cos(a)
+    def line(pts): return "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y, *_ in pts)
+    def shape(pts, fill, sw=2.2, extra=""): return f'<path d="{line(pts)} Z" fill="{fill}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round" {extra}/>'
+    def strip(pts, col, w):       # a line on the head, only where it can be seen
+        s, run = "", []
+        for p in pts + [(0, 0, -1)]:
+            if p[2] > 0.02: run.append(p)
+            else:
+                if len(run) > 1: s += f'<path d="{line(run)}" stroke="{col}" stroke-width="{w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+                run = []
+        return s
+
+    # The crown: a ring of things round the head, the ones behind it first.
+    def jewel(k):
+        phi = k * 30
+        x, y, d = P(phi, -35, 1)
+        lean = (x - GCX) * 0.16
+        w = 4 + 6 * abs(d)
+        if who == 0:
+            h = 33 if k % 2 == 0 else 21
+            return f'<path d="M{x - w:.1f} {y + 3:.1f} L{x + lean - w * 0.5:.1f} {y - h * 0.62:.1f} L{x + lean * 1.6:.1f} {y - h:.1f} L{x + lean + w * 0.6:.1f} {y - h * 0.55:.1f} L{x + w:.1f} {y + 3:.1f} Z" fill="url(#ice)" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M{x - w * 0.3:.1f} {y - 3:.1f} L{x + lean * 1.3:.1f} {y - h * 0.8:.1f}" stroke="#fff" stroke-width="1.6" opacity="0.8"/>'
+        if who == 1:
+            t = lean * 3.2
+            leaf = f'<g transform="translate({x:.1f} {y + 2:.1f}) rotate({t:.1f}) scale({0.55 + 0.45 * abs(d):.2f} 1)"><path d="M0 2 Q-5 -3 -10 -4 Q-7 -9 -11 -14 Q-6 -15 -7 -21 Q-3 -22 0 -31 Q3 -22 7 -21 Q6 -15 11 -14 Q7 -9 10 -4 Q5 -3 0 2 Z" fill="url(#green)" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M0 0 V-24" stroke="#a8f0a0" stroke-width="1.4" opacity="0.7"/></g>'
+            return leaf + (f'<circle cx="{x:.1f}" cy="{y - 1:.1f}" r="5" fill="url(#red)" stroke="{INK}" stroke-width="1.6"/><circle cx="{x - 1.6:.1f}" cy="{y - 2.8:.1f}" r="1.3" fill="#fff"/>' if k % 2 == 0 else "")
+        if who == 2:
+            h = 36 if k % 2 == 0 else 25
+            s = ""
+            for q, col in ((1, "#ff6a28"), (0.62, "#ffc23c"), (0.32, "#fff4b8")): s += f'<path d="M{x:.1f} {y + 4:.1f} Q{x - w * 1.5 * q:.1f} {y - 3:.1f} {x - w * 0.5 * q + lean:.1f} {y - h * q * 0.6:.1f} Q{x + lean * 1.2:.1f} {y - h * q * 0.75:.1f} {x + lean * 1.8 + 2 * q:.1f} {y - h * q:.1f} Q{x + w * 1.3 * q + lean:.1f} {y - h * q * 0.5:.1f} {x + w * q:.1f} {y - 1:.1f} Q{x + w * 0.6 * q:.1f} {y + 4:.1f} {x:.1f} {y + 4:.1f} Z" fill="{col}"' + (f' stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>' if q == 1 else "/>")
+            return s
+        h = 26 if k % 2 == 0 else 15
+        s = f'<path d="M{x - 2:.1f} {y + 2:.1f} L{x + lean * 1.4:.1f} {y - h:.1f} L{x + 2:.1f} {y + 2:.1f} Z" fill="url(#gold)" stroke="{INK}" stroke-width="1.6"/>'
+        return s + (star(x + lean * 1.4, y - h, 5 + 3.6 * abs(d)) if k % 2 == 0 else f'<circle cx="{x + lean * 1.4:.1f}" cy="{y - h:.1f}" r="3" fill="#fff" stroke="{INK}" stroke-width="1.4"/>')
+    ring = sorted(((P(k * 30, -35)[2], k) for k in range(12)))
+    s = "".join(jewel(k) for d, k in ring if d < 0)
+
+    # What hangs from the chin: icicles, leaves, a beard of fire; Night has none.
+    beard = ""
+    if who < 3:
+        for phi in range(-75, 76, 25):
+            x, y, d = P(phi, 36, 3)
+            if d < -0.2: continue
+            h = {0: 22, 1: 15, 2: 24}[who] * (1 - abs(phi) / 130)
+            w = 6 + 3 * max(0, d)
+            fill = ("url(#ice)", "url(#green)", "#ff7a2c")[who]
+            beard += f'<path d="M{x - w:.1f} {y - 6:.1f} Q{x - w * 0.6:.1f} {y + h * 0.5:.1f} {x:.1f} {y + h:.1f} Q{x + w * 0.6:.1f} {y + h * 0.5:.1f} {x + w:.1f} {y - 6:.1f} Z" fill="{fill}" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>'
+            if who == 2: beard += f'<path d="M{x - w * 0.45:.1f} {y - 5:.1f} L{x:.1f} {y + h * 0.55:.1f} L{x + w * 0.45:.1f} {y - 5:.1f} Z" fill="#ffd04a"/>'
+    s += beard
+
+    def ear(side):
+        x, y, d = P(side * 90, 2, 2)
+        w = 4 + 6 * abs(d)
+        e = f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{w:.1f}" ry="12" fill="{c["face"]}" stroke="{INK}" stroke-width="2.2"/><ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{w * 0.45:.1f}" ry="6.4" fill="{c["dark"]}"/>'
+        if who == 3: return e + f'<path d="M{x - 3:.1f} {y + 13:.1f} a6.5 6.5 0 1 0 7 7 a5 5 0 1 1 -7 -7 Z" fill="url(#gold)" stroke="{INK}" stroke-width="1.5"/>'
+        return e + f'<circle cx="{x:.1f}" cy="{y + 16:.1f}" r="4.6" fill="{("url(#ice)", "url(#red)", "url(#gold)")[who]}" stroke="{INK}" stroke-width="1.6"/>'
+    ears = [(P(side * 90, 2)[2], side) for side in (-1, 1)]
+    s += "".join(ear(side) for d, side in ears if d <= 0.05)
+
+    # The head: an egg of carved stone.
+    egg = f"M{GCX - GRX} {GCY - 6} Q{GCX - GRX} {GCY - GRY} {GCX} {GCY - GRY} Q{GCX + GRX} {GCY - GRY} {GCX + GRX} {GCY - 6} Q{GCX + GRX - 1} {GCY + 26} {GCX + 17} {GCY + 43} Q{GCX} {GCY + 54} {GCX - 17} {GCY + 43} Q{GCX - GRX + 1} {GCY + 26} {GCX - GRX} {GCY - 6} Z"
+    key = f"{who}{state}{yaw}"
+    lx = GCX + 26 * math.sin(math.radians(yaw)) - 6
+    s += f'<radialGradient id="gf{key}" gradientUnits="userSpaceOnUse" cx="{lx:.0f}" cy="{GCY - 14}" r="66"><stop offset="0" stop-color="{c["light"]}"/><stop offset="0.45" stop-color="{c["face"]}"/><stop offset="1" stop-color="{c["dark"]}"/></radialGradient><clipPath id="gc{key}"><path d="{egg}"/></clipPath>'
+    # (The chin sticks out a little, seen from the side.)
+    chin, lip = P(0, 35, 1), P(0, 23, 3.5)
+    if chin[2] > -0.3: s += f'<circle cx="{chin[0]:.1f}" cy="{chin[1]:.1f}" r="10" fill="{c["face"]}" stroke="{INK}" stroke-width="2.4"/>'
+    s += f'<path d="{egg}" fill="url(#gf{key})" stroke="{INK}" stroke-width="2.6"/>'
+    if chin[2] > -0.3: s += f'<circle cx="{chin[0]:.1f}" cy="{chin[1]:.1f}" r="8.8" fill="{c["face"]}"/><path d="M{chin[0] - 5:.1f} {chin[1] + 5:.1f} q5 4 10 0" stroke="{c["dark"]}" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+    # Carved lines: a swirl on each cheek, stripes at the back of the head.
+    for side in (-1, 1):
+        s += strip([P(side * (56 + r * math.cos(a)), 14 + r * 0.62 * math.sin(a)) for r, a in ((13 * (1 - k / 22), k * 0.55) for k in range(20))], c["dark"], 2)
+        s += strip([P(side * (118 + 6 * math.sin(k)), -24 + k * 8) for k in range(8)], c["dark"], 2.2)
+        s += strip([P(side * (146 + 6 * math.sin(k)), -24 + k * 8) for k in range(8)], c["dark"], 2.2)
+        if state == 0:
+            x, y, d = P(side * 40, 12, 0)
+            if d > 0.1: s += f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{8 * d:.1f}" ry="5" fill="#ff6a8a" opacity="0.38"/>'
+    s += "".join(ear(side) for d, side in ears if d > 0.05)
+
+    # The eyes: shut in a smile, half shut, or wide open and glowing.
+    for side in (-1, 1):
+        mid = P(side * 29, -5, 1)
+        if mid[2] < 0.06: continue
+        us = [k / 10 for k in range(11)]
+        up = {0: 5, 1: 9, 2: 11}[state]
+        top = [P(side * (13 + 32 * u), -5 - up * math.sin(math.pi * u) - (0 if state < 2 else 3 * u), 1) for u in us]
+        low = [P(side * (13 + 32 * u), -5 + 7 * math.sin(math.pi * u) - (0 if state < 2 else 3 * u), 1) for u in us]
+        whole = [p for p in top + low[::-1] if p[2] > -0.05]
+        if state == 0:
+            s += f'<path d="{line(whole)} Z" fill="{c["light"]}" opacity="0.85"/>' + strip(low, INK, 3)
+            for u in (0.25, 0.5, 0.75):
+                a, b = P(side * (13 + 32 * u), -5 + 7 * math.sin(math.pi * u), 1), P(side * (12 + 36 * u), 1 + 7 * math.sin(math.pi * u), 3)
+                if a[2] > 0.05: s += f'<path d="{line([a, b])}" stroke="{INK}" stroke-width="2" stroke-linecap="round"/>'
+        else:
+            s += f'<clipPath id="ge{key}{side}"><path d="{line(whole)} Z"/></clipPath><path d="{line(whole)} Z" fill="{"#fff" if state == 1 else c["glow"]}" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/>'
+            ix, iy, d = P(side * 27, -5 + (1 if state == 1 else -1), 1)
+            s += f'<g clip-path="url(#ge{key}{side})"><ellipse cx="{ix:.1f}" cy="{iy:.1f}" rx="{max(1.6, 6.4 * d):.1f}" ry="6.4" fill="{c["gem"]}" stroke="{INK}" stroke-width="1.4"/><ellipse cx="{ix:.1f}" cy="{iy:.1f}" rx="{max(0.9, 2.6 * d):.1f}" ry="3" fill="#120a1c"/><circle cx="{ix - 1.8 * d:.1f}" cy="{iy - 2.4:.1f}" r="1.4" fill="#fff"/>'
+            if state == 1: s += f'<rect x="0" y="{GCY - 22}" width="{GCW}" height="18" fill="{c["face"]}"/><path d="M0 {GCY - 4} H{GCW}" stroke="{INK}" stroke-width="2.4"/>'
+            s += "</g>"
+    # The brows: heavy ones, low and angry when it's awake.
+    for side in (-1, 1):
+        if P(side * 27, -18, 3)[2] < -0.02: continue
+        slope = {0: -4, 1: 1, 2: 9}[state]
+        s += strip([P(side * (9 + 38 * u), -20 - 4 * math.sin(math.pi * u) + slope * (1 - u) - (0 if state else 2), 3) for u in [k / 8 for k in range(9)]], INK, 8.4)
+        s += strip([P(side * (9 + 38 * u), -20 - 4 * math.sin(math.pi * u) + slope * (1 - u) - (0 if state else 2), 3) for u in [k / 8 for k in range(9)]], ("#ffffff", "#2f8a48", "#7a2414", "#ffe08a")[who], 4.6)
+
+    # The nose.
+    nose = [P(0, -9, 3), P(0, 9, 15), P(0, 14, 11), P(-15, 13, 3), P(15, 13, 3)]
+    if P(0, 9)[2] > -0.35:
+        h = hull([(round(x, 1), round(y, 1)) for x, y, _ in nose])
+        s += f'<path d="{line(h)} Z" fill="{c["face"]}" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/>'
+        a, b = P(0, -6, 4), P(0, 7, 13)
+        s += f'<path d="{line([a, b])}" stroke="{c["light"]}" stroke-width="3" stroke-linecap="round"/>'
+    # The mouth: a snore, a yawn, or a row of teeth.
+    if lip[2] > -0.2:
+        if state < 2:
+            rx, ry = ((5, 3.6), (9, 8))[state]
+            s += f'<ellipse cx="{lip[0]:.1f}" cy="{lip[1] + state * 1.5:.1f}" rx="{rx * (0.45 + 0.55 * max(0, lip[2])):.1f}" ry="{ry}" fill="#5a1430" stroke="{INK}" stroke-width="2.4"/>'
+        else:
+            top = [P(phi, 20 + abs(phi) * 0.12, 3) for phi in range(-32, 33, 8)]
+            low = [P(phi, 29 + abs(phi) * 0.02, 3) for phi in range(-32, 33, 8)]
+            whole = [p for p in top + low[::-1] if p[2] > -0.05]
+            if len(whole) > 3:
+                s += shape(whole, "#fff", 2.4)
+                s += strip([P(phi, 24.6 + abs(phi) * 0.07, 3.4) for phi in range(-32, 33, 8)], INK, 1.6)
+                for phi in (-22, -11, 0, 11, 22):
+                    a, b = P(phi, 20.6 + abs(phi) * 0.12, 3), P(phi, 29, 3)
+                    if a[2] > 0.05: s += f'<path d="{line([a, b])}" stroke="{INK}" stroke-width="1.5"/>'
+
+    # The band of the crown, and what's on it in front.
+    y1 = GCY - 35
+    half = GRX * math.sqrt(1 - (35 / GRY) ** 2) + 3
+    s += f'<path d="M{GCX - half:.1f} {y1 - 4} Q{GCX} {y1 + 8} {GCX + half:.1f} {y1 - 4} V{y1 + 5} Q{GCX} {y1 + 18} {GCX - half:.1f} {y1 + 5} Z" fill="{c["band"]}" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>'
+    s += "".join(jewel(k) for d, k in ring if d >= 0)
+
+    # The gem on its forehead, in gold.
+    x, y, d = P(0, -26, 5)
+    if d > -0.2:
+        w = 0.52 + 0.48 * max(0, d)
+        s += f'<g transform="translate({x:.1f} {y:.1f}) scale({w:.2f} 1)"><path d="M0 -13 L11.5 0 L0 13 L-11.5 0 Z" fill="url(#gold)" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M0 -8.6 L7.4 0 L0 8.6 L-7.4 0 Z" fill="{c["gem"]}" stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/><path d="M0 -7 L5.8 0 H-5.8 Z" fill="#fff" opacity="0.55"/><path d="M-3.4 -1.6 L0 -6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></g>'
+    return s
+
+
+def godsheet():
+    s = ""
+    for who in range(4):
+        for state in range(3):
+            for k in range(9): s += f'<svg x="{k * GCW}" y="{(who * 3 + state) * GCH}" width="{GCW}" height="{GCH}" viewBox="0 0 {GCW} {GCH}" overflow="hidden">{godhead(who, state, k * 15)}</svg>'
+    return s
+
+
+save("spr_xmas_gods_0", GCW * 9, GCH * 12, godsheet())
+
+# The column: a piece of carved stone with a candy stripe winding round it, which fits onto itself. And its top, with the star.
+save("spr_xmas_godpillar_0", 84, 64, f"""<clipPath id="gpl"><rect x="6" y="0" width="72" height="64"/></clipPath><linearGradient id="gpg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4c5a94"/><stop offset="0.3" stop-color="#a9b8e6"/><stop offset="0.6" stop-color="#7d8cc4"/><stop offset="1" stop-color="#36427a"/></linearGradient>
+<rect x="6" y="0" width="72" height="64" fill="url(#gpg)"/><g clip-path="url(#gpl)">""" + "".join(f'<path d="M0 {y + 40} Q42 {y + 34} 84 {y} V{y + 20} Q42 {y + 54} 0 {y + 60} Z" fill="#c62a44"/><path d="M0 {y + 40} Q42 {y + 34} 84 {y}" stroke="#ff8a96" stroke-width="2" fill="none"/><path d="M0 {y + 60} Q42 {y + 54} 84 {y + 20}" stroke="#6a1028" stroke-width="2.4" fill="none"/>' for y in (-64, 0, 64))
+     + f"""<rect x="6" y="0" width="14" height="64" fill="#141a44" opacity="0.32"/><rect x="60" y="0" width="18" height="64" fill="#141a44" opacity="0.36"/><rect x="27" y="0" width="7" height="64" fill="#fff" opacity="0.16"/></g><path d="M6 0 V64 M78 0 V64" stroke="{INK}" stroke-width="2.6"/>""")
+save("spr_xmas_godtop_0", 124, 84, f"""<circle cx="62" cy="28" r="27" fill="url(#glow)" opacity="0.8"/>{star(62, 28, 24, sw=2.4)}<path d="M52 24 L58 21 L61 13" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.8"/>
+<path d="M14 56 H110 L100 82 H24 Z" fill="#7d8cc4" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M22 68 H102" stroke="#4c5a94" stroke-width="3"/>""" + "".join(f'<circle cx="{x}" cy="75" r="3" fill="{f}" stroke="{INK}" stroke-width="1.2"/>' for x, f in ((34, "#ff5a5a"), (48, "#ffd84a"), (62, "#5ad8ff"), (76, "#57e06a"), (90, "#ff5a5a")))
+     + '<path d="M6 58 Q8 46 22 48 Q30 40 44 45 Q62 38 80 45 Q94 40 102 48 Q116 46 118 58 Q112 67 104 60 Q96 70 86 61 Q74 71 62 62 Q50 71 38 61 Q28 70 20 60 Q12 67 6 58 Z" fill="#8fbdec"/><path d="M6 55 Q8 44 22 46 Q30 38 44 43 Q62 36 80 43 Q94 38 102 46 Q116 44 118 55 Q112 62 104 56 Q96 65 86 57 Q74 66 62 58 Q50 66 38 57 Q28 65 20 56 Q12 62 6 55 Z" fill="#f6fbff"/>')
+# The golden ring over and under the heads, which carries them up and down.
+save("spr_xmas_godring_0", 112, 26, f'<path d="M6 7 Q56 -3 106 7 V17 Q56 29 6 17 Z" fill="url(#gold)" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M9 9 Q56 0 103 9" stroke="#fff" stroke-width="2" fill="none" opacity="0.7"/>' + "".join(f'<path d="M{x} {y} l5 -4.6 l5 4.6 l-5 4.6 Z" fill="{f}" stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/>' for x, y, f in ((13, 13, "#5ad8ff"), (32, 14.6, "#57e06a"), (51, 15, "#ff5a3c"), (70, 14.6, "#ffffff"), (89, 13, "#5ad8ff"))))
+
+# A platform that comes and goes: a slab of temple stone with snow on it. Snakes stand at its y 7.
+save("spr_xmas_godledge_0", 120, 46, f"""<path d="M8 10 H112 L106 26 H98 L90 37 H30 L22 26 H14 Z" fill="url(#rock)" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 25 H104" stroke="#223768" stroke-width="2"/><path d="M32 31 H52 M66 32 H86" stroke="#9cc4f4" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+<path d="M60 14.6 L69 21.6 L60 28.6 L51 21.6 Z" fill="url(#gold)" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="M60 18 L64.6 21.6 L60 25.2 L55.4 21.6 Z" fill="#8ef0ff" stroke="{INK}" stroke-width="1"/><path d="M26 20 q5 -5 10 0 t10 0 M74 20 q5 -5 10 0 t10 0" stroke="#c4dcfa" stroke-width="2" fill="none" stroke-linecap="round"/>"""
+     + "".join(f'<path d="M{x} 36 L{x + 3} {36 + h} L{x + 6} 36 Z" fill="url(#ice)" stroke="#2f6da8" stroke-width="1"/>' for x, h in ((34, 7), (46, 9), (68, 8), (79, 6)))
+     + '<path d="M3 11 Q2 3 12 3 H108 Q118 3 117 11 Q114 18 108 14 Q102 9 97 14 Q91 22 84 14 Q78 10 72 13 Q62 20 53 13 Q46 9 40 14 Q33 22 26 14 Q20 9 14 14 Q7 18 3 11 Z" fill="#8fbdec"/><path d="M3 9.6 Q2 2 12 2 H108 Q118 2 117 9.6 Q114 15 108 11 Q102 7 97 11 Q91 18 84 11 Q78 7.6 72 10.4 Q62 16 53 10.4 Q46 7 40 11 Q33 18 26 11 Q20 7 14 11 Q7 15 3 9.6 Z" fill="#f6fbff"/>')
+
+# The small diamond that jumps out: pale, the game gives it the colour of its god.
+save("spr_xmas_diamond_0", 30, 26, f'<path d="M8 3 H22 L28 10 L15 24.4 L2 10 Z" fill="#fff" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/><path d="M3.4 10 H26.6 L15 23 Z" fill="#c4c4c4"/><path d="M10 10 H20 L15 23 Z" fill="#e2e2e2"/><path d="M8.6 4 L10 10 L15 4 L20 10 L21.4 4" stroke="#b4b4b4" stroke-width="1.2" fill="none" stroke-linejoin="round"/><path d="M2.6 10 H27.4" stroke="#8c8c8c" stroke-width="1.2"/><path d="M6 8.4 L8.6 5.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>')
+
+# The reindeer cookie: jump like one. Its foot is at the bottom.
+save("spr_xmas_deercookie_0", 40, 42, "".join(f'<path d="{d}" stroke="{col}" stroke-width="{w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' for col, w in ((INK, 7.6), ("#8a4a1c", 4)) for d in ("M13 17 Q6 14 5 4 M7 11 L2.6 9 M6 6 L10 3", "M27 17 Q34 14 35 4 M33 11 L37.4 9 M34 6 L30 3"))
+     + f'<ellipse cx="7" cy="21" rx="5.6" ry="3.4" transform="rotate(18 7 21)" fill="url(#ginger)" stroke="{INK}" stroke-width="1.8"/><ellipse cx="33" cy="21" rx="5.6" ry="3.4" transform="rotate(-18 33 21)" fill="url(#ginger)" stroke="{INK}" stroke-width="1.8"/><path d="M20 12 Q31 12 30.6 24 Q30 40 20 40.6 Q10 40 9.4 24 Q9 12 20 12 Z" fill="url(#ginger)" stroke="{INK}" stroke-width="2"/><path d="M12.4 24 Q12 15 20 15 Q28 15 27.6 24" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-dasharray="3 3"/><circle cx="15.4" cy="23.4" r="2.2" fill="#111"/><circle cx="24.6" cy="23.4" r="2.2" fill="#111"/><circle cx="14.8" cy="22.6" r="0.8" fill="#fff"/><circle cx="24" cy="22.6" r="0.8" fill="#fff"/><circle cx="20" cy="31" r="5" fill="url(#red)" stroke="{INK}" stroke-width="1.6"/><circle cx="18.4" cy="29.2" r="1.5" fill="#fff"/>')
+
+# The magic an awake god breathes at a snake, 40 x 40 each: a snowflake, a holly leaf with its berries, an ember and a star.
+save("spr_xmas_godmagic_0", 160, 40, "".join(f'<g transform="rotate({a} 20 20)"><path d="M20 20 V4 M20 10 L15 5.6 M20 10 L25 5.6 M20 15 L16.4 12 M20 15 L23.6 12" stroke="{col}" stroke-width="{w}" stroke-linecap="round" fill="none"/></g>' for col, w in (("#1d5a9a", 5.6), ("#e4fbff", 2.8)) for a in range(0, 360, 60))
+     + "".join(f'<g transform="translate(60 20) rotate({a})"><path d="M0 2 Q-5 -1 -8 -2 Q-5 -6 -8 -10 Q-4 -11 -4 -14 Q-1 -15 0 -18 Q1 -15 4 -14 Q4 -11 8 -10 Q5 -6 8 -2 Q5 -1 0 2 Z" fill="url(#green)" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/></g>' for a in (0, 120, 240)) + "".join(f'<circle cx="{60 + 4.4 * math.cos(a):.1f}" cy="{20 + 4.4 * math.sin(a):.1f}" r="4" fill="url(#red)" stroke="{INK}" stroke-width="1.4"/>' for a in (0.5, 2.6, 4.7))
+     + f'<path d="M100 2 Q111 10 108 16 Q115 14 115 22 Q115 37 100 38 Q85 37 85 23 Q85 13 93 11 Q92 16 96 17 Q95 8 100 2 Z" fill="#ff6a28" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M100 14 Q109 21 108 27 Q107 35 100 35 Q92 34 92 26 Q95 26 96 28 Q96 20 100 14 Z" fill="#ffd04a"/><circle cx="100" cy="30" r="3.4" fill="#fff8d0"/>'
+     + star(140, 21, 17, sw=2) + '<path d="M133 18 L138 16 L140 10" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8"/>')
+
+
 # ---------- Rendering ----------
-W = 1100
+W = 1200
 cells, x, y, row = [], 2, 2, 0
 for name, w, h, svg in ART:
     if x + w + 2 > W: x, y, row = 2, y + row + 4, 0
