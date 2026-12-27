@@ -840,6 +840,33 @@ def springhills():
 save("spr_xmas_spring_0", 1024, 420, springhills())
 
 
+# The Christmas Queen Bee, facing right: 0, 1 flying, 2 about to sting (reared back), 3 the sting, its point ahead of her.
+def queenbee(f):
+    up = f in (0, 2)
+    wings = "".join(f'<ellipse cx="{x}" cy="{(22 if up else 30) + dy}" rx="{(11 if up else 17) - dy}" ry="{(18 if up else 7.5) - dy}" transform="rotate({a if up else a / 3} {x} {(22 if up else 30) + dy})" fill="#e2f8ff" stroke="#6aa8d8" stroke-width="1.8" opacity="0.92"/><path d="M{x + 1} {(34 if up else 33)} L{x - 2} {(12 if up else 27)}" stroke="#a8d4f0" stroke-width="1.3"/>' for x, dy, a in ((27, 2, -34), (38, 0, -8)))
+    def tail(x, y, ang):       # her striped back half, with the point of ice, lying to the left of (x, y)
+        return f"""<g transform="translate({x} {y}) rotate({ang})"><path d="M-33 0 L-47 1 L-32 7 Z" fill="url(#ice)" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 -14 Q-20 -19 -35 0 Q-20 19 4 14 Z" fill="#ffcf3a" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M-5 -14.6 Q-1 0 -5 14.6 M-15 -13 Q-11 0 -15 13 M-24 -8.6 Q-21 0 -24 8.6" stroke="#3a3f9a" stroke-width="4.6" fill="none"/><path d="M2 -11 Q-16 -15 -28 -3" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.7"/></g>"""
+    back = tail(35, 46, 0) if f < 2 else (tail(33, 49, -62) if f == 2 else tail(37, 53, 171))
+    cape = f'<path d="M45 34 Q26 32 12 {52 if f != 3 else 40} Q17 {58 if f != 3 else 47} 25 {55 if f != 3 else 45} Q30 {60 if f != 3 else 50} 36 56 Q44 52 47 44 Z" fill="url(#red)" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/><path d="M12 {52 if f != 3 else 40} Q17 {58 if f != 3 else 47} 25 {55 if f != 3 else 45} Q30 {60 if f != 3 else 50} 36 56" stroke="#fff" stroke-width="4.4" fill="none" stroke-linecap="round"/>'
+    angry = f >= 2
+    head = f"""<circle cx="52" cy="35" r="14.5" fill="#ffdc5a" stroke="{INK}" stroke-width="2.2"/><path d="M39.5 43 Q46 53 59 48.6" stroke="{INK}" stroke-width="7.6" fill="none" stroke-linecap="round"/><path d="M39.5 43 Q46 53 59 48.6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="50" cy="35" rx="4" ry="5" fill="#fff" stroke="{INK}" stroke-width="1.4"/><ellipse cx="60" cy="35" rx="4" ry="5" fill="#fff" stroke="{INK}" stroke-width="1.4"/><circle cx="51.6" cy="36" r="2.3" fill="{'#d8142c' if angry else '#5a2ab0'}"/><circle cx="61.4" cy="36" r="2.3" fill="{'#d8142c' if angry else '#5a2ab0'}"/>
+    <path d="M45 {27.4 if angry else 28.6} L53.6 {31.8 if angry else 29.4} M65.4 {27.4 if angry else 28.6} L57.4 {31.8 if angry else 29.4}" stroke="{INK}" stroke-width="2.4" stroke-linecap="round"/><path d="{'M51 44.6 q5 -4 9 0' if angry else 'M52 42.6 q4 2.6 8 -0.4'}" stroke="{INK}" stroke-width="1.9" fill="none" stroke-linecap="round"/><circle cx="46" cy="41" r="2.4" fill="#ff8a8a" opacity="0.8"/>"""
+    crown = f'<g transform="rotate(-6 52 20)"><path d="M41 23 L39 7.5 L46.4 14 L52 4 L57.6 14 L65 7.5 L63 23 Z" fill="url(#gold)" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/><circle cx="52" cy="16.6" r="2.6" fill="#e2283c" stroke="{INK}" stroke-width="1"/><circle cx="39" cy="7" r="2" fill="#8ef0ff" stroke="{INK}" stroke-width="0.9"/><circle cx="52" cy="3.6" r="2" fill="#8ef0ff" stroke="{INK}" stroke-width="0.9"/><circle cx="65" cy="7" r="2" fill="#8ef0ff" stroke="{INK}" stroke-width="0.9"/><path d="M40 23.4 H64" stroke="{INK}" stroke-width="6.4" stroke-linecap="round"/><path d="M40 23.4 H64" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>'
+    # (Stinging, her point is ahead of her: it's over all the rest.)
+    if f == 3: return f'<g transform="translate(-13 0)">{wings}{cape}{head}{crown}{back.replace("translate(37 53)", "translate(41 54)")}</g>'
+    return wings + back + cape + head + crown
+
+
+for f in range(4): save(f"spr_xmas_queen_{f}", 100, 100, f'<g transform="translate(20 4)">{queenbee(f)}</g>')
+# The big tulip in the middle of the garden: a piece of its cup's edge, and its blocks (0 the stem, 1 the cup's sides).
+save("spr_xmas_petal_0", 32, 20, """<rect width="32" height="20" fill="#e84a8e"/><rect y="16.5" width="32" height="3.5" fill="#98205a"/><rect width="1.6" height="20" fill="#ff9cc6"/><rect x="30.4" width="1.6" height="20" fill="#98205a"/><path d="M8 18 Q10 11 8 6 M16 18 V6 M24 18 Q22 11 24 6" stroke="#ff9cc6" stroke-width="1.6" fill="none"/>
+<path d="M0 0 H32 V5 Q29 8.5 26 5.6 Q22 3.6 19 6 Q16 8 12.5 5.4 Q9 3.4 6 6.4 Q3 8.6 0 5 Z" fill="#f4b4d2"/><path d="M0 0 H32 V3.8 Q29 7 26 4.3 Q22 2.6 19 4.6 Q16 6.4 12.5 4 Q9 2.4 6 5 Q3 7 0 3.8 Z" fill="#fff"/>""")
+save("spr_xmas_solid_0", 32, 32, """<rect width="32" height="32" fill="#1f7a44"/><rect width="4" height="32" fill="#5fcf80"/><rect x="27" width="5" height="32" fill="#0f4a2c"/><path d="M10 0 Q14 16 10 32 M19 0 Q22 16 19 32" stroke="#3fae62" stroke-width="2.4" fill="none"/><path d="M4 26 L9 21 M27 12 L22 7" stroke="#0f4a2c" stroke-width="2" stroke-linecap="round"/>""")
+save("spr_xmas_solid_1", 32, 32, """<rect width="32" height="32" fill="#e84a8e"/><rect width="4" height="32" fill="#ffa8ce"/><rect x="27" width="5" height="32" fill="#98205a"/><path d="M10 0 Q8 16 10 32 M16 0 V32 M22 0 Q24 16 22 32" stroke="#ff86ba" stroke-width="2.2" fill="none"/>""")
+
+
 # ---------- Rendering ----------
 W = 1100
 cells, x, y, row = [], 2, 2, 0
