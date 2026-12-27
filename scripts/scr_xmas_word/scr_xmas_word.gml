@@ -19,6 +19,11 @@
 /// flowers, which shake and glow, open, and shut again. The Queen Bee visits twice: she hunts the snakes,
 /// nothing stops her, and once she has stung one she leaves.
 ///
+/// No enemy goes through a platform, a block or the roof, in any level: the bees and the Queen Bee find a way
+/// around them (find_way), and Mango's vines and beam have nothing in their way. So leave room for them in a
+/// level: 12 more than their size (BEE_ and QUEEN_ SIDE, UP, DOWN), or there are places they can't get to. Only
+/// the snow-honey flies through.
+///
 /// The whole game is one struct, obj_game.xmas.contest (HissWord), played while obj_game's state is
 /// "xword". Like the race, nothing of it is in a room. The snakes move as in the levels (the numbers
 /// are those of obj_player), but both alike: they run, jump, drop through platforms (Down + Jump) and
@@ -56,6 +61,10 @@
 #macro BEE_AFTER 300            // ... at least this many when one was knocked out
 #macro BEE_STAY 900             // steps a bee stays (and up to as many more)
 #macro BEE_SPEED 1.9
+#macro BEE_SIDE 20              // its size, from its middle: to each side, up and down
+#macro BEE_UP 22
+#macro BEE_DOWN 15
+#macro FLY_CELL 12              // the ways of bees are looked for in steps of this
 #macro QUEEN_VISITS 2           // how often the Queen Bee comes: when a snake has a third of the word, and
                                 // when one has two thirds, however long that takes; but at the latest...
 #macro QUEEN_FIRST 1800         // ... after this many steps,
@@ -68,6 +77,9 @@
 #macro QUEEN_AIM 22             // ... steps she rears back for it...
 #macro QUEEN_DASH 20            // ... steps it takes...
 #macro QUEEN_DASH_SPEED 10
+#macro QUEEN_SIDE 38            // her size, as a bee's
+#macro QUEEN_UP 38
+#macro QUEEN_DOWN 21
 #macro QUEEN_REST 55            // ... and steps until she can do it again
 #macro STING_FLY 36             // steps a stung snake flies back to where it started
 #macro STING_SAFE 90            // ... and steps after it in which no bee can sting it
@@ -98,7 +110,8 @@ function xmas_word_levels()
             shade: [make_colour_rgb(92, 12, 28), make_colour_rgb(66, 8, 24), make_colour_rgb(6, 40, 26)],
             words: ["SANTA", "CAROL", "HOLLY", "BELLS", "GIFTS", "SNOWY", "MERRY", "ANGEL", "CANDY", "FROST", "SCARF", "ELVES", "SKATE", "BERRY"],
             wrong: 5, most: 3, life: 600, mango: true, half: [], solids: [], gaps: [], flowers: [], bees: 0, queen: false, shroom: false,
-            ledges: [[4, 9, 338], [16, 21, 338], [2, 4, 258], [10, 15, 258], [21, 23, 258], [5, 9, 178], [16, 20, 178], [11, 14, 98]],
+            // (Nothing under the vines and the beam: Mango climbs there.)
+            ledges: [[4.5, 9.5, 338], [15.5, 20.5, 338], [4.5, 6.5, 258], [10, 15, 258], [18.5, 20.5, 258], [5, 9, 178], [16, 20, 178], [11, 14, 112]],
         },
         {
             name: "THE HOLIDAY HIVE", hint: "A bee's sting sends you back to the start. The magic mushroom makes you fast!",
@@ -108,7 +121,7 @@ function xmas_word_levels()
             wrong: 5, most: 3, life: 600, mango: false,
             // A big cell of honeycomb, with a step in the middle of it, and shelves on the walls.
             ledges: [],
-            half: [[0, 80, 345], [104, 168, 285], [184, 248, 225], [104, 168, 165], [0, 64, 110], [0, 32, 235], [272, 336, 318], [272, 336, 150]],
+            half: [[0, 80, 340], [136, 200, 285], [216, 280, 225], [120, 184, 165], [0, 64, 110], [0, 32, 235], [272, 336, 318], [272, 336, 140]],
             solids: [], gaps: [[192, 288], [512, 608]], flowers: [], bees: 3, queen: false, shroom: true,
         },
         {
@@ -120,11 +133,11 @@ function xmas_word_levels()
             // The tulip in the middle: its leaves, its stem and its cup, which is open at the top. The way up
             // winds from side to side on little pieces of turf, under the gaps.
             ledges: [],
-            half: [[16, 112, 565], [0, 144, 475, 1], [112, 208, 365, 1], [0, 64, 265], [96, 160, 180],
-                   [184, 248, 560], [312, 376, 480], [248, 312, 400], [408, 504, 405], [312, 376, 320], [440, 504, 240], [328, 392, 165]],
-            solids: [[0, 16, 475, 643, 0], [112, 144, 365, 475, 1]],
+            half: [[16, 112, 550], [0, 144, 450, 1], [112, 208, 340, 1], [0, 64, 240], [96, 160, 170],
+                   [184, 248, 550], [312, 376, 505], [248, 312, 400], [440, 504, 405], [312, 376, 300], [440, 504, 215], [328, 392, 160]],
+            solids: [[0, 16, 450, 643, 0], [112, 144, 340, 450, 1]],
             gaps: [[352, 456], [744, 848]],
-            flowers: [[0, 475, 1], [0, 265, 0], [330, 643, 1], [460, 405, 1], [360, 165, 0], [70, 565, 0], [280, 400, 0]],
+            flowers: [[0, 450, 1], [0, 240, 0], [330, 643, 1], [472, 405, 1], [360, 160, 0], [70, 550, 0], [280, 400, 0]],
             bees: 5, queen: true, shroom: true,
         },
     ];
@@ -180,10 +193,11 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     mango = { s: 60, to: 400, rest: 0, throw_t: 200, aim_t: 0, show_t: 0, target: irandom(1), x: 0, y: 0, face: 1, roof: false };
     letters = [];               // on the screen: { ch, x, y, hx, by, bob, age, by_pid (whose tongue has it, or -1), pull }
     flowers = [];               // { x, y (the ground), foot, tall, col, state (shut, stir, open, shutting), t, letter }
-    bees = [];                  // { x, y, vx, vy, tx, ty (where to), t (steps until it goes elsewhere), stay, leaving, face }
+    // way: the points it flies by, and at: which of them it's on its way to. t: steps until it goes elsewhere.
+    bees = [];                  // { x, y, vx, vy, way, at, t, stay, leaving, face }
     bee_t = 60;                 // steps until the next one comes in
     // state: away, coming (its gap glows), hunt, aim, dash, leave. gap: where she comes in.
-    queen = { state: "away", t: 0, visits: 0, x: 0, y: 0, vx: 0, vy: 0, face: 1, ang: 0, rest: 0, stay: 0, gap: 0, target: 0 };
+    queen = { state: "away", t: 0, visits: 0, x: 0, y: 0, vx: 0, vy: 0, face: 1, ang: 0, rest: 0, stay: 0, gap: 0, target: 0, way: [], at: 0 };
     shroom = undefined;         // the magic mushroom: { x, y, hx, hy, age, by_pid, pull }
     shroom_t = SHROOM_FIRST;    // steps until it comes
     shroom_spots = [];          // where it can: [x, y]
@@ -192,6 +206,9 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     solids = [];                // { x1, x2, y1, y2, frame }
     roofs = [];                 // the pieces of a closed roof, like ledges
     ceil_y = roof + ((array_length(level.gaps) > 0) ? 26 : 14);     // how high a snake's head can go
+    blocks = [];                // what no enemy flies through: [x1, y1, x2, y2]
+    bee_room = undefined;       // where a bee fits, and where the Queen does (see room_for)
+    queen_room = undefined;
     spots = [];                 // where a letter can appear: [x, y]
     wrong = [];                 // the wrong letters of this contest
     snakes = [];
@@ -285,9 +302,10 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
                 var _x = (_l.x1 + _l.x2) / 2 + (_k - _n / 2) * 28;
                 array_push(spots, [_x, _l.y - 21]);
                 if (clear_spot(_x, _l.y - 68)) array_push(spots, [_x, _l.y - 68]);
-                // (The mushroom doesn't grow under a flower, nor where a snake starts.)
+                // (The mushroom doesn't grow under a flower, in a block, nor where a snake starts.)
                 var _free = _l.y != floor_y || min(abs(_x - snakes[0].home_x), abs(_x - snakes[1].home_x)) > 130;
                 for (var _j = 0; _j < array_length(flowers); _j++) if (flowers[_j].y == _l.y && abs(flowers[_j].x - _x) < 56) _free = false;
+                for (var _j = 0; _j < array_length(solids); _j++) if (_x > solids[_j].x1 - 24 && _x < solids[_j].x2 + 24 && _l.y > solids[_j].y1 && _l.y <= solids[_j].y2) _free = false;
                 if (_free) array_push(shroom_spots, [_x, _l.y]);
             }
         }
@@ -296,6 +314,12 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         for (var _i = 1; _i <= string_length(_abc); _i++) if (!word_has_letter(word, string_char_at(_abc, _i))) array_push(_bag, string_char_at(_abc, _i));
         _bag = array_shuffle(_bag);
         for (var _i = 0; _i < level.wrong; _i++) array_push(wrong, _bag[_i]);
+        // (With the sides in shadow; and nothing gets over the roof.)
+        for (var _i = 0; _i < array_length(ledges); _i++) { var _l = ledges[_i]; if (_l.y != floor_y) array_push(blocks, [_l.x1, _l.y, _l.x2 + 9, _l.y + WORD_BRICK + 9]); }
+        for (var _i = 0; _i < array_length(solids); _i++) { var _l = solids[_i]; array_push(blocks, [_l.x1, _l.y1, _l.x2 + 8, _l.y2]); }
+        for (var _i = 0; _i < array_length(roofs); _i++) { var _l = roofs[_i]; array_push(blocks, [_l.x1, roof - 300, _l.x2, roof + WORD_BRICK + 9]); }
+        if (level.bees > 0) bee_room = room_for(BEE_SIDE, BEE_UP, BEE_DOWN);
+        if (level.queen) queen_room = room_for(QUEEN_SIDE, QUEEN_UP, QUEEN_DOWN);
     };
 
     // ---------- The letters ----------
@@ -611,23 +635,140 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     /// True if snake _p can be stung now.
     static can_sting = function(_p) { return _p.out_t == 0 && _p.safe_t == 0; };
 
-    /// Bee _b flies towards (_x, _y): it turns gently (_turn: how fast) at up to _speed.
-    static fly_to = function(_b, _x, _y, _speed, _turn)
+    // ---------- Flying around things ----------
+
+    /// Where something of a size (_side to each side of its middle, _up and _down) fits: a grid from a little
+    /// above the roof down to the floor. free: for each cell, whether it does; cells: those where it does.
+    static room_for = function(_side, _up, _down)
+    {
+        var _r = { side: _side, up: _up, down: _down, nx: (wall_r - wall_l) div FLY_CELL, ny: (floor_y - roof) div FLY_CELL + 4, free: [], cells: [] };
+        for (var _k = 0; _k < _r.nx * _r.ny; _k++)
+        {
+            var _ok = fits(_r, cell_x(_r, _k), cell_y(_r, _k));
+            array_push(_r.free, _ok);
+            if (_ok) array_push(_r.cells, _k);
+        }
+        return _r;
+    };
+
+    static cell_x = function(_r, _k) { return wall_l + (_k mod _r.nx + 0.5) * FLY_CELL; };
+    static cell_y = function(_r, _k) { return floor_y - _r.down - (_r.ny - 1 - _k div _r.nx) * FLY_CELL; };
+
+    /// True if it's clear of everything at (_x, _y).
+    static fits = function(_r, _x, _y)
+    {
+        var _x1 = _x - _r.side, _x2 = _x + _r.side, _y1 = _y - _r.up, _y2 = _y + _r.down;
+        if (_x1 < wall_l || _x2 > wall_r || _y2 > floor_y) return false;
+        for (var _i = 0; _i < array_length(blocks); _i++)
+        {
+            var _b = blocks[_i];
+            if (_x2 > _b[0] && _x1 < _b[2] && _y2 > _b[1] && _y1 < _b[3]) return false;
+        }
+        return true;
+    };
+
+    /// True if it can fly straight from one place to the other.
+    static straight = function(_r, _x1, _y1, _x2, _y2)
+    {
+        var _n = ceil(point_distance(_x1, _y1, _x2, _y2) / 8);
+        for (var _i = 1; _i <= _n; _i++) if (!fits(_r, lerp(_x1, _x2, _i / _n), lerp(_y1, _y2, _i / _n))) return false;
+        return true;
+    };
+
+    /// The cell nearest to (_x, _y) where it fits; -1 if there's none near.
+    static near_cell = function(_r, _x, _y)
+    {
+        var _ci = clamp(floor((_x - wall_l) / FLY_CELL), 0, _r.nx - 1), _cj = clamp(_r.ny - 1 - round((floor_y - _r.down - _y) / FLY_CELL), 0, _r.ny - 1);
+        if (_r.free[_cj * _r.nx + _ci]) return _cj * _r.nx + _ci;
+        var _best = -1, _best_d = 100000;
+        for (var _j = max(0, _cj - 7); _j <= min(_r.ny - 1, _cj + 7); _j++) for (var _i = max(0, _ci - 7); _i <= min(_r.nx - 1, _ci + 7); _i++)
+        {
+            var _k = _j * _r.nx + _i;
+            if (!_r.free[_k]) continue;
+            var _d = point_distance(_x, _y, cell_x(_r, _k), cell_y(_r, _k));
+            if (_d < _best_d) { _best_d = _d; _best = _k; }
+        }
+        return _best;
+    };
+
+    /// Finds the shortest way for _b around everything to (_x, _y), or as near to it as it fits.
+    static find_way = function(_r, _b, _x, _y)
+    {
+        _b.way = [];
+        _b.at = 0;
+        if (fits(_r, _x, _y) && straight(_r, _b.x, _b.y, _x, _y)) { _b.way = [[_x, _y]]; return; }
+        var _from = near_cell(_r, _b.x, _b.y), _to = near_cell(_r, _x, _y);
+        if (_from < 0 || _to < 0) return;
+        // (Looked for from the end, so each cell knows the next one on the way there.)
+        var _next = array_create(_r.nx * _r.ny, -1), _queue = [_to], _head = 0, _free = _r.free, _nx = _r.nx, _all = _r.nx * _r.ny;
+        _next[_to] = _to;
+        while (_head < array_length(_queue) && _next[_from] < 0)
+        {
+            var _k = _queue[_head++], _i = _k mod _nx;
+            if (_i > 0 && _next[_k - 1] < 0 && _free[_k - 1]) { _next[_k - 1] = _k; array_push(_queue, _k - 1); }
+            if (_i < _nx - 1 && _next[_k + 1] < 0 && _free[_k + 1]) { _next[_k + 1] = _k; array_push(_queue, _k + 1); }
+            if (_k >= _nx && _next[_k - _nx] < 0 && _free[_k - _nx]) { _next[_k - _nx] = _k; array_push(_queue, _k - _nx); }
+            if (_k < _all - _nx && _next[_k + _nx] < 0 && _free[_k + _nx]) { _next[_k + _nx] = _k; array_push(_queue, _k + _nx); }
+        }
+        if (_next[_from] < 0) return;
+        for (var _k = _from; true; _k = _next[_k]) { array_push(_b.way, [cell_x(_r, _k), cell_y(_r, _k)]); if (_k == _to) break; }
+    };
+
+    /// Moves _b by (_dx, _dy), but not into anything: it slides along it. Returns how far it got.
+    static slide = function(_r, _b, _dx, _dy)
+    {
+        var _x = _b.x, _y = _b.y;
+        if (fits(_r, _b.x + _dx, _b.y)) _b.x += _dx; else _b.vx = 0;
+        if (fits(_r, _b.x, _b.y + _dy)) _b.y += _dy; else _b.vy = 0;
+        return point_distance(_x, _y, _b.x, _b.y);
+    };
+
+    /// _b flies towards (_x, _y): it turns gently (_turn: how fast) at up to _speed.
+    static fly_to = function(_r, _b, _x, _y, _speed, _turn)
     {
         var _d = point_direction(_b.x, _b.y, _x, _y);
         _b.vx = lerp(_b.vx, lengthdir_x(_speed, _d), _turn);
         _b.vy = lerp(_b.vy, lengthdir_y(_speed, _d), _turn);
-        _b.x += _b.vx;
-        _b.y += _b.vy;
+        slide(_r, _b, _b.vx, _b.vy);
         if (abs(_b.vx) > 0.4) _b.face = sign(_b.vx);
     };
 
-    /// Out by a gap: to under it first, then up. True once it's gone.
-    static fly_out = function(_b, _speed, _turn)
+    /// _b flies on along its way, to the furthest point of it that it can fly straight to. True at the end of it.
+    static fly_way = function(_r, _b, _speed, _turn)
+    {
+        var _n = array_length(_b.way);
+        if (_n == 0) return true;
+        repeat (4)
+        {
+            if (_b.at >= _n - 1) break;
+            var _p = _b.way[_b.at + 1];
+            if (!straight(_r, _b.x, _b.y, _p[0], _p[1])) break;
+            _b.at++;
+        }
+        var _p = _b.way[_b.at];
+        // (Drifted behind a corner: it looks for its way again from here.)
+        if (t mod 15 == 0 && !straight(_r, _b.x, _b.y, _p[0], _p[1]))
+        {
+            var _end = _b.way[_n - 1];
+            find_way(_r, _b, _end[0], _end[1]);
+            _n = array_length(_b.way);
+            if (_n == 0) return true;
+            _p = _b.way[0];
+        }
+        fly_to(_r, _b, _p[0], _p[1], _speed, _turn);
+        return _b.at == _n - 1 && point_distance(_b.x, _b.y, _p[0], _p[1]) < 20;
+    };
+
+    /// Out by the nearest gap. _t: steps since it began. True once it's gone.
+    static fly_out = function(_r, _b, _t, _speed, _turn)
     {
         var _g = gap_near(_b.x);
-        if (abs(_b.x - _g) < 26) fly_to(_b, _g, roof - 90, _speed, _turn);
-        else fly_to(_b, _g, max(roof + 60, min(_b.y, roof + 110)), _speed, _turn);
+        if (_b.y < roof + 40 && abs(_b.x - _g) < 30) fly_to(_r, _b, _g, roof - 90, _speed, _turn);
+        else
+        {
+            if (_t mod 60 == 0) find_way(_r, _b, _g, roof + 10);
+            fly_way(_r, _b, _speed, _turn);
+        }
         return _b.y < roof - 50;
     };
 
@@ -637,31 +778,31 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         if (--bee_t <= 0 && array_length(bees) < level.bees)
         {
             var _g = any_gap();
-            array_push(bees, { x: _g, y: roof - 30, vx: 0, vy: BEE_SPEED, tx: _g + random_range(-40, 40), ty: roof + 90, t: 150, stay: BEE_STAY + irandom(BEE_STAY), leaving: false, face: 1 });
+            array_push(bees, { x: _g, y: roof - 30, vx: 0, vy: BEE_SPEED, way: [[_g, roof + 70]], at: 0, t: 150, stay: BEE_STAY + irandom(BEE_STAY), leaving: false, face: 1 });
             bee_t = BEE_EVERY + irandom(BEE_EVERY);
             sound("buzz");
         }
         for (var _i = array_length(bees) - 1; _i >= 0; _i--)
         {
             var _b = bees[_i];
-            if (--_b.stay <= 0) _b.leaving = true;
-            if (_b.leaving) { if (fly_out(_b, BEE_SPEED, 0.05)) { array_delete(bees, _i, 1); continue; } }
-            else
+            if (--_b.stay == 0) { _b.leaving = true; _b.t = -1; }
+            if (_b.leaving) { if (fly_out(bee_room, _b, ++_b.t, BEE_SPEED, 0.07)) { array_delete(bees, _i, 1); continue; } }
+            else if (fly_way(bee_room, _b, BEE_SPEED, 0.07) || --_b.t <= 0)
             {
-                if (--_b.t <= 0 || point_distance(_b.x, _b.y, _b.tx, _b.ty) < 24)
+                // Somewhere else, but not where the snakes start.
+                var _x, _y;
+                do
                 {
-                    // Somewhere else, but not where the snakes start.
-                    do
-                    {
-                        _b.tx = random_range(wall_l + 50, wall_r - 50);
-                        _b.ty = random_range(roof + 80, floor_y - 28);
-                    }
-                    until (min(point_distance(_b.tx, _b.ty, snakes[0].home_x, snakes[0].home_y), point_distance(_b.tx, _b.ty, snakes[1].home_x, snakes[1].home_y)) > 200);
-                    _b.t = 90 + irandom(200);
+                    var _k = bee_room.cells[irandom(array_length(bee_room.cells) - 1)];
+                    _x = cell_x(bee_room, _k);
+                    _y = cell_y(bee_room, _k);
                 }
-                fly_to(_b, _b.tx, _b.ty, BEE_SPEED, 0.04);
+                until (_y > roof + 60 && min(point_distance(_x, _y, snakes[0].home_x, snakes[0].home_y), point_distance(_x, _y, snakes[1].home_x, snakes[1].home_y)) > 200);
+                find_way(bee_room, _b, _x, _y);
+                _b.t = 120 + irandom(240);
             }
-            _b.y += sin(t * 0.14 + _i * 2) * 0.7;
+            var _bob = sin(t * 0.14 + _i * 2) * 0.7;
+            if (fits(bee_room, _b.x, _b.y + _bob)) _b.y += _bob;
             for (var _k = 0; _k < 2; _k++) if (can_sting(snakes[_k]) && abs(_b.x - snakes[_k].x) < 21 && abs(_b.y - snakes[_k].y) < 22) sting(snakes[_k]);
         }
     };
@@ -693,13 +834,13 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         if (_q.state == "coming")
         {
             if (_q.t < QUEEN_WARN) return;
-            fly_to(_q, _q.gap, roof + 100, 4, 0.2);
-            if (_q.y > roof + 70) { _q.state = "hunt"; _q.t = 0; sound("buzz"); }
+            fly_to(queen_room, _q, _q.gap, roof + 84, 4, 0.2);
+            if (_q.y > roof + 66) { _q.state = "hunt"; _q.t = 0; sound("buzz"); }
             return;
         }
         if (_q.state == "leave")
         {
-            if (fly_out(_q, 4.4, 0.1)) { _q.state = "away"; _q.t = 0; _q.visits++; }
+            if (fly_out(queen_room, _q, _q.t - 1, 4.4, 0.12)) { _q.state = "away"; _q.t = 0; _q.visits++; }
             return;
         }
 
@@ -716,12 +857,16 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
                 if (_far < _best) { _best = _far; _q.target = _k; }
             }
             var _p = snakes[_q.target], _d = point_distance(_q.x, _q.y, _p.x, _p.y);
-            // She flies to where it's going, not to where it is.
-            var _ahead = min(26, _d / QUEEN_SPEED * 0.4);
-            fly_to(_q, clamp(_p.x + _p.vx * _ahead, wall_l + 20, wall_r - 20), min(_p.y - 6 + _p.vy * 4, floor_y - 24), can_sting(_p) ? QUEEN_SPEED : 1, 0.07);
+            // She flies to where it's going, not to where it is, and around what is in between.
+            if (_q.t mod 10 == 1)
+            {
+                var _ahead = min(26, _d / QUEEN_SPEED * 0.4);
+                find_way(queen_room, _q, clamp(_p.x + _p.vx * _ahead, wall_l + QUEEN_SIDE, wall_r - QUEEN_SIDE), min(_p.y - 10 + _p.vy * 4, floor_y - QUEEN_DOWN));
+            }
+            fly_way(queen_room, _q, can_sting(_p) ? QUEEN_SPEED : 1, 0.12);
             _q.face = (_p.x >= _q.x) ? 1 : -1;
             if (_q.stay <= 0) { _q.state = "leave"; _q.t = 0; return; }
-            if (_d < QUEEN_REACH && _q.rest == 0 && can_sting(_p)) { _q.state = "aim"; _q.t = 0; sound("charge"); }
+            if (_d < QUEEN_REACH && _q.rest == 0 && can_sting(_p) && straight(queen_room, _q.x, _q.y, lerp(_q.x, _p.x, 0.7), lerp(_q.y, min(_p.y - 10, floor_y - QUEEN_DOWN), 0.7))) { _q.state = "aim"; _q.t = 0; sound("charge"); }
         }
         else if (_q.state == "aim")
         {
@@ -729,24 +874,22 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             var _p = snakes[_q.target];
             _q.ang = point_direction(_q.x, _q.y, _p.x + _p.vx * 8, clamp(_p.y + _p.vy * 5, roof + 40, floor_y - 12));
             _q.face = (_p.x >= _q.x) ? 1 : -1;
-            _q.x -= lengthdir_x(1.2, _q.ang);
-            _q.y -= lengthdir_y(1.2, _q.ang);
+            slide(queen_room, _q, -lengthdir_x(1.2, _q.ang), -lengthdir_y(1.2, _q.ang));
             if (_q.t >= QUEEN_AIM) { _q.state = "dash"; _q.t = 0; sound("whip"); }
         }
         else if (_q.state == "dash")
         {
-            _q.x += lengthdir_x(QUEEN_DASH_SPEED, _q.ang);
-            _q.y += lengthdir_y(QUEEN_DASH_SPEED, _q.ang);
+            var _far = slide(queen_room, _q, lengthdir_x(QUEEN_DASH_SPEED, _q.ang), lengthdir_y(QUEEN_DASH_SPEED, _q.ang));
             _q.face = (lengthdir_x(1, _q.ang) >= 0) ? 1 : -1;
             puff(_q.x, _q.y, 1, make_colour_rgb(255, 230, 90), 1);
-            if (_q.t >= QUEEN_DASH) { _q.state = "hunt"; _q.t = 0; _q.rest = QUEEN_REST; _q.vx = lengthdir_x(3, _q.ang); _q.vy = lengthdir_y(3, _q.ang); }
+            // (Into something: she has to shake it off.)
+            if (_far < 3) { sound("bonk"); puff(_q.x, _q.y, 10, c_white, 2.4); _q.state = "hunt"; _q.t = 0; _q.rest = round(QUEEN_REST * 1.5); _q.vx = 0; _q.vy = 0; }
+            else if (_q.t >= QUEEN_DASH) { _q.state = "hunt"; _q.t = 0; _q.rest = QUEEN_REST; _q.vx = lengthdir_x(3, _q.ang); _q.vy = lengthdir_y(3, _q.ang); }
         }
-        _q.x = clamp(_q.x, wall_l + 20, wall_r - 20);
-        _q.y = clamp(_q.y, roof + 40, floor_y - 20);
         for (var _k = 0; _k < 2; _k++)
         {
             var _p = snakes[_k];
-            if (!can_sting(_p) || abs(_q.x - _p.x) >= 27 || abs(_q.y - _p.y) >= 27) continue;
+            if (!can_sting(_p) || abs(_q.x - _p.x) >= 30 || abs(_q.y - _p.y) >= 30) continue;
             sting(_p);
             _q.state = "leave";
             _q.t = 0;
@@ -1243,18 +1386,18 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
 
     static draw_queen = function()
     {
-        var _q = queen, _f = (t div 3) mod 2, _x = _q.x, _y = _q.y + sin(t * 0.12) * 3, _ang = 0;
+        var _q = queen, _f = (t div 3) mod 2, _x = _q.x + _q.face * 10, _y = _q.y - 3 + sin(t * 0.12) * 3, _ang = 0;
         if (_q.state == "aim") { _f = 2; _x += sin(t * 2.4) * 1.6; }
         if (_q.state == "dash")
         {
             _f = 3;
             _ang = (_q.face > 0) ? _q.ang : _q.ang - 180;
-            for (var _k = 3; _k >= 1; _k--) draw_sprite_ext(spr_xmas_queen, 3, _q.x - lengthdir_x(_k * 17, _q.ang), _q.y - lengthdir_y(_k * 17, _q.ang), _q.face, 1, _ang, make_colour_rgb(255, 200, 120), 0.4 - _k * 0.1);
+            for (var _k = 3; _k >= 1; _k--) draw_sprite_ext(spr_xmas_queen, 3, _x - lengthdir_x(_k * 17, _q.ang), _q.y - lengthdir_y(_k * 17, _q.ang), _q.face, 1, _ang, make_colour_rgb(255, 200, 120), 0.4 - _k * 0.1);
         }
         gpu_set_blendmode(bm_add);
         draw_set_colour((_q.state == "aim" || _q.state == "dash") ? make_colour_rgb(255, 70, 50) : make_colour_rgb(255, 200, 70));
         draw_set_alpha((_q.state == "aim") ? 0.25 + 0.3 * _q.t / QUEEN_AIM : 0.16);
-        draw_circle(_x, _y, 46, false);
+        draw_circle(_q.x, _y, 46, false);
         gpu_set_blendmode(bm_normal);
         draw_set_alpha(1);
         draw_set_colour(c_white);
