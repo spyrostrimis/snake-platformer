@@ -78,6 +78,7 @@ function xmas_games_setup()
     xmas.race = undefined;
     xmas.contest = undefined;
     xmas.contest_last = "";     // the word contest's last word
+    xmas.word_won = [];         // the levels of the word contest won since it was started: { at, who }
 }
 
 /// The Christmas tune for an event, at speed _pitch (1: as it is; xmas_games_back sets it back).
@@ -180,9 +181,9 @@ function HissEvent() constructor
         for (var _i = 0; _i < 2; _i++) if (xmas_pad_missing(_i)) body_text(320, 222 + _i * 16, "Player " + string(_i + 1) + "'s controller is unplugged: plug it in to carry on.", make_colour_rgb(255, 170, 120), fa_center);
     };
 
-    /// The results, like the end of Winter Wonderland: _title, the cup so far, and what to press. False
-    /// while they still fade in (then the event draws nothing more).
-    static draw_results = function(_title, _again)
+    /// The results, like the end of Winter Wonderland: _title, _score (or the cup so far), and what to press (_back:
+    /// Esc goes back to the cards). False while they still fade in (then the event draws nothing more).
+    static draw_results = function(_title, _again, _score = undefined, _back = true)
     {
         var _in = min(1, over_t / 20), _md = obj_game.xmas.medals;
         draw_set_colour(make_colour_rgb(20, 10, 50));
@@ -193,15 +194,15 @@ function HissEvent() constructor
         if (_in < 1) return false;
         for (var _i = 0; _i < 4; _i++) xmas_lights(_i * 160, 4, _i * 160 + 160, 4, 14, 9);
         xmas_rainbow_text(320, 50, _title, 1);
-        hud_text(320, 266, "PETO " + string(_md[0]) + " - " + string(_md[1]) + " SOCKEE", 0.45, fa_center, make_colour_rgb(255, 230, 120));
-        if (over_t > 70) draw_results_keys(_again);
+        hud_text(320, 266, _score ?? ("PETO " + string(_md[0]) + " - " + string(_md[1]) + " SOCKEE"), 0.45, fa_center, make_colour_rgb(255, 230, 120));
+        if (over_t > 70) draw_results_keys(_again, _back);
         return true;
     };
 
-    static draw_results_keys = function(_again)
+    static draw_results_keys = function(_again, _back)
     {
         if ((obj_game.frame div 25) mod 2 == 0) hud_text(320, 296, xmas_hint_key("ENTER", "A") + ": " + _again, 0.42, fa_center);
-        body_text(320, 324, xmas_hint_key("Esc", "B") + ": back to the Hiss-mas Games", make_colour_rgb(190, 210, 255), fa_center);
+        if (_back) body_text(320, 324, xmas_hint_key("Esc", "B") + ": back to the Hiss-mas Games", make_colour_rgb(190, 210, 255), fa_center);
     };
 
     /// Player _pid with snake _who on the results: how it did is _text; _sad: it makes a face.
