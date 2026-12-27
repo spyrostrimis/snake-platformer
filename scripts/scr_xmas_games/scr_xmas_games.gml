@@ -37,7 +37,7 @@ function xmas_events()
         {
             name: "LETTER HISS-TERIA", kind: "Word contest", tests: "ACCURACY",
             about: "You're both after the same hidden word: first to fill it wins! Snatch the letters your rival needs.",
-            levels: 2,      // (keys 1, 2 on the cards' page start with that one)
+            levels: 3,      // (keys 1, 2, 3 on the cards' page start with that one)
             start: function(_level = 0) { xmas_word_start(_level); },
             keys: function(_ks)
             {
@@ -457,7 +457,7 @@ function xmas_games_menu_draw()
             hud_text(320, 236, "A PRESENT FOR LATER", 0.5, fa_center, _gold);
             body_text(320, 264, "An event of " + string_lower(_e.tests) + ". No peeking!", (xmas.note_t > 0) ? make_colour_rgb(255, 170, 120) : c_white, fa_center);
         }
-        body_text(320, 338, "Left / Right: choose    Up / Down: keyboard or controller    " + xmas_hint_key("Enter", "A") + ": play" + (variable_struct_exists(_e, "levels") ? " (1 / 2: level)" : "") + "    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);
+        body_text(320, 338, "Left / Right: choose    Up / Down: keyboard or controller    " + xmas_hint_key("Enter", "A") + ": play" + (variable_struct_exists(_e, "levels") ? " (1 - " + string(_e.levels) + ": level)" : "") + "    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);
         // Who won how many.
         if (xmas.medals[0] + xmas.medals[1] > 0)
         {

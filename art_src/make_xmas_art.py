@@ -761,7 +761,7 @@ save("spr_xmas_beam_0", 96, 16, """<rect x="0" y="2" width="96" height="12" fill
 <path d="M0 0 H96 V3 Q88 6.5 80 3.6 Q70 2 62 5 Q54 7 45 3.4 Q36 1.6 28 5 Q18 7.4 10 3.6 Q5 2 0 3 Z" fill="#fff"/>""")
 
 
-# ---------- The frosty garden (LETTER HISS-TERIA, level 2) ----------
+# ---------- The frosty garden (LETTER HISS-TERIA) ----------
 # A winter-bee: the bumblebee of the levels (bee() in make_art.js) in a hat and scarf, with frosty stripes, facing right.
 def winterbee(f):
     wing = 'rx="8" ry="10" transform="rotate(-24 17 13)"' if f == 0 else 'rx="10" ry="4.6" transform="rotate(-14 16 19)"'
@@ -865,6 +865,43 @@ save("spr_xmas_petal_0", 32, 20, """<rect width="32" height="20" fill="#e84a8e"/
 <path d="M0 0 H32 V5 Q29 8.5 26 5.6 Q22 3.6 19 6 Q16 8 12.5 5.4 Q9 3.4 6 6.4 Q3 8.6 0 5 Z" fill="#f4b4d2"/><path d="M0 0 H32 V3.8 Q29 7 26 4.3 Q22 2.6 19 4.6 Q16 6.4 12.5 4 Q9 2.4 6 5 Q3 7 0 3.8 Z" fill="#fff"/>""")
 save("spr_xmas_solid_0", 32, 32, """<rect width="32" height="32" fill="#1f7a44"/><rect width="4" height="32" fill="#5fcf80"/><rect x="27" width="5" height="32" fill="#0f4a2c"/><path d="M10 0 Q14 16 10 32 M19 0 Q22 16 19 32" stroke="#3fae62" stroke-width="2.4" fill="none"/><path d="M4 26 L9 21 M27 12 L22 7" stroke="#0f4a2c" stroke-width="2" stroke-linecap="round"/>""")
 save("spr_xmas_solid_1", 32, 32, """<rect width="32" height="32" fill="#e84a8e"/><rect width="4" height="32" fill="#ffa8ce"/><rect x="27" width="5" height="32" fill="#98205a"/><path d="M10 0 Q8 16 10 32 M16 0 V32 M22 0 Q24 16 22 32" stroke="#ff86ba" stroke-width="2.2" fill="none"/>""")
+
+
+# ---------- The holiday hive (LETTER HISS-TERIA, level 2) ----------
+def hexa(x, y, r):          # a cell of honeycomb, its point up
+    return " ".join(f"{x + r * math.sin(k * math.pi / 3):.1f},{y - r * math.cos(k * math.pi / 3):.1f}" for k in range(6))
+
+
+# A piece of a platform: honeycomb with sugar icing on top; and of the wall.
+save("spr_xmas_comb_0", 32, 20, '<rect width="32" height="20" fill="#ffb52e"/>' + "".join(f'<polygon points="{hexa(x, y, 4.9)}" fill="{c}" stroke="#c8700e" stroke-width="1.5"/>' for x, y, c in ((0, 9, "#ffc94e"), (10.67, 9, "#f29a1a"), (21.33, 9, "#ffc94e"), (32, 9, "#ffc94e"), (5.33, 17.6, "#f29a1a"), (16, 17.6, "#ffc94e"), (26.67, 17.6, "#f29a1a")))
+     + '<rect y="17" width="32" height="3" fill="#9a4e0a"/><path d="M0 0 H32 V5 Q30 8.4 27.6 6 Q25 4 23 6.6 V9.6 Q21.4 11.8 19.8 9.6 V6 Q17 4.2 14 5.8 Q11.6 7.6 9.6 6 V8 Q8 10 6.4 8 V5.8 Q3 4 0 5 Z" fill="#ffd6e4"/><path d="M0 0 H32 V3.8 Q30 7 27.6 4.8 Q25 3 23 5.4 V8.2 Q21.4 10.2 19.8 8.2 V4.8 Q17 3 14 4.6 Q11.6 6.2 9.6 4.8 V6.6 Q8 8.4 6.4 6.6 V4.6 Q3 3 0 3.8 Z" fill="#fff"/>')
+save("spr_xmas_wall3_0", 32, 32, f"""<rect width="32" height="32" fill="#c8700e"/><path d="M0 0 H32 L16 16 Z" fill="#ffd77a"/><path d="M0 0 L16 16 L0 32 Z" fill="#f4a62c"/><path d="M32 0 V32 L16 16 Z" fill="#b8620c"/><path d="M0 32 L16 16 L32 32 Z" fill="#84400a"/>
+<rect x="6" y="6" width="20" height="20" fill="#a8580c"/><polygon points="{hexa(16, 16, 9)}" fill="#ffb52e" stroke="#6e340a" stroke-width="1.4"/><path d="M10.4 13.4 L16 10.2 L21.6 13.4" stroke="#fff2c0" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="16" cy="17.6" r="2.7" fill="#e2283c" stroke="#6e340a" stroke-width="0.8"/>""")
+
+
+# Behind it: the inside of a hive at night. Most cells are dark; some glow, and in some is something for Christmas.
+def hive():
+    random.seed(5)
+    w, h, r = 672, 382, 27
+    s = f'<rect width="{w}" height="{h}" fill="#1c0f26"/>'
+    dx, dy = r * math.sqrt(3), r * 1.5
+    for j in range(-1, int(h / dy) + 2):
+        for i in range(-1, int(w / dx) + 2):
+            x, y = i * dx + (dx / 2 if j % 2 else 0), j * dy
+            q = random.random()
+            deep = random.choice(("#352040", "#3c2444", "#2f1c3a", "#412748"))
+            s += f'<polygon points="{hexa(x, y, r - 1.6)}" fill="{deep}"/><path d="M{x - r * 0.8:.1f} {y + r * 0.42:.1f} L{x - r * 0.8:.1f} {y - r * 0.42:.1f} L{x} {y - r * 0.88:.1f}" stroke="#5a3a5c" stroke-width="2" fill="none" stroke-linecap="round"/>'
+            if q < 0.13:            # full of honey, and lit
+                s += f'<polygon points="{hexa(x, y, r - 5)}" fill="#8a4a1c"/><polygon points="{hexa(x, y + 2, r - 10)}" fill="#a8622a"/><circle cx="{x - 6:.1f}" cy="{y - 8:.1f}" r="2.4" fill="#d89a5a"/>'
+            elif q < 0.2:           # half full
+                s += f'<clipPath id="hv{i + 9}_{j + 9}"><polygon points="{hexa(x, y, r - 5)}"/></clipPath><path clip-path="url(#hv{i + 9}_{j + 9})" d="M{x - r:.1f} {y + 2:.1f} q{r / 2} -7 {r} 0 t{r} 0 V{y + r:.1f} H{x - r:.1f} Z" fill="#7a401c"/>'
+            elif q < 0.235: s += f'<g opacity="0.6">{star(x, y, 13, "#d8a040", "#1c0f26", 1.4)}</g>'
+            elif q < 0.27: s += f'<g opacity="0.6"><path d="M{x} {y - 12:.1f} v-5" stroke="#d8a040" stroke-width="3"/><circle cx="{x}" cy="{y:.1f}" r="11" fill="#a83048"/><path d="M{x - 10.4:.1f} {y - 2:.1f} q10.4 6 20.8 0" stroke="#e8c0c8" stroke-width="3" fill="none"/></g>'
+            elif q < 0.305: s += f'<g opacity="0.6" fill="none" stroke-linecap="round"><path d="M{x - 4} {y + 14:.1f} V{y - 5:.1f} q0 -8 7 -8 q7 0 7 7" stroke="#e8d8e0" stroke-width="6"/><path d="M{x - 4} {y + 14:.1f} V{y - 5:.1f} q0 -8 7 -8 q7 0 7 7" stroke="#b03048" stroke-width="6" stroke-dasharray="4 7"/></g>'
+    return s
+
+
+save("spr_xmas_hive_0", 672, 382, hive())
 
 
 # ---------- Rendering ----------
