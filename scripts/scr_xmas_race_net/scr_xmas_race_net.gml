@@ -15,7 +15,7 @@
 /// Changing scr_xmas_race: another slope, speeds and times work online by themselves. Something new that one snake
 /// does to the other needs its part here. In both cases raise NET_VERSION (scr_net) and XRACE_VERSION together,
 /// as both copies must have the same slopes.
-#macro XRACE_VERSION 5          // the oldest NET_VERSION that can play it
+#macro XRACE_VERSION 6          // the oldest NET_VERSION that can play it
 #macro XRACE_LATE 12            // the most steps a snake is moved on for news that was late
 #macro XRACE_VIEW_W 800         // what the whole screen shows of the slope
 #macro XRACE_NEAR 380           // the friend's snake is heard this far away
@@ -271,7 +271,7 @@ function HissRaceOnline(_first, _seed, _serial) : HissRace(_first, _seed) constr
         {
             case "down":
                 _p.time = _e.s;
-                if (_mine.time < 0) tell(_mine, "YOUR FRIEND IS DOWN!", make_colour_rgb(255, 170, 120), 90);
+                if (_mine.time < 0) tell(_mine, "YOUR FRIEND HAS FINISHED!", make_colour_rgb(255, 170, 120), 90);
                 break;
             case "ball": race_throw_ball(_p, _e.f); break;
             case "storm": race_send_storm(_p, _e.d); break;

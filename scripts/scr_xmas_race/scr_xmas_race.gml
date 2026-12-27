@@ -34,7 +34,7 @@
 #macro RACE_FACE 30             // steps the snow it throws covers the other snake's view
 #macro RACE_BALL_FAR 1000       // a snowball reaches this far (20 is 1 m on the screen, so 50 m)
 #macro RACE_BLIZ_W (RACE_VIEW_W / 3)    // how wide a blizzard is
-#macro RACE_BLIZ_SLOW 0.8       // it leaves this much of the speed...
+#macro RACE_BLIZ_SLOW 0.4       // it leaves this much of the speed...
 #macro RACE_BLIZ_TIME 180       // ... for so many steps
 #macro RACE_WAIT 900            // steps the second snake still has once the first is down
 
