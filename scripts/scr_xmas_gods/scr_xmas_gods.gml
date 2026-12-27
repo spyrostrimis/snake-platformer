@@ -8,8 +8,10 @@
 /// comes to the snake that hit it; and the column goes on turning that way, a quarter at a time.
 ///
 /// A diamond can't be taken in the air, only once it has landed, with the body or the tongue. It's gone after a while.
-/// If its platform goes, it falls, and breaks on whatever it lands on, or is lost in the chasm. The first snake with
-/// GODS_WIN of them on its Christmas tree wins, and the other one's ledge breaks off.
+/// If its platform goes, it falls, and breaks on whatever it lands on, or is lost in the chasm. A snake that takes one
+/// has it in the sack on its back, however many there are, and has to carry it home: in its corner they go
+/// onto its Christmas tree, one after another. A snake that falls into the chasm loses all that's in its sack. The
+/// first with GODS_WIN of them on its tree wins, and the other one's ledge breaks off.
 ///
 /// At the start there is a floor, and all the gods sleep. Then it falls into the chasm, and that wakes them. Only the ledge
 /// in each corner stays, with the tree: there a snake that fell comes back. The platforms come and go, each side has its
@@ -36,7 +38,8 @@
 /// one side is often its d: how far it is from that side's edge of the screen (see from_side).
 #macro GODS_W 1200
 #macro GODS_H 675
-#macro GODS_WIN 6               // diamonds that win
+#macro GODS_WIN 6               // diamonds on the tree that win
+#macro GODS_UNPACK 11          // steps from one diamond out of the sack to the next
 #macro GODS_FLOOR 575           // the ledges' y, and the floor's at the start
 #macro GODS_HOME 96             // how wide a snake's own ledge is
 #macro GODS_NEAR 488            // the nearest a snake gets to the column (d)
@@ -183,7 +186,8 @@ function HissGods(_first) : HissEvent() constructor
             on: undefined,                          // the platform it stands on
             out_t: 0, out_x: 0, out_y: 0,           // steps until it's back on its ledge, and where it fell
             gone: false,                            // (the loser, at the end)
-            gems: [], shown: 0,                     // whose diamonds it has, and how many are on the tree
+            sack: [], unpack: 0,                    // whose diamonds it has in its sack, and steps until the next one goes to the tree
+            gems: [], shown: 0,                     // whose diamonds it has brought home, and how many of them hang there
             glow: 0,                                // the tree's
             segs: [],
             note: "", note_t: 0, note_col: c_white,
@@ -915,11 +919,30 @@ function HissGods(_first) : HissEvent() constructor
             return;
         }
         if (winner >= 0) return;
-        array_push(flying, { pid: _p.pid, god: _g.god, x: _g.x, y: _g.y, slot: array_length(_p.gems), age: 0 });
-        array_push(_p.gems, _g.god);
+        array_push(_p.sack, _g.god);
         sound("gem");
+        var _n = array_length(_p.sack), _all = _n + array_length(_p.gems);
+        tell(_p, (_all == 1) ? "TAKE IT TO YOUR TREE!" : ((_all >= GODS_WIN) ? "TAKE THEM HOME!" : ((_n == 1) ? "IN THE SACK!" : string(_n) + " IN THE SACK!")), xmas_god_colour(_g.god), (_all == 1 || _all >= GODS_WIN) ? 90 : 55);
+    };
+
+    /// Where snake _p's sack is (its foot).
+    static sack_x = function(_p) { return _p.x - _p.facing * 15; };
+
+    static at_home = function(_p) { return _p.ground && _p.on == ledge && from_side(_p.pid, _p.x) < GODS_HOME; };
+
+    /// Snake _p in its corner: what's in its sack goes onto the tree, one after another.
+    static deliver = function(_p)
+    {
+        if (_p.unpack > 0) _p.unpack--;
+        if (_p.unpack > 0 || array_length(_p.sack) == 0 || !at_home(_p)) return;
+        _p.unpack = GODS_UNPACK;
+        var _god = _p.sack[0];
+        array_delete(_p.sack, 0, 1);
+        array_push(flying, { pid: _p.pid, god: _god, x: sack_x(_p), y: _p.y - 22, slot: array_length(_p.gems), age: 0 });
+        array_push(_p.gems, _god);
+        sound("pop");
         var _left = GODS_WIN - array_length(_p.gems);
-        if (_left > 0) { tell(_p, (_left == 1) ? "ONE MORE!" : string(array_length(_p.gems)) + " OF " + string(GODS_WIN), xmas_god_colour(_g.god), 55); return; }
+        if (_left > 0) { tell(_p, (_left == 1) ? "ONE MORE!" : string(array_length(_p.gems)) + " OF " + string(GODS_WIN), xmas_god_colour(_god), 55); return; }
         winner = _p.pid;
         magic = [];
         vines = [];
@@ -1101,7 +1124,7 @@ function HissGods(_first) : HissEvent() constructor
             _p.tongue_len = min(_p.tongue_len, tongue_room(_p));
             if (_k > 19) { _p.tongue_t = 0; _p.tongue_len = 0; }
         }
-        if (_playing) { poke(_p); touch(_p); }
+        if (_playing) { poke(_p); touch(_p); if (winner < 0) deliver(_p); }
         body(_p);
     };
 
@@ -1156,7 +1179,11 @@ function HissGods(_first) : HissEvent() constructor
         _p.out_t = GODS_BACK;
         _p.out_x = _p.x;
         _p.out_y = _p.y;
-        tell(_p, "WHOOPS!", make_colour_rgb(255, 150, 120), 80);
+        var _n = array_length(_p.sack);
+        for (var _i = 0; _i < _n; _i++) puff(_p.x, GODS_H - 10, 10, xmas_god_colour(_p.sack[_i]), 5);
+        if (_n > 0) xmas_sfx("glass");
+        _p.sack = [];
+        tell(_p, (_n == 0) ? "WHOOPS!" : ((_n == 1) ? "THE DIAMOND IS GONE!" : "THE DIAMONDS ARE GONE!"), make_colour_rgb(255, 150, 120), 80);
     };
 
     /// The body follows like a rope, and lies on the platforms (as update_body in obj_player); in a parry it's a shield.
@@ -1249,7 +1276,7 @@ function HissGods(_first) : HissEvent() constructor
             draw_ready();
             matrix_set(matrix_world, _w);
             hud_text(320, 66, "GODS REST YE MERRY", 0.55, fa_center, make_colour_rgb(160, 255, 200));
-            body_text(320, 170, "Tongue the gem on a god's forehead while it sleeps. Parry its magic, and your rival gets it!", c_white, fa_center);
+            body_text(320, 170, "Tongue the gem of a sleeping god, and carry the diamond home to your Christmas tree!", c_white, fa_center);
         }
         else if (winner >= 0) { if (end_t > 60) xmas_rainbow_text(320, 104, "SLEEP IN HEAVENLY PIECES!", 0.8); }
         else if (!is_undefined(wrath)) draw_wrath();
@@ -1591,6 +1618,16 @@ function HissGods(_first) : HissEvent() constructor
             draw_set_alpha(1);
             gpu_set_blendmode(bm_normal);
         }
+        // (An arrow: there's something in the sack for it.)
+        if (array_length(_p.sack) > 0 && winner < 0 && !at_home(_p))
+        {
+            var _ay = _y - 164 + sin(t * 0.13) * 5, _ax = from_side(_pid, 44);
+            draw_set_colour(make_colour_rgb(42, 26, 48));
+            draw_triangle(_ax - 17, _ay - 3, _ax + 17, _ay - 3, _ax, _ay + 20, false);
+            draw_set_colour(xmas_god_colour(_p.sack[0]));
+            draw_triangle(_ax - 12, _ay, _ax + 12, _ay, _ax, _ay + 16, false);
+            draw_set_colour(c_white);
+        }
         for (var _i = 0; _i < GODS_WIN; _i++)
         {
             var _at = slot_at(_pid, _i);
@@ -1688,6 +1725,20 @@ function HissGods(_first) : HissEvent() constructor
         draw_sprite_ext((_g.kind == "pepper") ? spr_xmas_pepper : spr_xmas_deercookie, 0, _g.x, _g.y + 11, _s, _s * (1 + 0.05 * sin(t * 0.15)), 0, c_white, _a);
     };
 
+    /// The sack on snake _p's back: the more there is in it, the bigger. The last three diamonds look out at the top.
+    static draw_sack = function(_p, _alpha)
+    {
+        var _n = array_length(_p.sack), _s = 0.6 + 0.07 * min(_n, 6), _x = sack_x(_p), _y = _p.y + 6;
+        var _ang = _p.facing * 12 - clamp(_p.vx * 3, -9, 9) + ((abs(_p.vx) > 0.3 && _p.ground) ? sin(t * 0.4) * 4 : 0);
+        for (var _i = 0; _i < min(_n, 3); _i++)
+        {
+            var _up = (40 + ((_i == 1) ? 5 : 0)) * _s, _side = ((_i == 1) ? 0 : (_i - 1) * 9) * _s;
+            if (_n == 1) { _up = 43 * _s; _side = 0; }
+            draw_sprite_ext(spr_xmas_diamond, 0, _x + lengthdir_x(_up, _ang + 90) + lengthdir_x(_side, _ang), _y + lengthdir_y(_up, _ang + 90) + lengthdir_y(_side, _ang), 0.55, 0.55, _ang + (_i - 1) * -14, xmas_god_colour(_p.sack[_n - 1 - _i]), _alpha);
+        }
+        draw_sprite_ext(spr_xmas_sack, 0, _x, _y, _s, _s, _ang, c_white, _alpha);
+    };
+
     /// Snake _p, as obj_player draws itself.
     static draw_snake = function(_p)
     {
@@ -1697,7 +1748,8 @@ function HissGods(_first) : HissEvent() constructor
         var _f = (_p.blink > 0) ? 1 : 0;
         if (_p.tongue_t > 0 || winner == _p.pid) _f = 2; else if (winner >= 0 || _p.out_t > 0 || _p.blown_t > 0) _f = 3;
         var _al = (_p.safe_t > 0 && _p.blown_t == 0 && (_p.safe_t div 5) mod 2 == 0) ? 0.4 : 1;
-        // (In a parry the tail is in front of the head.)
+        // (In a parry the tail is in front of the head, and of the sack.)
+        if (_shield) draw_sack(_p, _al);
         if (_shield) draw_sprite_ext(_sn.head, _f, _p.x, _p.y - 3, _p.facing, 1, 0, c_white, _al);
         for (var _k = _n; _k >= 1; _k--)
         {
@@ -1705,6 +1757,7 @@ function HissGods(_first) : HissEvent() constructor
             var _s = 1 - _k / (_n + 2) * 0.45 + (_tail ? 0.2 : 0);
             draw_sprite_ext(_tail ? _sn.tail : _sn.body, 0, _q[0], _q[1] + (_moving ? sin(t * 0.35 + _k * 1.1) * 1.5 : 0), _s, _s, 0, c_white, _al);
         }
+        if (!_shield) draw_sack(_p, _al);
         if (!_shield) draw_sprite_ext(_sn.head, _f, _p.x, _p.y - 3 + (_moving ? sin(t * 0.4) : 0), _p.facing, 1, _p.out_t * 20 + _p.blown_t * 22 * _p.side, c_white, _al);
         // The shield's glow, or the ring of the safe time after it.
         if (shield_up(_p) || (_p.parry_safe > 0 && (t div 3) mod 2 == 0))
@@ -1770,8 +1823,10 @@ function HissGods(_first) : HissEvent() constructor
         hud_text(_left ? 8 : 632, 4, _left ? label(0) + " " + _sn.name : _sn.name + " " + label(1), 0.42, _left ? fa_left : fa_right, _sn.colour);
         for (var _i = 0; _i < GODS_WIN; _i++)
         {
-            var _x = _left ? 14 + _i * 14 : 626 - _i * 14, _have = _i < array_length(_p.gems);
-            draw_sprite_ext(spr_xmas_diamond, 0, _x, 29, 0.46, 0.46, 0, _have ? xmas_god_colour(_p.gems[_i]) : make_colour_rgb(40, 48, 100), _have ? 1 : 0.8);
+            // (Those in the sack come and go: they aren't safe yet.)
+            var _x = _left ? 14 + _i * 14 : 626 - _i * 14, _n = array_length(_p.gems), _have = _i < _n, _carried = !_have && _i - _n < array_length(_p.sack);
+            draw_sprite_ext(spr_xmas_diamond, 0, _x, 29, 0.46, 0.46, 0, make_colour_rgb(40, 48, 100), 0.8);
+            if (_have || _carried) draw_sprite_ext(spr_xmas_diamond, 0, _x, 29, 0.46, 0.46, 0, xmas_god_colour(_have ? _p.gems[_i] : _p.sack[_i - _n]), _have ? 1 : 0.45 + 0.25 * sin(t * 0.13));
         }
     };
 
