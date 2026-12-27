@@ -45,12 +45,7 @@ function xmas_race_start()
         xmas_race_free();
         xmas.race = new HissRace(character, irandom(1000000));
         state = "xrace";
-        play_music("mus_xmas.ogg");
-        if (music_id != -1)
-        {
-            audio_sound_gain(music_id, music_gain(), 0);
-            audio_sound_pitch(music_id, 1.12);      // (a little faster: it's a race)
-        }
+        xmas_games_music(1.12);
     }
 }
 
@@ -66,57 +61,22 @@ function xmas_race_free()
 }
 
 /// One step of the state "xrace" (obj_game). _pause: P, Esc or Start was pressed.
-function xmas_race_step(_menu, _pause)
-{
-    var _g = obj_game, _r = _g.xmas.race;
-    var _quit = false;
-    var _unplugged = xmas_pad_missing(0) || xmas_pad_missing(1);    // (the race waits for the controller)
-    if (_r.paused)
-    {
-        if (keyboard_check_pressed(ord("Q")) || any_pad_pressed(gp_select)) _quit = true;
-        else if ((_pause || _menu.ok) && !_unplugged) { _r.paused = false; audio_resume_all(); }
-    }
-    else if (_r.phase == "over")
-    {
-        _r.over_t++;
-        // (Not straight away: Enter's helpers, Space and A, are Jump too.)
-        if (_r.over_t > 70)
-        {
-            if (_menu.back) _quit = true;
-            else if (_menu.ok) { _g.play_sfx(_g.sfx.select); xmas_race_start(); return; }
-        }
-        _r.move_bits();
-    }
-    else if (_pause || _unplugged) { _r.paused = true; audio_pause_all(); }
-    else _r.step();
-    if (_quit)
-    {
-        audio_resume_all();
-        xmas_race_free();
-        xmas_games_back();
-    }
-}
+function xmas_race_step(_menu, _pause) { xmas_event_step(obj_game.xmas.race, _menu, _pause, xmas_race_start, xmas_race_free); }
 
 /// Draws the race over the whole screen (obj_game's Draw GUI, 640 x 360).
 function xmas_race_draw() { obj_game.xmas.race.draw(); }
 
 /// A race. _first: player 1's snake (0 Peto, 1 Sockee); _seed: makes the slope, so the same number
 /// is the same slope.
-function HissRace(_first, _seed) constructor
+function HissRace(_first, _seed) : HissEvent() constructor
 {
     seed = _seed;
-    phase = "ready";            // ready (3, 2, 1) | go | over (the results)
-    t = 0;                      // steps in this phase
-    over_t = 0;
-    paused = false;
-    winner = -1;                // the player (0 or 1) who won; 2: a dead heat
     end_t = 0;                  // steps since both were down
     first_t = 0;                // steps since the first one was
     surf = [-1, -1];
     balls = [];                 // snowballs: { x, y, to, life, far }
     clods = [];                 // snow thrown with a tail: { x, y, vx, vy, life, to }
     storms = [];                // blizzards: { x, y, dir (1 down, -1 up), to, life, hit }
-    bits = [];                  // snow and sparks flying: { x, y, vx, vy, life, full, size, col }
     bump_t = 0;
     broken = [];                // the snowmen that were run into
     riders = [];
@@ -267,33 +227,8 @@ function HissRace(_first, _seed) constructor
 
     // ---------- Playing ----------
 
-    /// Snow (or sparks) flies up at (_x, _y).
-    static puff = function(_x, _y, _n, _col = c_white, _force = 2.4)
-    {
-        repeat (_n)
-        {
-            if (array_length(bits) > 260) return;
-            var _d = random(360), _f = random_range(0.3, 1) * _force, _l = irandom_range(16, 34);
-            array_push(bits, { x: _x, y: _y, vx: lengthdir_x(_f, _d), vy: lengthdir_y(_f, _d) - 1, life: _l, full: _l, size: random_range(1.5, 4), col: _col });
-        }
-    };
-
-    static move_bits = function()
-    {
-        for (var _i = array_length(bits) - 1; _i >= 0; _i--)
-        {
-            var _b = bits[_i];
-            _b.x += _b.vx;
-            _b.y += _b.vy;
-            _b.vy += 0.08;
-            if (--_b.life <= 0) array_delete(bits, _i, 1);
-        }
-    };
-
     /// A word over snake _p's half.
     static tell = function(_p, _text, _col = c_white, _time = 70) { _p.note = _text; _p.note_t = _time; _p.note_col = _col; };
-
-    static sound = function(_name) { obj_game.play_sfx(obj_game.sfx[$ _name]); };
 
     static crash = function(_p, _time = 50, _text = "OUCH!")
     {
@@ -750,15 +685,7 @@ function HissRace(_first, _seed) constructor
         if (phase == "over") { draw_over(); return; }
         if (!paused) for (var _i = 0; _i < 2; _i++) draw_hud(riders[_i], _i * 320);
         draw_middle();
-        if (!paused) return;
-        draw_set_colour(c_black);
-        draw_set_alpha(0.5);
-        draw_rectangle(0, 0, 640, 360, false);
-        draw_set_alpha(1);
-        draw_set_colour(c_white);
-        hud_text(320, 150, "PAUSED", 0.9, fa_center);
-        body_text(320, 200, xmas_hint_key("P", "Start") + ": carry on    " + xmas_hint_key("Q", "Back") + ": back to the Hiss-mas Games", c_white, fa_center);
-        for (var _i = 0; _i < 2; _i++) if (xmas_pad_missing(_i)) body_text(320, 222 + _i * 16, "Player " + string(_i + 1) + "'s controller is unplugged: plug it in to carry on.", make_colour_rgb(255, 170, 120), fa_center);
+        if (paused) draw_paused();
     };
 
     /// The slope as snake _p sees it, coming down from the mountains at the top of the view.
@@ -1322,29 +1249,12 @@ function HissRace(_first, _seed) constructor
     /// The results, like the end of Winter Wonderland.
     static draw_over = function()
     {
-        var _g = obj_game, _gold = make_colour_rgb(255, 230, 120);
-        var _in = min(1, over_t / 20);
-        draw_set_colour(make_colour_rgb(20, 10, 50));
-        draw_set_alpha(0.65 * _in);
-        draw_rectangle(0, 0, 640, 360, false);
-        draw_set_alpha(1);
-        draw_set_colour(c_white);
-        if (_in < 1) return;
-        for (var _i = 0; _i < 4; _i++) xmas_lights(_i * 160, 4, _i * 160 + 160, 4, 14, 9);
-        xmas_rainbow_text(320, 50, (winner == 2) ? "A DEAD HEAT!" : _g.snakes[riders[winner].who].name + " WINS!", 1);
+        if (!draw_results((winner == 2) ? "A DEAD HEAT!" : obj_game.snakes[riders[winner].who].name + " WINS!", "RACE AGAIN")) return;
         for (var _i = 0; _i < 2; _i++)
         {
-            var _p = riders[_i], _sn = _g.xmas.snakes[_p.who], _won = winner == _i || winner == 2;
-            var _x = 210 + _i * 220, _f = (_i == 0) ? 1 : -1, _s = _won ? 2.2 : 1.6;
-            draw_sprite_ext(_sn.head, _won ? 2 : ((_p.time < 0) ? 3 : 0), _x, 178 - (_won ? abs(sin(_g.frame * 0.09)) * 14 : 0), _f * _s, _s, _won ? sin(_g.frame * 0.09) * 7 : 0, c_white, 1);
-            if (_won) draw_sprite_ext(spr_xmas_cup, 0, _x - _f * 80, 206, 1, 1, 0, c_white, 1);
-            hud_text(_x, 214, "P" + string(_i + 1) + " " + _sn.name, 0.5, fa_center, _sn.colour);
-            hud_text(_x, 236, (_p.time < 0) ? "STILL UP THERE..." : race_time(_p.time), 0.42, fa_center, _won ? _gold : c_white);
+            var _p = riders[_i];
+            draw_result(_i, _p.who, winner == _i || winner == 2, _p.time < 0, (_p.time < 0) ? "STILL UP THERE..." : race_time(_p.time));
         }
-        var _md = _g.xmas.medals;
-        hud_text(320, 266, "PETO " + string(_md[0]) + " - " + string(_md[1]) + " SOCKEE", 0.45, fa_center, _gold);
-        if (over_t > 70 && (_g.frame div 25) mod 2 == 0) hud_text(320, 296, xmas_hint_key("ENTER", "A") + ": RACE AGAIN", 0.42, fa_center);
-        if (over_t > 70) body_text(320, 324, xmas_hint_key("Esc", "B") + ": back to the Hiss-mas Games", make_colour_rgb(190, 210, 255), fa_center);
     };
 
     /// _steps as a time: 1:02.45

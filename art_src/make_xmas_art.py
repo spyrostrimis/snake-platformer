@@ -711,6 +711,14 @@ save("spr_xmas_cup_0", 64, 68, f"""<path d="M16 12 Q2 10 5 22 Q8 34 22 34 M48 12
 <path d="M18 11 Q18 26 24 33" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.8"/><path d="M32 13 V31 M24 17 L40 27 M40 17 L24 27" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>""")
 
 
+# ---------- LETTER HISS-TERIA: a brick of its platforms, with snow on top, and a block of its walls ----------
+save("spr_xmas_brick_0", 32, 20, """<rect x="0" y="0" width="32" height="20" fill="#d8362e"/><rect x="0" y="16.5" width="32" height="3.5" fill="#8e1626"/><rect x="0" y="0" width="1.6" height="20" fill="#ff8a6a"/><rect x="30.4" y="0" width="1.6" height="20" fill="#8e1626"/>
+<rect x="11" y="7.5" width="10" height="8" rx="1" fill="#ffb27a"/><rect x="13.4" y="9.8" width="5.2" height="3.6" fill="#b8242c"/>
+<path d="M0 0 H32 V5 Q29 8.5 26 5.6 Q22 3.6 19 6 Q16 8 12.5 5.4 Q9 3.4 6 6.4 Q3 8.6 0 5 Z" fill="#a9cdf2"/><path d="M0 0 H32 V3.8 Q29 7 26 4.3 Q22 2.6 19 4.6 Q16 6.4 12.5 4 Q9 2.4 6 5 Q3 7 0 3.8 Z" fill="#fff"/>""")
+save("spr_xmas_wall_0", 32, 32, """<rect width="32" height="32" fill="#0f5a36"/><path d="M0 0 H32 L16 16 Z" fill="#4fc476"/><path d="M0 0 L16 16 L0 32 Z" fill="#2f9e57"/><path d="M32 0 V32 L16 16 Z" fill="#177044"/><path d="M0 32 L16 16 L32 32 Z" fill="#0b4529"/>
+<rect x="8" y="8" width="16" height="16" fill="#1f8a4c"/><path d="M8 8 H24 L22 10 H10 V22 L8 24 Z" fill="#7be09a"/><circle cx="16" cy="16" r="4.4" fill="#d8362e"/><circle cx="14.6" cy="14.4" r="1.5" fill="#ffc0a0"/>""")
+
+
 # ---------- Rendering ----------
 W = 1100
 cells, x, y, row = [], 2, 2, 0

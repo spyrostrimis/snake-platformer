@@ -466,6 +466,11 @@ switch (state)
         title_pan += 0.6;
         xmas_race_step(_menu, _pause);
         break;
+
+    case "xword":
+        // The word contest of the Hiss-mas Games.
+        xmas_word_step(_menu, _pause);
+        break;
 }
 
 // Online: pause or carry on to match both players' pauses.

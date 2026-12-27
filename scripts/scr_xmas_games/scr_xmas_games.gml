@@ -2,9 +2,10 @@
 /// their menus: CHRISTMAS TIME (scr_xmas: who plays which snake, this PC or online), then the page
 /// "xmas_pick" (Winter Wonderland or the Hiss-mas Games), then "xmas_games" (a card for each event).
 ///
-/// To add an event: put its card in xmas_events(), with a start() that begins it. An event plays in a
-/// state of obj_game's own, with a line in its Step and one in its Draw GUI (see "xrace", the
-/// snowboard race in scr_xmas_race). At its end it calls xmas_games_won.
+/// To add an event: put its card in xmas_events(), with a start() that begins it and a card() that
+/// draws its picture. An event plays in a state of obj_game's own, with a line in its Step and one in
+/// its Draw GUI (see "xrace", the snowboard race in scr_xmas_race, and "xword", the word contest in
+/// scr_xmas_word). It is a struct made from HissEvent, below. At its end it calls xmas_games_won.
 
 /// The events, in the order of their cards. One without start() isn't ready: its card is a wrapped present.
 function xmas_events()
@@ -24,8 +25,39 @@ function xmas_events()
                         "Brake, and throw snow behind you: " + act_text(_ks, "parry"),
                         "Use your present: " + act_text(_ks, "tongue")];
             },
+            card: function(_m, _on, _c)
+            {
+                var _first = obj_game.character;
+                draw_sprite_ext(spr_xmas_pine, 0, _m - 42, 148, 0.5, 0.5, 0, _c, 1);
+                draw_sprite_ext(spr_xmas_pine, 0, _m + 42, 146, 0.5, 0.5, 0, _c, 1);
+                xmas_draw_boarder(1 - _first, _m + 26, 168, 24, 1, 0, 0.8);
+                xmas_draw_boarder(_first, _m - 12, 180, 24, 1, _on ? 2 : 0, 0.9);
+            },
         },
-        { tests: "ACCURACY" },
+        {
+            name: "LETTER HISS-TERIA", kind: "Word contest", tests: "ACCURACY",
+            about: "You're both after the same hidden word: first to fill it wins! Snatch the letters your rival needs.",
+            start: function() { xmas_word_start(); },
+            keys: function(_ks)
+            {
+                var _st = set_uses_pad(_ks) ? "Stick / " : "";
+                return ["Move: " + _st + act_text(_ks, "left") + ", " + act_text(_ks, "right") + "    Jump: " + act_text(_ks, "jump"),
+                        "Drop through a platform: " + act_text(_ks, "down") + " + " + act_text(_ks, "jump"),
+                        "Take letters: touch them, or tongue: " + act_text(_ks, "tongue")];
+            },
+            card: function(_m, _on, _c)
+            {
+                var _first = obj_game.character;
+                for (var _k = -2; _k < 2; _k++) draw_sprite_ext(spr_xmas_brick, 0, _m + _k * 24, 176, 0.75, 0.75, 0, _c, 1);
+                for (var _k = 0; _k < 2; _k++) draw_sprite_ext(obj_game.xmas.snakes[(_k == 0) ? _first : 1 - _first].head, _on ? 2 : 0, _m + (_k * 2 - 1) * 30, 166, 1 - _k * 2, 1, 0, _c, 1);
+                for (var _k = 0; _k < 3; _k++)
+                {
+                    var _y = 128 - ((_k == 1) ? 12 : 0) + (_on ? sin(obj_game.frame * 0.1 + _k) * 3 : 0);
+                    draw_sprite_ext(spr_orb, 0, _m + (_k - 1) * 32, _y, 0.8, 0.8, 0, _c, 1);
+                    hud_text(_m + (_k - 1) * 32, _y - 9, string_char_at("ABC", _k + 1), 0.44, fa_center, _c);
+                }
+            },
+        },
         { tests: "STRENGTH" },
         { tests: "TIMING" },
         { tests: "PRECISION" },
@@ -41,6 +73,136 @@ function xmas_games_setup()
     xmas.note_t = 0;            // steps left of "not ready yet"
     xmas.medals = [0, 0];       // events won by Peto and by Sockee since the game was opened
     xmas.race = undefined;
+    xmas.contest = undefined;
+    xmas.contest_last = "";     // the word contest's last word
+}
+
+/// The Christmas tune for an event, at speed _pitch (1: as it is; xmas_games_back sets it back).
+function xmas_games_music(_pitch)
+{
+    with (obj_game)
+    {
+        play_music("mus_xmas.ogg");
+        if (music_id == -1) return;
+        audio_sound_gain(music_id, music_gain(), 0);
+        audio_sound_pitch(music_id, _pitch);
+    }
+}
+
+/// One step of event _ev (a HissEvent): playing, paused or on its results. _pause: P, Esc or Start was
+/// pressed; _again(): starts another go; _free(): frees it, on the way back to the cards.
+function xmas_event_step(_ev, _menu, _pause, _again, _free)
+{
+    var _quit = false;
+    var _unplugged = xmas_pad_missing(0) || xmas_pad_missing(1);    // (the event waits for the controller)
+    if (_ev.paused)
+    {
+        if (keyboard_check_pressed(ord("Q")) || any_pad_pressed(gp_select)) _quit = true;
+        else if ((_pause || _menu.ok) && !_unplugged) { _ev.paused = false; audio_resume_all(); }
+    }
+    else if (_ev.phase == "over")
+    {
+        _ev.over_t++;
+        // (Not straight away: Enter's helpers, Space and A, are Jump too.)
+        if (_ev.over_t > 70)
+        {
+            if (_menu.back) _quit = true;
+            else if (_menu.ok) { obj_game.play_sfx(obj_game.sfx.select); _again(); return; }
+        }
+        _ev.move_bits();
+    }
+    else if (_pause || _unplugged) { _ev.paused = true; audio_pause_all(); }
+    else _ev.step();
+    if (!_quit) return;
+    audio_resume_all();
+    _free();
+    xmas_games_back();
+}
+
+/// What every event has: its phases, the snow and sparks that fly about, the pause and the results.
+/// An event adds step() and draw().
+function HissEvent() constructor
+{
+    phase = "ready";            // ready (3, 2, 1) | go | over (the results)
+    t = 0;                      // steps in this phase
+    over_t = 0;
+    paused = false;
+    winner = -1;                // the player (0 or 1) who won; 2: a dead heat
+    bits = [];                  // snow and sparks flying: { x, y, vx, vy, life, full, size, col }
+
+    /// Snow (or sparks) flies up at (_x, _y).
+    static puff = function(_x, _y, _n, _col = c_white, _force = 2.4)
+    {
+        repeat (_n)
+        {
+            if (array_length(bits) > 260) return;
+            var _d = random(360), _f = random_range(0.3, 1) * _force, _l = irandom_range(16, 34);
+            array_push(bits, { x: _x, y: _y, vx: lengthdir_x(_f, _d), vy: lengthdir_y(_f, _d) - 1, life: _l, full: _l, size: random_range(1.5, 4), col: _col });
+        }
+    };
+
+    static move_bits = function()
+    {
+        for (var _i = array_length(bits) - 1; _i >= 0; _i--)
+        {
+            var _b = bits[_i];
+            _b.x += _b.vx;
+            _b.y += _b.vy;
+            _b.vy += 0.08;
+            if (--_b.life <= 0) array_delete(bits, _i, 1);
+        }
+    };
+
+    static sound = function(_name) { obj_game.play_sfx(obj_game.sfx[$ _name]); };
+
+    /// GET READY, 3, 2, 1 (180 steps), in the middle of the screen.
+    static draw_ready = function()
+    {
+        if (t < 30) hud_text(320, 170, "GET READY!", 0.8, fa_center);
+        else hud_text(320, 156, string(3 - (t - 30) div 50), 1.8 - ((t - 30) mod 50) * 0.014, fa_center, make_colour_rgb(255, 230, 120));
+    };
+
+    static draw_paused = function()
+    {
+        draw_set_colour(c_black);
+        draw_set_alpha(0.5);
+        draw_rectangle(0, 0, 640, 360, false);
+        draw_set_alpha(1);
+        draw_set_colour(c_white);
+        hud_text(320, 150, "PAUSED", 0.9, fa_center);
+        body_text(320, 200, xmas_hint_key("P", "Start") + ": carry on    " + xmas_hint_key("Q", "Back") + ": back to the Hiss-mas Games", c_white, fa_center);
+        for (var _i = 0; _i < 2; _i++) if (xmas_pad_missing(_i)) body_text(320, 222 + _i * 16, "Player " + string(_i + 1) + "'s controller is unplugged: plug it in to carry on.", make_colour_rgb(255, 170, 120), fa_center);
+    };
+
+    /// The results, like the end of Winter Wonderland: _title, the cup so far, and what to press. False
+    /// while they still fade in (then the event draws nothing more).
+    static draw_results = function(_title, _again)
+    {
+        var _in = min(1, over_t / 20), _md = obj_game.xmas.medals;
+        draw_set_colour(make_colour_rgb(20, 10, 50));
+        draw_set_alpha(0.65 * _in);
+        draw_rectangle(0, 0, 640, 360, false);
+        draw_set_alpha(1);
+        draw_set_colour(c_white);
+        if (_in < 1) return false;
+        for (var _i = 0; _i < 4; _i++) xmas_lights(_i * 160, 4, _i * 160 + 160, 4, 14, 9);
+        xmas_rainbow_text(320, 50, _title, 1);
+        hud_text(320, 266, "PETO " + string(_md[0]) + " - " + string(_md[1]) + " SOCKEE", 0.45, fa_center, make_colour_rgb(255, 230, 120));
+        if (over_t > 70 && (obj_game.frame div 25) mod 2 == 0) hud_text(320, 296, xmas_hint_key("ENTER", "A") + ": " + _again, 0.42, fa_center);
+        if (over_t > 70) body_text(320, 324, xmas_hint_key("Esc", "B") + ": back to the Hiss-mas Games", make_colour_rgb(190, 210, 255), fa_center);
+        return true;
+    };
+
+    /// Player _pid with snake _who on the results: how it did is _text; _sad: it makes a face.
+    static draw_result = function(_pid, _who, _won, _sad, _text)
+    {
+        var _sn = obj_game.xmas.snakes[_who], _w = obj_game.frame * 0.09;
+        var _x = 210 + _pid * 220, _f = (_pid == 0) ? 1 : -1, _s = _won ? 2.2 : 1.6;
+        draw_sprite_ext(_sn.head, _won ? 2 : (_sad ? 3 : 0), _x, 178 - (_won ? abs(sin(_w)) * 14 : 0), _f * _s, _s, _won ? sin(_w) * 7 : 0, c_white, 1);
+        if (_won) draw_sprite_ext(spr_xmas_cup, 0, _x - _f * 80, 206, 1, 1, 0, c_white, 1);
+        hud_text(_x, 214, "P" + string(_pid + 1) + " " + _sn.name, 0.5, fa_center, _sn.colour);
+        hud_text(_x, 236, _text, 0.42, fa_center, _won ? make_colour_rgb(255, 230, 120) : c_white);
+    };
 }
 
 /// Snake _who (0 Peto, 1 Sockee) won an event.
@@ -261,13 +423,7 @@ function xmas_games_menu_draw()
             var _c = _on ? c_white : make_colour_rgb(150, 150, 180);
             xmas_card(_x, 80, _x + 116, 218, _on, _on ? make_colour_rgb(48, 58, 130) : make_colour_rgb(30, 34, 78), _ready ? 130 : 172);
             hud_text(_m, 88, _e.tests, 0.32, fa_center, _on ? _gold : _dim);
-            if (_ready)
-            {
-                draw_sprite_ext(spr_xmas_pine, 0, _x + 16, 148, 0.5, 0.5, 0, _c, 1);
-                draw_sprite_ext(spr_xmas_pine, 0, _x + 100, 146, 0.5, 0.5, 0, _c, 1);
-                xmas_draw_boarder(1 - character, _m + 26, 168, 24, 1, 0, 0.8);
-                xmas_draw_boarder(character, _m - 12, 180, 24, 1, _on ? 2 : 0, 0.9);
-            }
+            if (_ready) _e.card(_m, _on, _c);
             else draw_sprite_ext(spr_xmas_present, 0, _m, 192, 0.7, 0.7, _on ? sin(frame * 0.3) * 4 : 0, _c, 1);
             body_text(_m, 199, _ready ? _e.kind : "Opens soon", _on ? _gold : _dim, fa_center);
         }
