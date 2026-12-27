@@ -1,6 +1,7 @@
 /// HISS-MAS GAMES: the Christmas mini-games, where the two snakes play against each other. This is
-/// their menus: CHRISTMAS TIME (scr_xmas: who plays which snake, this PC or online), then the page
-/// "xmas_pick" (Winter Wonderland or the Hiss-mas Games), then "xmas_games" (a card for each event).
+/// their menus: CHRISTMAS TIME (scr_xmas: who plays which snake, this PC or online), then, on this PC,
+/// the page "xmas_pick" (Winter Wonderland or the Hiss-mas Games) and "xmas_games" (a card for each
+/// event). Online has no such pages: the host chooses the game in the room (see scr_xmas_net).
 ///
 /// To add an event: put its card in xmas_events(), with a start() that begins it and a card() that
 /// draws its picture. An event plays in a state of obj_game's own, with a line in its Step and one in
@@ -36,7 +37,6 @@ function xmas_events()
         },
         {
             name: "LETTER HISS-TERIA", kind: "Word contest", tests: "ACCURACY",
-            online: true,   // (its room: see scr_xmas_word_net)
             about: "You're both after the same hidden word: first to fill it wins! Snatch the letters your rival needs.",
             levels: 5,      // (keys 1 to 5 on the cards' page start with that one)
             start: function(_level = 0) { xmas_word_start(_level); },
@@ -283,7 +283,7 @@ function xmas_games_menu_step(_menu)
                 else
                 {
                     xmas_sfx("jingle");
-                    if (xmas.pick == 0) xmas_start(); else xmas_go_online();
+                    xmas_start();
                 }
             }
             return;
@@ -291,15 +291,8 @@ function xmas_games_menu_step(_menu)
         var _all = xmas_events();
         var _n = array_length(_all);
         if (_menu.left || _menu.right) { xmas.event = (xmas.event + (_menu.right ? 1 : _n - 1)) mod _n; xmas.note_t = 0; play_sfx(sfx.select); }
-        else if ((_menu.up || _menu.down) && xmas.pick == 0) { xmas_devices_turn(_menu.down ? 1 : -1); xmas.note_t = 0; play_sfx(sfx.select); }
+        else if (_menu.up || _menu.down) { xmas_devices_turn(_menu.down ? 1 : -1); xmas.note_t = 0; play_sfx(sfx.select); }
         else if (_menu.back) { xmas.note_t = 0; menu_go("xmas_pick"); }
-        else if (xmas.pick == 1)
-        {
-            // Online: on to the room (not every event can be played there yet).
-            if (!_menu.ok) return;
-            if (variable_struct_exists(_all[xmas.event], "online")) { xmas_sfx("jingle"); xmas_go_online(XROOM_WORD); }
-            else { xmas.note_t = 150; play_sfx(sfx.wrong); }
-        }
         else
         {
             // Enter plays; so does the number of a level, if the event has levels.
@@ -426,7 +419,7 @@ function xmas_games_menu_draw()
             }
             var _about = (xmas.game_pick == 0) ? "Find the letters of the secret Christmas phrase, and ring the Great Bell." : "Peto or Sockee: who's the best? Mini-games of speed, accuracy, strength...";
             body_text(320, 272, _about, c_white, fa_center);
-            body_text(320, 294, (xmas.pick == 0) ? "On this PC" : "Online with a friend", _hint, fa_center);
+            body_text(320, 294, "On this PC", _hint, fa_center);
             body_text(320, 330, "Left / Right: choose    " + xmas_hint_key("Enter", "A") + ": OK    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);
             return;
         }
@@ -452,14 +445,7 @@ function xmas_games_menu_draw()
         {
             hud_text(320, 230, _e.name, 0.5, fa_center, _gold);
             body_text(320, 252, _e.about, c_white, fa_center);
-            if (xmas.pick == 1)
-            {
-                // Online: this PC's snake has player 1's keys.
-                var _ready = variable_struct_exists(_e, "online"), _lines = _e.keys("p1");
-                hud_text(320, 268, _ready ? "ONLINE WITH A FRIEND" : "ON ONE PC ONLY, FOR NOW", 0.32, fa_center, _ready ? make_colour_rgb(160, 255, 140) : ((xmas.note_t > 0 && (frame div 8) mod 2 == 0) ? c_white : make_colour_rgb(255, 170, 120)));
-                if (_ready) for (var _k = 0; _k < array_length(_lines); _k++) body_text(320, 281 + _k * 13, _lines[_k], c_white, fa_center);
-            }
-            else for (var _i = 0; _i < 2; _i++)
+            for (var _i = 0; _i < 2; _i++)
             {
                 var _sn = snakes[(_i == 0) ? character : 1 - character];
                 var _ks = (_i == 0) ? "p1" : "p2", _lines = _e.keys(_ks);
@@ -479,8 +465,7 @@ function xmas_games_menu_draw()
             hud_text(320, 236, "A PRESENT FOR LATER", 0.5, fa_center, _gold);
             body_text(320, 264, "An event of " + string_lower(_e.tests) + ". No peeking!", (xmas.note_t > 0) ? make_colour_rgb(255, 170, 120) : c_white, fa_center);
         }
-        if (xmas.pick == 1) body_text(320, 338, "Left / Right: choose    " + xmas_hint_key("Enter", "A") + ": OK    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);
-        else body_text(320, 338, "Left / Right: choose    Up / Down: keyboard or controller    " + xmas_hint_key("Enter", "A") + ": play" + (variable_struct_exists(_e, "levels") ? " (1 - " + string(_e.levels) + ": level)" : "") + "    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);
+        body_text(320, 338, "Left / Right: choose    Up / Down: keyboard or controller    " + xmas_hint_key("Enter", "A") + ": play" + (variable_struct_exists(_e, "levels") ? " (1 - " + string(_e.levels) + ": level)" : "") + "    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);
         // Who won how many.
         if (xmas.medals[0] + xmas.medals[1] > 0)
         {

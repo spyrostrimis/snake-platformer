@@ -391,7 +391,8 @@ function xmas_draw_title()
 }
 
 /// The CHRISTMAS TIME page: Left / Right swaps who plays which snake, Up / Down chooses this PC
-/// or online, Enter goes on to the choice of the game (see scr_xmas_games).
+/// or online. Enter goes on: on this PC to the choice of the game (see scr_xmas_games), online
+/// straight to the online page (there the host chooses the game in the room: see scr_xmas_net).
 function xmas_menu_step(_menu)
 {
     with (obj_game)
@@ -408,18 +409,18 @@ function xmas_menu_step(_menu)
         else if (_menu.ok)
         {
             xmas_sfx("jingle");
-            menu_go("xmas_pick");
+            if (xmas.pick == 0) menu_go("xmas_pick"); else xmas_go_online();
         }
         else if (_menu.back) { menu_go("main"); play_music("mus_xmas.ogg"); }
     }
 }
 
-/// The game's own online screens, for a room with game _room (XROOM_...: see scr_xmas_net).
-function xmas_go_online(_room = XROOM_WONDERLAND)
+/// The game's own online screens. The room starts with Winter Wonderland (see scr_xmas_net).
+function xmas_go_online()
 {
     with (obj_game)
     {
-        xmas.room = _room;
+        xmas.room = XROOM_WONDERLAND;
         state = "online";
         online_mode = "menu";
         play_music("mus_xmas.ogg");
