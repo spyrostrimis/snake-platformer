@@ -92,6 +92,10 @@ switch (state)
                 xmas_menu_step(_menu);
                 break;
 
+            case "xmas_snakes":
+                xmas_snakes_step(_menu);
+                break;
+
             case "xmas_pick":
             case "xmas_games":
                 xmas_games_menu_step(_menu);
@@ -236,7 +240,7 @@ switch (state)
                     settings_save(settings);
                     break;
                 }
-                if (_menu.back) { settings_save(settings); menu_go("options"); break; }
+                if (_menu.back) { settings_save(settings); if (!xmas_keys_back()) menu_go("options"); break; }
                 // Arrows only here (W / A / S / D may be keys being looked at, not menu moves).
                 var _up = keyboard_check_pressed(vk_up) || any_pad_pressed(gp_padu);
                 var _down = keyboard_check_pressed(vk_down) || any_pad_pressed(gp_padd);
@@ -281,7 +285,7 @@ switch (state)
                     play_sfx(sfx.select);
                     settings_save(settings);
                 }
-                else if (keys_row == _back_row && _ok) { settings_save(settings); menu_go("options"); }
+                else if (keys_row == _back_row && _ok) { settings_save(settings); if (!xmas_keys_back()) menu_go("options"); }
                 break;
         }
         break;
@@ -314,7 +318,7 @@ switch (state)
                 }
                 else if (_pick == 1) { play_sfx(sfx.select); online_ip = ""; keyboard_string = ""; online_mode = "type"; }
                 else if (_pick == 2) { play_sfx(sfx.select); online_ip = ""; keyboard_string = ""; online_mode = "type_ip"; }
-                else if (_menu.back) menu_go("duo");
+                else if (_menu.back) menu_go(xmas_online_back());
                 break;
 
             case "type_ip":
@@ -347,6 +351,7 @@ switch (state)
                 if (net.state == "connected" && net_mode == "") net_begin(net.role);
                 if (net.state != "connected" && net_mode != "") net_end();
                 if (keyboard_check_pressed(vk_space) && net.state == "connected") { play_sfx(sfx.jump); net.send_wave(); }
+                if (xmas_room_step(_menu)) break;      // (from CHRISTMAS TIME: the Christmas pages)
                 if (net_mode == "host")
                 {
                     // Left / Right: the host's snake (the friend gets the other one).

@@ -116,6 +116,10 @@ switch (state)
                 xmas_menu_draw();
                 break;
 
+            case "xmas_snakes":
+                xmas_snakes_draw();
+                break;
+
             case "xmas_pick":
             case "xmas_games":
                 xmas_games_menu_draw();
@@ -298,6 +302,7 @@ switch (state)
         break;
 
     case "online":
+        if (xmas_room_draw()) break;
         hud_text(320, 22, "ONLINE", 0.8, fa_center, _title_col);
         switch (online_mode)
         {

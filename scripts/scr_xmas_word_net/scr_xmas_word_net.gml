@@ -831,7 +831,7 @@ function HissWordOnline(_first, _at, _word, _serial) : HissWord(_first, _at, _wo
 
     draw_paused = function() { xmas_event_net_draw_paused(snakes[1 - me].who); };
 
-    after_crown = function() { return "THE ROOM"; };
+    after_crown = function() { return (obj_game.xmas.room_page != "") ? "THE HISS-MAS GAMES" : "THE ROOM"; };
 
     draw_results_keys = function(_again, _back) { xmas_event_net_draw_keys(_again, _back); };
 }

@@ -10,9 +10,11 @@
 /// All of it hangs on to the ordinary online game from here (xmas_net_init), so nothing in the
 /// normal game had to change for it.
 ///
-/// In the room, the host chooses the game with Up / Down: the usual one, Winter Wonderland, DOWNHILL HISS or
-/// LETTER HISS-TERIA. What these two Hiss-mas Games have in common online is at the end of this script; the
-/// rest of it is in scr_xmas_race_net and scr_xmas_word_net. If it isn't Christmas on the friend's PC (see XMAS_MODE), Christmas arrives there with the host's game.
+/// From CHRISTMAS TIME, the room shows the Christmas pages once both PCs are linked (see "The pages in a room").
+/// From 2 PLAYERS > ONLINE it's the usual room, where the host can choose a Christmas game with Up / Down too.
+/// What the two Hiss-mas Games have in common online is at the end of this script; the rest of it is in
+/// scr_xmas_race_net and scr_xmas_word_net. If it isn't Christmas on the friend's PC (see XMAS_MODE), Christmas
+/// arrives there with the host's game.
 
 #macro XNET_MARK 0x584D         // the last two bytes of a packet with a Christmas part
 #macro XNET_NO_SEAT 65535
@@ -37,7 +39,10 @@ function xmas_net_states()
 function xmas_net_init()
 {
     xmas.room = XROOM_USUAL;    // the room's game (the host's choice)
-    xmas.room_sent = undefined; // what the friend was told
+    xmas.room_sent = "";        // what the friend was told
+    xmas.from_page = false;     // the online page was reached from CHRISTMAS TIME
+    xmas.room_page = "";        // the Christmas page the room shows ("": the usual room)
+    xmas.keys_from = "";        // the Controls page was opened from "xmas_snakes": on the "title", or "online"
     xmas.event_serial = 0;      // counts the Hiss-mas Games played online, so a packet of an old one is known
     // (In one of them there's no level to send. See also xmas_event_net_write.)
     xmas.write_world = net_write_world;
@@ -109,14 +114,24 @@ function xmas_near(_x, _y, _far)
 
 // ---------- The room ----------
 
-/// Every step: in the room the host picks the game with Up / Down, and the friend is told.
+/// Every step: in the usual room the host picks the game with Up / Down; and the friend is told what the
+/// host has chosen, and on which page.
 function xmas_net_room()
 {
-    // (2 PLAYERS > ONLINE starts with the usual game, CHRISTMAS TIME with this one.)
-    if (state == "title" && menu_page == "duo") xmas.room = XROOM_USUAL;
-    if (state != "online" || online_mode != "room" || net.state != "connected") { xmas.room_sent = undefined; return; }
+    // (2 PLAYERS > ONLINE has the usual room, CHRISTMAS TIME the Christmas pages.)
+    if (state == "title" && menu_page == "duo") { xmas.room = XROOM_USUAL; xmas.from_page = false; }
+    if (state != "title" || menu_page != "keys") xmas.keys_from = "";
+    if (net.state != "connected") xmas.room_page = "";
+    if (state != "online" || online_mode != "room" || net.state != "connected") { xmas.room_sent = ""; return; }
     if (net_mode != "host") return;
-    if (xmas.on && !chat_open && !note_open)
+    var _at = 0;
+    if (xmas.from_page)
+    {
+        if (xmas.room_page == "") { xmas.room_page = "xmas_snakes"; xmas.row = 0; }
+        if (xmas.room_page == "xmas_pick") _at = xmas.game_pick;
+        if (xmas.room_page == "xmas_games") _at = xmas.event;
+    }
+    else if (xmas.on && !chat_open && !note_open)
     {
         var _menu = menu_input();
         if (_menu.up || _menu.down)
@@ -126,8 +141,72 @@ function xmas_net_room()
             play_sfx(sfx.select);
         }
     }
-    if (xmas.room_sent != xmas.room) { xmas.room_sent = xmas.room; net_event({ t: "xroom", on: xmas.room == XROOM_WONDERLAND, g: xmas.room }); }     // (on: for copies older than g)
+    var _now = string(xmas.room) + xmas.room_page + string(_at);
+    if (xmas.room_sent == _now) return;
+    xmas.room_sent = _now;
+    net_event({ t: "xroom", on: xmas.room == XROOM_WONDERLAND, g: xmas.room, p: xmas.room_page, s: _at });     // (on: for copies older than g)
 }
+
+// ---------- The pages in a room ----------
+//
+// Reached from CHRISTMAS TIME, a room with both PCs linked shows the pages "xmas_snakes", "xmas_pick" and
+// "xmas_games" (see xmas_page in scr_xmas), the same as on one PC. The host goes from one to the next, and
+// both PCs show the page it's on (xmas.room_page). After a game they are back on the page it was chosen on.
+
+/// One step of the page in the room (obj_game). False if there is none: then it's the usual room.
+function xmas_room_step(_menu)
+{
+    if (xmas.room_page == "" || net_mode == "") return false;
+    _menu.ok = enter_pressed() || any_pad_pressed(gp_face1) || any_pad_pressed(gp_start);      // (Space waves to the friend)
+    if (xmas.room_page == "xmas_snakes") xmas_snakes_step(_menu); else xmas_games_menu_step(_menu);
+    return true;
+}
+
+/// Draws it (obj_game's Draw GUI). False if there is none.
+function xmas_room_draw()
+{
+    if (xmas_page() == "" || net_mode == "" || net.state != "connected") return false;
+    if (xmas.room_page == "xmas_snakes") xmas_snakes_draw(); else xmas_games_menu_draw();
+    return true;
+}
+
+/// The room's code and how good the link is, at height _y.
+function xmas_room_draw_link(_y)
+{
+    var _n = obj_game.net;
+    if (_n.peer_version != 0 && _n.peer_version != NET_VERSION)
+        body_text(320, _y, ((_n.peer_version < NET_VERSION) ? "Your friend has an OLDER copy of the game" : "YOUR copy of the game is older than your friend's") + ": some things may not match.", make_colour_rgb(255, 230, 140), fa_center);
+    else body_text(320, _y, "Room " + _n.code + "    Connected    Ping " + ((_n.ping_ms < 0) ? "..." : string(round(_n.ping_ms)) + " ms"), make_colour_rgb(140, 255, 140), fa_center);
+}
+
+/// The host starts game _room (XROOM_...) for both, in level _level.
+function xmas_room_play(_room, _level = 0)
+{
+    with (obj_game)
+    {
+        xmas.room = _room;
+        players_n = 2;
+        new_game(_level);
+    }
+}
+
+/// True if the friend's copy of the game is too old for game _room.
+function xmas_room_old(_room) { return (_room == XROOM_WORD && xmas_word_net_old()) || (_room == XROOM_RACE && xmas_race_net_old()); }
+
+/// Leaves the room, to the online page.
+function xmas_room_leave()
+{
+    with (obj_game)
+    {
+        net.stop();
+        net_end();
+        xmas.room_page = "";
+        online_mode = "menu";
+    }
+}
+
+/// Esc on the online page: the page before it, CHRISTMAS TIME or 2 PLAYERS.
+function xmas_online_back() { return obj_game.xmas.from_page ? "xmas" : "duo"; }
 
 /// The room's Christmas part: which game it is, and the snakes in their hats. (Called by
 /// obj_xmas_ctrl, over the game's own screen.)
@@ -135,10 +214,10 @@ function xmas_net_draw_room()
 {
     with (obj_game)
     {
-        if (state != "online" || online_mode != "room") return;
+        if (state != "online" || online_mode != "room" || xmas.room_page != "") return;
         if (net.state != "connected")
         {
-            if (xmas.room != XROOM_USUAL && net.role == "host") xmas_rainbow_text(320, 226, xmas_net_room_name(), 0.6);
+            if (xmas.room != XROOM_USUAL && net.role == "host") xmas_rainbow_text(320, 226, xmas.from_page ? "CHRISTMAS TIME" : xmas_net_room_name(), 0.6);
             return;
         }
         var _host = (net.role == "host");
@@ -162,7 +241,7 @@ function xmas_net_draw_room()
         else body_text(134, _y + 2, "Your friend's game:", make_colour_rgb(190, 210, 255), fa_left);
         if (xmas.room != XROOM_USUAL) xmas_rainbow_text(400, _y, xmas_net_room_name(), 0.42);
         else hud_text(400, _y, "THE USUAL GAME", 0.42, fa_center);
-        if (_host && ((xmas.room == XROOM_WORD && xmas_word_net_old()) || (xmas.room == XROOM_RACE && xmas_race_net_old())))
+        if (_host && xmas_room_old(xmas.room))
         {
             draw_set_colour(make_colour_rgb(60, 10, 30));
             draw_roundrect(110, 254, 530, 296, false);
@@ -202,7 +281,18 @@ function xmas_net_event(_e)
             var _all = xmas_phrases();
             for (var _i = 0; _i < array_length(_all); _i++) if (string_replace_all(_all[_i], " ", "") == word) xmas.phrase = _all[_i];
             return true;
-        case "xroom": xmas.room = _e[$ "g"] ?? (_e.on ? XROOM_WONDERLAND : XROOM_USUAL); return true;
+        case "xroom":
+            xmas.room = _e[$ "g"] ?? (_e.on ? XROOM_WONDERLAND : XROOM_USUAL);
+            // (p and s: the page the host is on and what's chosen there. A copy older than these has no pages.)
+            xmas.room_page = _e[$ "p"] ?? "";
+            if (xmas.room_page != "" && !xmas.on) xmas_setup();
+            if (xmas.room_page == "xmas_pick") xmas.game_pick = _e.s;
+            if (xmas.room_page == "xmas_games") xmas.event = min(_e.s, array_length(xmas_events()) - 1);
+            return true;
+        case "xback":
+            // The friend's Esc on the cards: both go back.
+            if (net_mode == "host" && state == "online" && xmas.room_page == "xmas_games") xmas_page_go("xmas_pick");
+            return true;
         case "xw": xmas_event_net_event(_e); return true;
     }
     if (string_char_at(_e.t, 1) != "x") return false;
@@ -543,7 +633,7 @@ function xmas_event_net_carry_on()
     net_pause_peer = false;
 }
 
-/// Both PCs: back to the room, still connected.
+/// Both PCs: back to the room, still connected (on the page it was on: the cards, from CHRISTMAS TIME).
 function xmas_event_net_close()
 {
     with (obj_game)
@@ -665,5 +755,5 @@ function xmas_event_net_draw_keys(_again, _back)
 {
     if (obj_game.net_mode != "host") body_text(320, 298, "Waiting for your friend to go on...", make_colour_rgb(160, 255, 140), fa_center);
     else if ((obj_game.frame div 25) mod 2 == 0) hud_text(320, 296, xmas_hint_key("ENTER", "A") + ": " + _again, 0.42, fa_center);
-    if (_back) body_text(320, 324, xmas_hint_key("Esc", "B") + ": back to the room", make_colour_rgb(190, 210, 255), fa_center);
+    if (_back) body_text(320, 324, xmas_hint_key("Esc", "B") + ": back to " + ((obj_game.xmas.room_page != "") ? "the Hiss-mas Games" : "the room"), make_colour_rgb(190, 210, 255), fa_center);
 }
