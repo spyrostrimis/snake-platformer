@@ -264,7 +264,7 @@ function xmas_word_champion()
 /// One step of the state "xword" (obj_game). _pause: P, Esc or Start was pressed.
 function xmas_word_step(_menu, _pause)
 {
-    if (!is_undefined(xmas_word_online())) { xmas_word_net_step(_menu, _pause); return; }
+    if (!is_undefined(xmas_event_online())) { xmas_word_net_step(_menu, _pause); return; }
     var _c = obj_game.xmas.contest;
     if (_c.crown_t > 0)
     {

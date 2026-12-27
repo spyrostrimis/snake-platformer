@@ -10,15 +10,18 @@
 /// All of it hangs on to the ordinary online game from here (xmas_net_init), so nothing in the
 /// normal game had to change for it.
 ///
-/// In the room, the host chooses the game with Up / Down: the usual one, Winter Wonderland or LETTER
-/// HISS-TERIA (which has its own online part: see scr_xmas_word_net). If it
-/// isn't Christmas on the friend's PC (see XMAS_MODE), Christmas arrives there with the host's game.
+/// In the room, the host chooses the game with Up / Down: the usual one, Winter Wonderland, DOWNHILL HISS or
+/// LETTER HISS-TERIA. What these two Hiss-mas Games have in common online is at the end of this script; the
+/// rest of it is in scr_xmas_race_net and scr_xmas_word_net. If it isn't Christmas on the friend's PC (see XMAS_MODE), Christmas arrives there with the host's game.
 
 #macro XNET_MARK 0x584D         // the last two bytes of a packet with a Christmas part
 #macro XNET_NO_SEAT 65535
 #macro XROOM_USUAL 0            // the games of a room (xmas.room)
 #macro XROOM_WONDERLAND 1
 #macro XROOM_WORD 2
+#macro XROOM_RACE 3
+#macro XROOM_ORDER [XROOM_USUAL, XROOM_WONDERLAND, XROOM_RACE, XROOM_WORD]     // as Up / Down goes through them
+#macro XEVENT_MARK 0x5857       // the last two bytes of a packet with a part of a Hiss-mas Game
 #macro XNET_SLEIGH 65534
 #macro XNET_BOSS_ID 60000       // Sir Meltsalot's net_id: he isn't one of the room's own things
 
@@ -35,7 +38,10 @@ function xmas_net_init()
 {
     xmas.room = XROOM_USUAL;    // the room's game (the host's choice)
     xmas.room_sent = undefined; // what the friend was told
-    xmas_word_net_init();
+    xmas.event_serial = 0;      // counts the Hiss-mas Games played online, so a packet of an old one is known
+    // (In one of them there's no level to send. See also xmas_event_net_write.)
+    xmas.write_world = net_write_world;
+    net_write_world = function(_b) { if (state != "xword" && state != "xrace") xmas.write_world(_b); };
     xmas.peer_tick = -1;        // the newest Christmas part read
     xmas.shots_gone = {};       // joiner: snowballs already used up here
 
@@ -50,13 +56,14 @@ function xmas_net_init()
     net_apply_event = function(_e) { if (!xmas_net_event(_e)) xmas.net_apply_event(_e); };
 
     xmas.net_update = net_update;
-    net_update = function() { xmas_net_room(); xmas_word_net_check(); xmas.net_update(); };
+    net_update = function() { xmas_net_room(); xmas_event_net_check(); xmas.net_update(); };
 
     // Enter in the room: the game the host chose.
     xmas.new_game = new_game;
     new_game = function(_first_level = 0)
     {
         if (net_mode == "host" && state == "online" && xmas.room == XROOM_WORD) xmas_word_net_begin(_first_level);
+        else if (net_mode == "host" && state == "online" && xmas.room == XROOM_RACE) xmas_race_net_begin();
         else if (net_mode == "host" && state == "online" && xmas.room == XROOM_WONDERLAND && !xmas.playing) xmas_start();
         else xmas.new_game(_first_level);
     };
@@ -68,7 +75,7 @@ function xmas_net_init()
     {
         net_receive(_buf, _offset, _size);
         xmas_net_read(_buf, _offset, _size);
-        xmas_word_net_read(_buf, _offset, _size);
+        xmas_event_net_read(_buf, _offset, _size);
     };
 }
 
@@ -112,7 +119,12 @@ function xmas_net_room()
     if (xmas.on && !chat_open && !note_open)
     {
         var _menu = menu_input();
-        if (_menu.up || _menu.down) { xmas.room = (xmas.room + (_menu.down ? 1 : 2)) mod 3; play_sfx(sfx.select); }
+        if (_menu.up || _menu.down)
+        {
+            var _all = XROOM_ORDER, _n = array_length(_all);
+            xmas.room = _all[(array_get_index(_all, xmas.room) + (_menu.down ? 1 : _n - 1)) mod _n];
+            play_sfx(sfx.select);
+        }
     }
     if (xmas.room_sent != xmas.room) { xmas.room_sent = xmas.room; net_event({ t: "xroom", on: xmas.room == XROOM_WONDERLAND, g: xmas.room }); }     // (on: for copies older than g)
 }
@@ -150,17 +162,25 @@ function xmas_net_draw_room()
         else body_text(134, _y + 2, "Your friend's game:", make_colour_rgb(190, 210, 255), fa_left);
         if (xmas.room != XROOM_USUAL) xmas_rainbow_text(400, _y, xmas_net_room_name(), 0.42);
         else hud_text(400, _y, "THE USUAL GAME", 0.42, fa_center);
-        if (xmas.room == XROOM_WORD && _host && xmas_word_net_old())
+        if (_host && ((xmas.room == XROOM_WORD && xmas_word_net_old()) || (xmas.room == XROOM_RACE && xmas_race_net_old())))
         {
             draw_set_colour(make_colour_rgb(60, 10, 30));
             draw_roundrect(110, 254, 530, 296, false);
             draw_set_colour(c_white);
-            body_text(320, 267, "Your friend's copy of the game is too old for LETTER HISS-TERIA: send a new one.", make_colour_rgb(255, 200, 140), fa_center);
+            body_text(320, 267, "Your friend's copy of the game is too old for " + xmas_net_room_name() + ": send a new one.", make_colour_rgb(255, 200, 140), fa_center);
         }
     }
 }
 
-function xmas_net_room_name() { return (obj_game.xmas.room == XROOM_WORD) ? "LETTER HISS-TERIA" : "WINTER WONDERLAND"; }
+function xmas_net_room_name()
+{
+    switch (obj_game.xmas.room)
+    {
+        case XROOM_WORD: return "LETTER HISS-TERIA";
+        case XROOM_RACE: return "DOWNHILL HISS";
+    }
+    return "WINTER WONDERLAND";
+}
 
 // ---------- Things that happen once ----------
 
@@ -183,7 +203,7 @@ function xmas_net_event(_e)
             for (var _i = 0; _i < array_length(_all); _i++) if (string_replace_all(_all[_i], " ", "") == word) xmas.phrase = _all[_i];
             return true;
         case "xroom": xmas.room = _e[$ "g"] ?? (_e.on ? XROOM_WONDERLAND : XROOM_USUAL); return true;
-        case "xw": xmas_word_net_event(_e); return true;
+        case "xw": xmas_event_net_event(_e); return true;
     }
     if (string_char_at(_e.t, 1) != "x") return false;
     if (!xmas.playing) return true;
@@ -271,7 +291,7 @@ function xmas_net_heard(_n)
 /// Adds Christmas's part to a packet of _size bytes in _b (from _off). Returns its new size.
 function xmas_net_write(_b, _off, _size)
 {
-    if (state == "xword") return xmas_word_net_write(_b, _off, _size);
+    if (state == "xword" || state == "xrace") return xmas_event_net_write(_b, _off, _size);
     if (!xmas.playing || array_length(pl) != 2 || (state != "play" && state != "paused" && state != "clear")) return _size;
     var _from = _off + _size;
     buffer_seek(_b, buffer_seek_start, _from);
@@ -492,4 +512,158 @@ function xmas_net_cannons(_me, _mate, _seat, _aim, _charge)
         charge = _charge;
         kick *= 0.8;
     }
+}
+
+// ---------- The Hiss-mas Games online ----------
+// What the race and the word contest have in common. Each is a struct with a serial (HissRaceOnline and
+// HissWordOnline), which has write(_b) and read(_b) for its part of the packets, and heard(_e) for its events.
+// Those all go as { t: "xw", k: what, n: serial }.
+
+/// The Hiss-mas Game played online now, or undefined.
+function xmas_event_online()
+{
+    var _g = obj_game;
+    if (_g.net_mode == "") return undefined;
+    var _ev = (_g.state == "xword") ? _g.xmas.contest : ((_g.state == "xrace") ? _g.xmas.race : undefined);
+    return (is_struct(_ev) && variable_struct_exists(_ev, "serial")) ? _ev : undefined;
+}
+
+/// Frees it, with its music back to normal (obj_game).
+function xmas_event_net_free()
+{
+    if (music_id != -1) audio_sound_pitch(music_id, 1);
+    if (state == "xword") xmas_word_free(); else xmas_race_free();
+}
+
+/// Nobody has paused any more (obj_game).
+function xmas_event_net_carry_on()
+{
+    if (net_pause_me || net_pause_peer) audio_resume_all();
+    net_pause_me = false;
+    net_pause_peer = false;
+}
+
+/// Both PCs: back to the room, still connected.
+function xmas_event_net_close()
+{
+    with (obj_game)
+    {
+        xmas_event_net_carry_on();
+        xmas_event_net_free();
+        state = "online";
+        online_mode = "room";
+    }
+}
+
+/// This player goes back to the room, and the other one with it. (obj_game)
+function xmas_event_net_leave(_ev)
+{
+    play_sfx(sfx.select);
+    net_event({ t: "xw", k: "room", n: _ev.serial });
+    xmas_event_net_close();
+}
+
+/// Every step (obj_game, before net_update): the game ends if the connection is lost.
+function xmas_event_net_check()
+{
+    if ((state != "xword" && state != "xrace") || net_mode == "" || net.state == "connected") return;
+    audio_resume_all();
+    xmas_event_net_free();
+    state = "netlost";
+    stop_music();
+}
+
+/// Pauses _ev while either player has, with the keys to carry on or leave. True while it is paused. (obj_game)
+function xmas_event_net_paused(_ev, _menu, _pause)
+{
+    var _was = _ev.paused;
+    _ev.paused = net_pause_me || net_pause_peer;
+    if (_ev.paused != _was) { if (_ev.paused) audio_pause_all(); else audio_resume_all(); }
+    if (!_ev.paused) return false;
+    if (keyboard_check_pressed(ord("Q")) || any_pad_pressed(gp_select))
+    {
+        audio_resume_all();
+        xmas_event_net_free();
+        net_leave();
+    }
+    else if (net_pause_me && (_pause || _menu.ok)) net_pause(false);
+    return true;
+}
+
+/// One step while the chat or a note has the keyboard: the game goes on, as the friend's does (obj_game).
+function xmas_event_net_idle()
+{
+    if (is_undefined(xmas_event_online())) return;
+    var _none = { ok: false, back: false };
+    if (state == "xword") xmas_word_net_step(_none, false); else xmas_race_net_step(_none, false);
+}
+
+/// Event _e of a Hiss-mas Game, from the other PC (obj_game).
+function xmas_event_net_event(_e)
+{
+    if (_e.k == "start" || _e.k == "race")
+    {
+        if (net_mode != "client") return;
+        if (!xmas.on) xmas_setup();
+        if (_e.k == "race") xmas_race_net_open(_e.c, _e.s, _e.n); else xmas_word_net_open(_e.c, _e.l, _e.w, _e.n, _e.f);
+        return;
+    }
+    var _ev = xmas_event_online();
+    if (is_undefined(_ev) || _ev.serial != _e.n) return;
+    if (_e.k == "room") xmas_event_net_close(); else _ev.heard(_e);
+}
+
+/// Adds the game's part to a packet of _size bytes in _b (from _off). Returns its new size. (obj_game)
+function xmas_event_net_write(_b, _off, _size)
+{
+    var _ev = xmas_event_online();
+    if (is_undefined(_ev)) return _size;
+    buffer_poke(_b, _off, buffer_u8, 2);        // (a packet without a level: see net_receive)
+    var _from = _off + _size;
+    buffer_seek(_b, buffer_seek_start, _from);
+    buffer_write(_b, buffer_u16, _ev.serial);
+    buffer_write(_b, buffer_u32, net_tick_no);
+    _ev.write(_b);
+    buffer_write(_b, buffer_u16, buffer_tell(_b) - _from);
+    buffer_write(_b, buffer_u16, XEVENT_MARK);
+    return buffer_tell(_b) - _off;
+}
+
+/// Reads the game's part of a packet, if it has one. (obj_game)
+function xmas_event_net_read(_b, _off, _size)
+{
+    var _ev = xmas_event_online();
+    if (is_undefined(_ev) || _size < 20) return;
+    var _end = _off + _size - 4;
+    if (buffer_peek(_b, _end + 2, buffer_u16) != XEVENT_MARK) return;
+    var _len = buffer_peek(_b, _end, buffer_u16);
+    if (_len > _size - 4) return;
+    buffer_seek(_b, buffer_seek_start, _end - _len);
+    if (buffer_read(_b, buffer_u16) != _ev.serial) return;
+    var _tick = buffer_read(_b, buffer_u32);
+    if (_tick <= _ev.peer_tick) return;         // (late)
+    _ev.peer_tick = _tick;
+    _ev.read(_b);
+}
+
+/// The pause's screen: who has paused, and the keys. _who: the friend's snake.
+function xmas_event_net_draw_paused(_who)
+{
+    draw_set_colour(c_black);
+    draw_set_alpha(0.5);
+    draw_rectangle(0, 0, 640, 360, false);
+    draw_set_alpha(1);
+    draw_set_colour(c_white);
+    var _mine = obj_game.net_pause_me, _sn = obj_game.xmas.snakes[_who];
+    hud_text(320, 140, _mine ? "PAUSED" : "WAIT!", 0.9, fa_center);
+    if (obj_game.net_pause_peer) body_text(320, 184, _sn.nice + (_mine ? " has paused too: play carries on when you both do." : " has paused the game."), _sn.colour, fa_center);
+    body_text(320, 206, (_mine ? xmas_hint_key("P", "Start") + ": carry on    " : "") + xmas_hint_key("Q", "Back") + ": leave the online game", c_white, fa_center);
+}
+
+/// What to press on the results: only the host goes on (_again). _back: Esc goes back to the room.
+function xmas_event_net_draw_keys(_again, _back)
+{
+    if (obj_game.net_mode != "host") body_text(320, 298, "Waiting for your friend to go on...", make_colour_rgb(160, 255, 140), fa_center);
+    else if ((obj_game.frame div 25) mod 2 == 0) hud_text(320, 296, xmas_hint_key("ENTER", "A") + ": " + _again, 0.42, fa_center);
+    if (_back) body_text(320, 324, xmas_hint_key("Esc", "B") + ": back to the room", make_colour_rgb(190, 210, 255), fa_center);
 }

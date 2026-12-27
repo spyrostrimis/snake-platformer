@@ -1,5 +1,6 @@
 /// DOWNHILL HISS: the snowboard race of the HISS-MAS GAMES (see scr_xmas_games), for two snakes on
-/// one PC. Seen from above, down the screen; the screen splits left and right, one half a snake.
+/// one PC (on two PCs: see scr_xmas_race_net). Seen from above, down the screen; the screen splits
+/// left and right, one half a snake.
 /// It looks like Winter Wonderland: the game's own snakes, night sky, mountains, ground and trees.
 ///
 /// The whole race is one struct, obj_game.xmas.race (HissRace), played while obj_game's state is
@@ -16,7 +17,7 @@
 #macro RACE_LEN 19000           // how long the slope is (a bit over a minute)
 #macro RACE_SIDE 176            // half the width of the slope; deep snow after it
 #macro RACE_EDGE 194            // no snake gets further out than this
-#macro RACE_VIEW_W 400          // what each half shows of the slope (320 x 360 of the HUD's units)
+#macro RACE_VIEW_W 400          // what each half shows of the slope (320 x 360 of the HUD's units; see view_w)
 #macro RACE_VIEW_H 450
 #macro RACE_HORIZON 88         // the sky and the mountains take this much of the top of the view
 #macro RACE_ROW 200             // the things on the slope are kept in rows this high
@@ -61,7 +62,11 @@ function xmas_race_free()
 }
 
 /// One step of the state "xrace" (obj_game). _pause: P, Esc or Start was pressed.
-function xmas_race_step(_menu, _pause) { xmas_event_step(obj_game.xmas.race, _menu, _pause, xmas_race_start, xmas_race_free); }
+function xmas_race_step(_menu, _pause)
+{
+    if (!is_undefined(xmas_event_online())) xmas_race_net_step(_menu, _pause);
+    else xmas_event_step(obj_game.xmas.race, _menu, _pause, xmas_race_start, xmas_race_free);
+}
 
 /// Draws the race over the whole screen (obj_game's Draw GUI, 640 x 360).
 function xmas_race_draw() { obj_game.xmas.race.draw(); }
@@ -71,6 +76,7 @@ function xmas_race_draw() { obj_game.xmas.race.draw(); }
 function HissRace(_first, _seed) : HissEvent() constructor
 {
     seed = _seed;
+    view_w = RACE_VIEW_W;       // how much of the slope a view is wide
     end_t = 0;                  // steps since both were down
     first_t = 0;                // steps since the first one was
     surf = [-1, -1];
@@ -230,6 +236,10 @@ function HissRace(_first, _seed) : HissEvent() constructor
     /// A word over snake _p's half.
     static tell = function(_p, _text, _col = c_white, _time = 70) { _p.note = _text; _p.note_t = _time; _p.note_col = _col; };
 
+    /// The keys of snake _p: what is held and pressed, and which set they are ("p1" or "p2").
+    static controls = function(_p) { return read_controls(_p.pid, 2); };
+    static key_set = function(_p) { return (_p.pid == 0) ? "p1" : "p2"; };
+
     static crash = function(_p, _time = 50, _text = "OUCH!")
     {
         _p.crash_t = _time;
@@ -271,7 +281,13 @@ function HissRace(_first, _seed) : HissEvent() constructor
         var _a = riders[0], _b = riders[1];
         if (_a.time >= 0 || _b.time >= 0) first_t++;
         if (_a.time >= 0 && _b.time >= 0) end_t++;
-        if (end_t < 110 && first_t < RACE_WAIT) return;
+        if (end_t >= 110 || first_t >= RACE_WAIT) finish();
+    };
+
+    /// The race is over: who won, and on to the results.
+    static finish = function()
+    {
+        var _a = riders[0], _b = riders[1];
         phase = "over";
         balls = [];
         clods = [];
@@ -285,7 +301,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
     /// One step of snake _p.
     static move = function(_p)
     {
-        var _in = read_controls(_p.pid, 2);
+        var _in = controls(_p);
         var _playing = phase == "go" && _p.time < 0;
         if (_p.note_t > 0) _p.note_t--;
         if (_p.shake > 0) _p.shake--;
@@ -358,14 +374,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
 
         touch(_p, _from);
 
-        // Its tracks, and the snow it throws up in a turn.
-        if (t mod 3 == 0 && _p.v > 0.5)
-        {
-            array_push(_p.trail, { x: _p.x, y: _p.y, on: _p.air == "" });
-            if (array_length(_p.trail) > 60) array_delete(_p.trail, 0, 1);
-        }
-        if (_p.air == "" && abs(_p.ang) > 30 && _p.v > 2 && t mod 2 == 0) puff(_p.x - sign(_p.ang) * 8, _p.y, 1, c_white, 1.6);
-        if (_p.boost_t > 0 && t mod 2 == 0) puff(_p.x, _p.y - 8, 1, make_colour_rgb(255, 220, 60), 1.6);
+        wake(_p);
 
         // The finish.
         if (_playing && _p.y >= RACE_LEN)
@@ -380,6 +389,18 @@ function HissRace(_first, _seed) : HissEvent() constructor
             for (var _i = -2; _i <= 2; _i++) puff(_i * 60, RACE_LEN, 14, make_colour_hsv(irandom(255), 170, 255), 4);
         }
         camera(_p);
+    };
+
+    /// Its tracks, and the snow it throws up in a turn.
+    static wake = function(_p)
+    {
+        if (t mod 3 == 0 && _p.v > 0.5)
+        {
+            array_push(_p.trail, { x: _p.x, y: _p.y, on: _p.air == "" });
+            if (array_length(_p.trail) > 60) array_delete(_p.trail, 0, 1);
+        }
+        if (_p.air == "" && abs(_p.ang) > 30 && _p.v > 2 && t mod 2 == 0) puff(_p.x - sign(_p.ang) * 8, _p.y, 1, c_white, 1.6);
+        if (_p.boost_t > 0 && t mod 2 == 0) puff(_p.x, _p.y - 8, 1, make_colour_rgb(255, 220, 60), 1.6);
     };
 
     static camera = function(_p)
@@ -435,12 +456,10 @@ function HissRace(_first, _seed) : HissEvent() constructor
                         // It goes to pieces, and comes together again later.
                         if (_o.hit_t == 0 && _dx < 21 && _dy < 11 && _p.z < 38 && _p.safe_t == 0)
                         {
-                            _o.hit_t = 500;
-                            if (!array_contains(broken, _o)) array_push(broken, _o);
+                            break_man(_o);
                             _p.v *= 0.4;
                             _p.boost_t = 0;
                             _p.shake = 6;
-                            puff(_o.x, _o.y - 16, 30, c_white, 3.4);
                             sound("smash");
                             tell(_p, "SORRY, SNOWMAN!");
                         }
@@ -482,6 +501,13 @@ function HissRace(_first, _seed) : HissEvent() constructor
         }
     };
 
+    static break_man = function(_o)
+    {
+        _o.hit_t = 500;
+        if (!array_contains(broken, _o)) array_push(broken, _o);
+        puff(_o.x, _o.y - 16, 30, c_white, 3.4);
+    };
+
     /// The present snake _p gets: more often a gust of speed when it's behind.
     static present = function(_p)
     {
@@ -502,16 +528,25 @@ function HissRace(_first, _seed) : HissEvent() constructor
         else if (_what == 0)
         {
             // (Too far away, it melts on the way.)
-            var _far = point_distance(_p.x, _p.y, _to.x, _to.y) > RACE_BALL_FAR;
-            array_push(balls, { x: _p.x, y: _p.y, to: _to.pid, life: _far ? 45 : 320, far: _far });
-            sound("throw_");
+            throw_ball(_p, point_distance(_p.x, _p.y, _to.x, _to.y) > RACE_BALL_FAR);
         }
         else
         {
-            array_push(storms, { x: _p.x, y: _p.y, dir: (_to.y >= _p.y) ? 1 : -1, to: _to.pid, life: 600, hit: false });
-            xmas_sfx("storm");
+            send_storm(_p, (_to.y >= _p.y) ? 1 : -1);
             tell(_p, "BLIZZARD!", make_colour_rgb(190, 230, 255), 50);
         }
+    };
+
+    static throw_ball = function(_p, _far)
+    {
+        array_push(balls, { x: _p.x, y: _p.y, to: 1 - _p.pid, life: _far ? 45 : 320, far: _far });
+        sound("throw_");
+    };
+
+    static send_storm = function(_p, _dir)
+    {
+        array_push(storms, { x: _p.x, y: _p.y, dir: _dir, to: 1 - _p.pid, life: 600, hit: false });
+        xmas_sfx("storm");
     };
 
     /// Snake _p's tail, swung up, comes down into the snow: it brakes, and the snow flies back up the
@@ -521,6 +556,12 @@ function HissRace(_first, _seed) : HissEvent() constructor
         if (_p.air != "") { _p.dig_t = 0; _p.brake_t = 0; return; }
         _p.v *= RACE_BRAKE;
         _p.shake = max(_p.shake, 4);
+        throw_snow(_p);
+    };
+
+    /// The snow that snake _p's tail throws back.
+    static throw_snow = function(_p)
+    {
         var _x = _p.x - dsin(_p.ang) * 58, _y = _p.y - dcos(_p.ang) * 58;
         for (var _i = -4; _i <= 4; _i++)
         {
@@ -541,18 +582,21 @@ function HissRace(_first, _seed) : HissEvent() constructor
             _c.y += _c.vy;
             if (_p.time < 0 && _p.crash_t == 0 && _p.z < 30 && point_distance(_c.x, _c.y, _p.x, _p.y) < 22)
             {
-                if (_p.face_t < RACE_FACE)
-                {
-                    _p.face_t = RACE_FACE + 14;         // (the last steps it slides off)
-                    sound("splash");
-                    sound("squelch");
-                    tell(riders[1 - _c.to], "BULLSEYE!", make_colour_rgb(160, 255, 140), 60);
-                }
+                if (_p.face_t < RACE_FACE) blind(_p);
                 puff(_c.x, _c.y, 8);
                 _c.life = 0;
             }
             if (--_c.life <= 0) array_delete(clods, _i, 1);
         }
+    };
+
+    /// Snow in snake _p's face.
+    static blind = function(_p)
+    {
+        _p.face_t = RACE_FACE + 14;         // (the last steps it slides off)
+        sound("splash");
+        sound("squelch");
+        tell(riders[1 - _p.pid], "BULLSEYE!", make_colour_rgb(160, 255, 140), 60);
     };
 
     /// The blizzards: straight on, whatever the other snake does. It can steer out of the way.
@@ -565,16 +609,22 @@ function HissRace(_first, _seed) : HissEvent() constructor
             if (!_b.hit && _p.time < 0 && _p.crash_t == 0 && _p.safe_t == 0 && abs(_p.x - _b.x) < RACE_BLIZ_W / 2 + 6 && abs(_p.y - _b.y) < 55)
             {
                 _b.hit = true;
-                _p.v *= RACE_BLIZ_SLOW;
-                _p.slow_t = RACE_BLIZ_TIME;
-                _p.shake = 8;
-                sound("hiss");
-                tell(_p, "BRRR!", make_colour_rgb(190, 230, 255));
+                freeze(_p);
             }
             // (Once well past the other snake, it's over.)
             if ((_b.y - _p.y) * _b.dir > 300) _b.life = min(_b.life, 20);
             if (--_b.life <= 0) array_delete(storms, _i, 1);
         }
+    };
+
+    /// A blizzard has caught snake _p.
+    static freeze = function(_p)
+    {
+        _p.v *= RACE_BLIZ_SLOW;
+        _p.slow_t = RACE_BLIZ_TIME;
+        _p.shake = 8;
+        sound("hiss");
+        tell(_p, "BRRR!", make_colour_rgb(190, 230, 255));
     };
 
     /// Where snake _p's head and the pieces of its body are, as drawn: [x, y] each.
@@ -615,23 +665,34 @@ function HissRace(_first, _seed) : HissEvent() constructor
         var _who = -1;
         if (abs(_fa - _fb) > 0.4) _who = (_fa > _fb) ? 0 : 1;
         else if (_ia != _ib) _who = (_ia < _ib) ? 0 : 1;
+        var _x = (_pa[_ia][0] + _pb[_ib][0]) / 2, _y = (_pa[_ia][1] + _pb[_ib][1]) / 2;
+        if (_who < 0) { bounce(_s, _x, _y); return; }
+        var _at = (_who == 0) ? _ib : _ia, _away = (_who == 0) ? _s : -_s;
+        knock(_who, _away, (_at < 3) ? _away : -_away, 25 - _near, _x, _y);
+    };
+
+    /// Just as hard from both sides: they only bounce apart. (Snake 1 is on side _s; they touch at _x, _y.)
+    static bounce = function(_s, _x, _y)
+    {
+        riders[0].kick = -_s * 3;
+        riders[1].kick = _s * 3;
+        bump_t = 16;
         sound("bonk");
-        puff((_pa[_ia][0] + _pb[_ib][0]) / 2, (_pa[_ia][1] + _pb[_ib][1]) / 2, 14);
-        if (_who < 0)
-        {
-            // Just as hard from both sides: they only bounce apart.
-            _a.kick = -_s * 3;
-            _b.kick = _s * 3;
-            bump_t = 16;
-            return;
-        }
-        var _hit = riders[1 - _who], _at = (_who == 0) ? _ib : _ia, _away = (_who == 0) ? _s : -_s;
-        _hit.x += _away * (25 - _near);
+        puff(_x, _y, 14);
+    };
+
+    /// Snake _who hits the other one: it goes _push pixels to side _away, and is thrown round to side _dir.
+    static knock = function(_who, _away, _dir, _push, _x, _y)
+    {
+        var _hit = riders[1 - _who];
+        _hit.x += _away * _push;
         _hit.kick = _away * 3;
         _hit.hit_t = RACE_HIT;
-        _hit.hit_dir = (_at < 3) ? _away : -_away;
+        _hit.hit_dir = _dir;
         _hit.shake = max(_hit.shake, 10);
         bump_t = RACE_HIT + 25;
+        sound("bonk");
+        puff(_x, _y, 14);
         tell(_hit, "WHOA!", make_colour_rgb(255, 170, 120), 45);
         tell(riders[_who], "GOTCHA!", make_colour_rgb(160, 255, 140), 45);
         sound("whip");
@@ -667,33 +728,37 @@ function HissRace(_first, _seed) : HissEvent() constructor
 
     static draw = function()
     {
-        // Each half on a surface of its own, twice the size of the HUD's units: sharp at 1280 x 720.
-        for (var _i = 0; _i < 2; _i++)
-        {
-            if (!surface_exists(surf[_i])) surf[_i] = surface_create(640, 720);
-            var _m = matrix_get(matrix_world);
-            surface_set_target(surf[_i]);
-            matrix_set(matrix_world, matrix_build(0, 0, 0, 0, 0, 0, 640 / RACE_VIEW_W, 640 / RACE_VIEW_W, 1));
-            draw_slope(riders[_i]);
-            surface_reset_target();
-            matrix_set(matrix_world, _m);
-            // (Without blending: what is see-through in it was blended with the snow already.)
-            gpu_set_blendenable(false);
-            draw_surface_ext(surf[_i], _i * 320, 0, 0.5, 0.5, 0, c_white, 1);
-            gpu_set_blendenable(true);
-        }
+        for (var _i = 0; _i < 2; _i++) draw_view(_i, _i * 320);
         if (phase == "over") { draw_over(); return; }
         if (!paused) for (var _i = 0; _i < 2; _i++) draw_hud(riders[_i], _i * 320);
         draw_middle();
         if (paused) draw_paused();
     };
 
+    /// Snake _i's view, from _x on: on a surface of its own, twice the size of the HUD's units, so it's
+    /// sharp at 1280 x 720.
+    static draw_view = function(_i, _x)
+    {
+        var _s = 640 / RACE_VIEW_W;
+        if (!surface_exists(surf[_i])) surf[_i] = surface_create(view_w * _s, 720);
+        var _m = matrix_get(matrix_world);
+        surface_set_target(surf[_i]);
+        matrix_set(matrix_world, matrix_build(0, 0, 0, 0, 0, 0, _s, _s, 1));
+        draw_slope(riders[_i]);
+        surface_reset_target();
+        matrix_set(matrix_world, _m);
+        // (Without blending: what is see-through in it was blended with the snow already.)
+        gpu_set_blendenable(false);
+        draw_surface_ext(surf[_i], _x, 0, 0.5, 0.5, 0, c_white, 1);
+        gpu_set_blendenable(true);
+    };
+
     /// The slope as snake _p sees it, coming down from the mountains at the top of the view.
     static draw_slope = function(_p)
     {
-        var _cx = _p.cam_x - RACE_VIEW_W / 2 + ((_p.shake > 0) ? irandom_range(-3, 3) : 0);
+        var _cx = _p.cam_x - view_w / 2 + ((_p.shake > 0) ? irandom_range(-3, 3) : 0);
         var _cy = _p.cam_y + ((_p.shake > 0) ? irandom_range(-3, 3) : 0);
-        var _bottom = _cy + RACE_VIEW_H, _w = RACE_VIEW_W, _hor = RACE_HORIZON;
+        var _bottom = _cy + RACE_VIEW_H, _w = view_w, _hor = RACE_HORIZON;
         draw_sky(_p, _cx);
 
         // The snow in the moonlight, lighter further down.
@@ -801,11 +866,11 @@ function HissRace(_first, _seed) : HissEvent() constructor
         draw_vertex_colour(0, RACE_VIEW_H, _night, 0.5);
         draw_vertex_colour(_w, RACE_VIEW_H, _night, 0.5);
         draw_primitive_end();
-        for (var _i = 0; _i < 44; _i++)
+        for (var _i = 0; _i < 44 * _w / RACE_VIEW_W; _i++)
         {
             var _z = 0.35 + (_i mod 10) * 0.075;
             var _x = _i * 137.5 + sin(t * 0.015 + _i) * 22 - _cx * _z, _y = _i * 71.3 + t * (0.7 + _z) - _cy * _z * 0.5;
-            _x = ((_x mod 420) + 420) mod 420 - 10;
+            _x = ((_x mod (_w + 20)) + _w + 20) mod (_w + 20) - 10;
             _y = ((_y mod 470) + 470) mod 470 - 10;
             draw_sprite_ext(spr_xmas_flake, 0, _x, _y, _z * 0.75, _z * 0.75, t * 0.8 + _i * 40, c_white, 0.35 + _z * 0.5);
         }
@@ -814,9 +879,9 @@ function HissRace(_first, _seed) : HissEvent() constructor
         if (_p.boost_t > 0)
         {
             draw_set_alpha(0.6);
-            for (var _i = 0; _i < 14; _i++)
+            for (var _i = 0; _i < 14 * _w / RACE_VIEW_W; _i++)
             {
-                var _x = (_i * 97 + (t div 4) * 53) mod RACE_VIEW_W, _y = RACE_VIEW_H - ((_i * 131 + t * 26) mod (RACE_VIEW_H - _hor));
+                var _x = (_i * 97 + (t div 4) * 53) mod _w, _y = RACE_VIEW_H - ((_i * 131 + t * 26) mod (RACE_VIEW_H - _hor));
                 draw_line_width(_x, _y, _x, _y + 50, 2);
             }
             draw_set_alpha(1);
@@ -867,10 +932,11 @@ function HissRace(_first, _seed) : HissEvent() constructor
         {
             draw_set_colour([make_colour_rgb(120, 160, 222), make_colour_rgb(222, 236, 253), c_white][_l]);
             draw_set_alpha(_q);
-            for (var _i = 0; _i < array_length(_spots); _i++)
+            // (A wide view has the spots more than once, the snake in the middle of them.)
+            for (var _ox = (RACE_VIEW_W - view_w) / 2; _ox < view_w; _ox += RACE_VIEW_W) for (var _i = 0; _i < array_length(_spots); _i++)
             {
                 var _s = _spots[_i];
-                draw_circle(_s[0] - ((_l == 2) ? _s[2] * 0.16 : 0), _s[1] + _down - ((_l == 2) ? _s[2] * 0.18 : 0), max(2, _s[2] * [1.05, 1, 0.72][_l]), false);
+                draw_circle(_ox + _s[0] - ((_l == 2) ? _s[2] * 0.16 : 0), _s[1] + _down - ((_l == 2) ? _s[2] * 0.18 : 0), max(2, _s[2] * [1.05, 1, 0.72][_l]), false);
             }
         }
         draw_set_alpha(1);
@@ -883,10 +949,10 @@ function HissRace(_first, _seed) : HissEvent() constructor
     /// Winter Wonderland's night sky and mountains (see obj_xmas_back), behind the top of the slope.
     static draw_sky = function(_p, _cx)
     {
-        var _w = RACE_VIEW_W, _h = RACE_HORIZON;
+        var _w = view_w, _h = RACE_HORIZON;
         var _c1 = make_colour_rgb(17, 22, 66), _c2 = make_colour_rgb(68, 88, 180);
         draw_rectangle_colour(0, 0, _w, _h + 4, _c1, _c1, _c2, _c2, false);
-        for (var _i = 0; _i < 26; _i++)
+        for (var _i = 0; _i < 26 * _w / RACE_VIEW_W; _i++)
         {
             draw_set_alpha(0.35 + 0.45 * abs(sin(t * 0.02 + _i * 1.7)));
             draw_set_colour((_i mod 5 == 0) ? make_colour_rgb(255, 230, 170) : c_white);
@@ -919,23 +985,27 @@ function HissRace(_first, _seed) : HissEvent() constructor
         draw_circle(_mx + 7, _my + 4, 5, false);
         draw_set_colour(c_white);
         // (The mountains are far away: at half their size.)
-        draw_sprite_ext(spr_xmas_bg_far, 0, -60 - _cx * 0.1 + sprite_get_xoffset(spr_xmas_bg_far) * 0.5, _h - 100 + sprite_get_yoffset(spr_xmas_bg_far) * 0.5, 0.5, 0.5, 0, c_white, 1);
-        draw_sprite_ext(spr_xmas_bg_near, 0, -60 - _cx * 0.2 + sprite_get_xoffset(spr_xmas_bg_near) * 0.5, _h - 44 + sprite_get_yoffset(spr_xmas_bg_near) * 0.5, 0.5, 0.5, 0, c_white, 1);
+        for (var _x = -60; _x < _w; _x += 512)
+        {
+            draw_sprite_ext(spr_xmas_bg_far, 0, _x - _cx * 0.1 + sprite_get_xoffset(spr_xmas_bg_far) * 0.5, _h - 100 + sprite_get_yoffset(spr_xmas_bg_far) * 0.5, 0.5, 0.5, 0, c_white, 1);
+            draw_sprite_ext(spr_xmas_bg_near, 0, _x - _cx * 0.2 + sprite_get_xoffset(spr_xmas_bg_near) * 0.5, _h - 44 + sprite_get_yoffset(spr_xmas_bg_near) * 0.5, 0.5, 0.5, 0, c_white, 1);
+        }
     };
 
     /// The edge of the slope on side _s (-1 left, 1 right): deep white snow with its blue shadow, then
     /// the level's own frozen earth.
     static draw_bank = function(_s, _cx, _cy)
     {
-        var _edge = RACE_EDGE + 8;
+        var _edge = RACE_EDGE + 8, _tiles = ceil((view_w / 2 - 126) / 32) + 1;
         for (var _y = floor((_cy + RACE_HORIZON) / 32) * 32; _y < _cy + RACE_VIEW_H; _y += 32)
         {
             var _top = max(0, _cy + RACE_HORIZON - _y);
-            for (var _k = 0; _k < 4; _k++)
+            for (var _k = 0; _k < _tiles; _k++)
             {
                 var _x = (_s > 0) ? _edge + _k * 32 : -_edge - (_k + 1) * 32;
-                if (_x - _cx > RACE_VIEW_W || _x - _cx < -32) continue;
-                draw_sprite_part_ext(spr_xmas_tiles, 0, (abs(_y / 32 + _k) mod 2 == 0) ? 64 : 96, _top, 32, 32 - _top, _x - _cx, _y + _top - _cy, 1, 1, c_white, 1);
+                if (_x - _cx > view_w || _x - _cx < -32) continue;
+                // (A little less than the whole tile: its neighbour in the picture mustn't show at its edge.)
+                draw_sprite_part_ext(spr_xmas_tiles, 0, ((abs(_y / 32 + _k) mod 2 == 0) ? 64 : 96) + 0.25, _top, 31.5, 32 - _top, _x - _cx, _y + _top - _cy, 32 / 31.5, 1, c_white, 1);
             }
         }
         var _cols = [make_colour_rgb(143, 189, 236), make_colour_rgb(246, 251, 255)];
@@ -996,7 +1066,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
     static draw_thing = function(_o, _p, _cx, _cy)
     {
         var _x = _o.x - _cx, _y = _o.y - _cy, _a = haze(_y);
-        if (_x < -100 || _x > RACE_VIEW_W + 100) return;
+        if (_x < -100 || _x > view_w + 100) return;
         switch (_o.kind)
         {
             case "edge": draw_sprite_ext(_o.spr, 0, _x, _y, _o.size, 1, 0, c_white, _a); break;
@@ -1098,7 +1168,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
         if (_in > 0) draw_dug(_x - dsin(_p.ang) * (58 + 10 * _in), _y - dcos(_p.ang) * (58 + 10 * _in), _in, _a);
         // (In a blizzard's cold.)
         if (_p.slow_t > 0) for (var _i = 0; _i < 6; _i++) draw_sprite_ext(spr_xmas_flake, 0, _x - _dx + dcos(t * 5 + _i * 60) * 24, _y - _z - _dy + dsin(t * 5 + _i * 60) * 30, 0.8, 0.8, t * 4, c_white, _a * min(1, _p.slow_t / 20));
-        hud_text(_x - _dx * 4.7, _y - _z - _dy * 4.7 - 10, "P" + string(_p.pid + 1), 0.3, fa_center, _skin.colour, _a);
+        hud_text(_x - _dx * 4.7, _y - _z - _dy * 4.7 - 10, label(_p.pid), 0.3, fa_center, _skin.colour, _a);
     };
 
     /// The hole a tail makes in the snow at (_x, _y), and the snow heaped up round it.
@@ -1115,25 +1185,27 @@ function HissRace(_first, _seed) : HissEvent() constructor
         draw_set_alpha(1);
     };
 
-    /// Snake _p's half of the HUD, from _ox on, laid out like the levels' HUD.
-    static draw_hud = function(_p, _ox)
+    /// Snake _p's HUD, _w wide from _ox on, laid out like the levels' HUD: in its half, or (_all) on the
+    /// whole screen, with the candy cane on the right.
+    static draw_hud = function(_p, _ox, _w = 320, _all = false)
     {
         var _g = obj_game;
         var _sn = _g.xmas.snakes[_p.who], _other = riders[1 - _p.pid];
         var _gold = make_colour_rgb(255, 230, 120);
-        var _m = _ox + 160, _s = 320 / RACE_VIEW_W, _x = _ox + ((_p.pid == 0) ? 10 : 18);
+        var _left = _all || _p.pid == 0;
+        var _m = _ox + _w / 2, _s = 320 / RACE_VIEW_W, _x = _ox + (_left ? 10 : 18);
         // Its place, in the top corner (the time is between the halves).
         if (phase != "ready")
         {
             var _lead = _p.time >= 0 ? (_other.time < 0 || _p.time <= _other.time) : (_other.time < 0 && _p.y >= _other.y);
-            var _px = (_p.pid == 0) ? 10 : 630, _al = (_p.pid == 0) ? fa_left : fa_right;
+            var _px = _left ? 10 : 630, _al = _left ? fa_left : fa_right;
             hud_text(_px, 6, _lead ? "1ST" : "2ND", 0.62, _al, _lead ? _gold : c_white);
         }
         // Its head and its speed, bottom left.
         draw_sprite_ext(_sn.head, 0, _x + 14, 340, 0.75, 0.75, 0, c_white, 1);
         hud_text(_x + 34, 328, string(round(_p.v * 14)) + " KM/H", 0.42);
         // Its present and the key for it, bottom right.
-        var _ix = _ox + 284;
+        var _ix = _ox + _w - (_all ? 72 : 36);
         draw_set_colour(make_colour_rgb(20, 24, 60));
         draw_set_alpha(0.6);
         draw_roundrect(_ix - 18, 316, _ix + 18, 352, false);
@@ -1143,7 +1215,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
         {
             var _sc = 0.85 + max(0, _p.item_t - 24) * 0.035;
             draw_sprite_ext(spr_xmas_item, _p.item, _ix, 334, _sc, _sc, 0, c_white, 1);
-            hud_text(_ix, 301, xmas_first_key((_p.pid == 0) ? "p1" : "p2", "tongue"), 0.28, fa_center, _gold);
+            hud_text(_ix, 301, xmas_first_key(key_set(_p), "tongue"), 0.28, fa_center, _gold);
             if (_p.item_t > 0) draw_sparkle(_ix, 334, 1 - _p.item_t / 40);
         }
         // Its tail: ready, or how long until it is.
@@ -1166,12 +1238,12 @@ function HissRace(_first, _seed) : HissEvent() constructor
             draw_set_alpha(1);
             draw_set_colour(c_white);
         }
-        else hud_text(_tx, 301, xmas_first_key((_p.pid == 0) ? "p1" : "p2", "parry"), 0.28, fa_center, _gold);
+        else hud_text(_tx, 301, xmas_first_key(key_set(_p), "parry"), 0.28, fa_center, _gold);
         // The other snake, when it's out of this view: where, and how far.
         var _oy = (_other.y - _p.cam_y) * _s, _far = round(abs(_other.y - _p.y) / 20), _up = _oy < RACE_HORIZON * _s;
         if (phase == "go" && _other.time < 0 && _p.time < 0 && (_up || _oy > 384))
         {
-            var _ax = clamp(_m + (_other.x - _p.cam_x) * _s, _ox + 100, _ox + 220), _ay = _up ? 51 : 330;
+            var _ax = clamp(_m + (_other.x - _p.cam_x) * _s, _ox + 100, _ox + _w - 100), _ay = _up ? 51 : 330;
             draw_set_colour(make_colour_rgb(16, 26, 64));
             draw_triangle(_ax - 9, _ay + (_up ? -10 : 10), _ax + 9, _ay + (_up ? -10 : 10), _ax, _ay + (_up ? -21 : 21), false);
             draw_set_colour(_g.snakes[_other.who].colour);
@@ -1186,7 +1258,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
             var _snow = _i >= array_length(balls), _b = _snow ? storms[_i - array_length(balls)] : balls[_i];
             if (_b.to != _p.pid || (_snow && (_b.hit || (_b.y - _p.y) * _b.dir > 60))) continue;
             var _by = clamp((_b.y - _p.cam_y) * _s, 100, 300);
-            if ((t div 6) mod 2 == 0) hud_text(clamp(_m + (_b.x - _p.cam_x) * _s, _ox + 30, _ox + 290), _by - 26, "!", 0.8, fa_center, _snow ? make_colour_rgb(120, 215, 255) : make_colour_rgb(255, 90, 90));
+            if ((t div 6) mod 2 == 0) hud_text(clamp(_m + (_b.x - _p.cam_x) * _s, _ox + 30, _ox + _w - 30), _by - 26, "!", 0.8, fa_center, _snow ? make_colour_rgb(120, 215, 255) : make_colour_rgb(255, 90, 90));
         }
         if (_p.note_t > 0) hud_text(_m, 176 - (1 - min(1, _p.note_t / 30)) * 14, _p.note, 0.5, fa_center, _p.note_col, min(1, _p.note_t / 15));
         else if (_p.time >= 0) hud_text(_m, 178, race_time(_p.time), 0.5, fa_center, _gold);
@@ -1221,28 +1293,29 @@ function HissRace(_first, _seed) : HissEvent() constructor
         draw_set_colour(c_white);
     };
 
-    /// Between the halves: the time, and a candy cane that shows how far down each snake is.
-    static draw_middle = function()
+    /// Between the halves: the time, and a candy cane that shows how far down each snake is. (With one
+    /// view on the whole screen the cane is at _x, on the right.)
+    static draw_middle = function(_x = 320)
     {
         draw_set_colour(make_colour_rgb(16, 26, 64));
-        draw_rectangle(318, 0, 321, 360, false);
-        draw_roundrect_ext(313, 38, 327, 330, 12, 12, false);
+        if (_x == 320) draw_rectangle(318, 0, 321, 360, false);
+        draw_roundrect_ext(_x - 7, 38, _x + 7, 330, 12, 12, false);
         draw_set_colour(c_white);
-        draw_rectangle(315, 42, 324, 326, false);
+        draw_rectangle(_x - 5, 42, _x + 4, 326, false);
         draw_set_colour(make_colour_rgb(226, 40, 60));
         for (var _y = 42; _y < 320; _y += 16)
         {
-            draw_triangle(315, _y + 7, 324.5, _y, 324.5, _y + 8, false);
-            draw_triangle(315, _y + 7, 324.5, _y + 8, 315, _y + 15, false);
+            draw_triangle(_x - 5, _y + 7, _x + 4.5, _y, _x + 4.5, _y + 8, false);
+            draw_triangle(_x - 5, _y + 7, _x + 4.5, _y + 8, _x - 5, _y + 15, false);
         }
         draw_set_colour(c_white);
         hud_text(320, 8, race_time((phase == "ready") ? 0 : t), 0.5, fa_center);
-        draw_sprite_ext(spr_xmas_cup, 0, 320, 352, 0.5, 0.5, 0, c_white, 1);
+        draw_sprite_ext(spr_xmas_cup, 0, _x, 352, 0.5, 0.5, 0, c_white, 1);
         for (var _i = 0; _i < 2; _i++)
         {
             var _p = riders[_i];
             var _y = 52 + clamp(_p.y / RACE_LEN, 0, 1) * 258, _s = (_i == 0) ? 1 : -1;
-            draw_sprite_ext(obj_game.xmas.snakes[_p.who].head, 0, 320 - _s * 15, _y, _s * 0.55, 0.55, 0, c_white, 1);
+            draw_sprite_ext(obj_game.xmas.snakes[_p.who].head, 0, _x - _s * 15, _y, _s * 0.55, 0.55, 0, c_white, 1);
         }
     };
 

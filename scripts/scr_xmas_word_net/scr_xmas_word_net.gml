@@ -9,35 +9,18 @@
 ///    30 times a second it sends them all, and the friend's PC only moves them on in between;
 ///  - so the friend's snake asks for a letter (or the mushroom), and the host gives it to whoever was first.
 ///    Meanwhile it's already on its way into the mouth there. Both PCs fill the words from the host's "take".
-/// What must not get lost goes as the game's own numbered events, all { t: "xw", k: what }. Sounds and bits
-/// of snow go along in the packets (fx), a few times each, as it doesn't matter if one gets lost.
+/// What must not get lost goes as the game's own numbered events, all { t: "xw", k: what } (see "The Hiss-mas
+/// Games online" in scr_xmas_net, which has all that isn't only the contest's). Sounds and bits of
+/// snow go along in the packets (fx), a few times each, as it doesn't matter if one gets lost.
 ///
 /// Changing scr_xmas_word: new things in a level work online by themselves if they're only platforms, words,
 /// numbers and the kinds of things there are. Something new that moves or can be taken needs its part here, in
 /// write_world, read_world and a step_... of its own. In both cases raise NET_VERSION (scr_net): the two
 /// copies have to have the same levels.
-#macro XWORD_MARK 0x5857        // the last two bytes of a packet with a part of the contest
 #macro XWORD_VERSION 4          // the oldest NET_VERSION that can play it (raise it with NET_VERSION, when levels change)
 #macro XWORD_ASK 45             // steps the friend's PC waits for an answer about something it took
 #macro XWORD_FX_STEPS 8         // steps a sound or a bit of snow is sent again
 #macro XWORD_NONE 65535
-
-/// Sets it up, once (obj_game, from xmas_net_init).
-function xmas_word_net_init()
-{
-    xmas.word_serial = 0;       // counts the contests, so a packet of an old one is known
-    // (In a contest there's no level to send. See also xmas_word_net_write.)
-    xmas.write_world = net_write_world;
-    net_write_world = function(_b) { if (state != "xword") xmas.write_world(_b); };
-}
-
-/// The online contest that is on now, or undefined.
-function xmas_word_online()
-{
-    if (obj_game.state != "xword" || obj_game.net_mode == "") return undefined;
-    var _c = obj_game.xmas.contest;
-    return (is_struct(_c) && variable_struct_exists(_c, "serial")) ? _c : undefined;
-}
 
 /// True if the friend's copy of the game doesn't know this contest (or has other levels).
 function xmas_word_net_old() { return obj_game.net.peer_version < XWORD_VERSION; }
@@ -49,10 +32,10 @@ function xmas_word_net_begin(_at, _fresh = true)
     {
         if (_at >= array_length(xmas_word_levels())) return;
         if (xmas_word_net_old()) { play_sfx(sfx.wrong); return; }
-        xmas.word_serial++;
+        xmas.event_serial++;
         var _word = xmas_word_pick(_at);
-        net_event({ t: "xw", k: "start", n: xmas.word_serial, l: _at, w: _word, c: character, f: _fresh });
-        xmas_word_net_open(character, _at, _word, xmas.word_serial, _fresh);
+        net_event({ t: "xw", k: "start", n: xmas.event_serial, l: _at, w: _word, c: character, f: _fresh });
+        xmas_word_net_open(character, _at, _word, xmas.event_serial, _fresh);
     }
 }
 
@@ -61,9 +44,7 @@ function xmas_word_net_open(_first, _at, _word, _serial, _fresh)
 {
     with (obj_game)
     {
-        if (net_pause_me || net_pause_peer) audio_resume_all();
-        net_pause_me = false;
-        net_pause_peer = false;
+        xmas_event_net_carry_on();
         if (_fresh) xmas.word_won = [];
         xmas.contest = new HissWordOnline(_first, _at, _word, _serial);
         state = "xword";
@@ -71,59 +52,20 @@ function xmas_word_net_open(_first, _at, _word, _serial, _fresh)
     }
 }
 
-/// Both PCs: back to the room, still connected.
-function xmas_word_net_close()
-{
-    with (obj_game)
-    {
-        if (net_pause_me || net_pause_peer) audio_resume_all();
-        net_pause_me = false;
-        net_pause_peer = false;
-        if (music_id != -1) audio_sound_pitch(music_id, 1);
-        xmas_word_free();
-        state = "online";
-        online_mode = "room";
-    }
-}
-
-/// Every step (obj_game, before net_update): the contest ends if the connection is lost.
-function xmas_word_net_check()
-{
-    if (state != "xword" || net_mode == "" || net.state == "connected") return;
-    if (music_id != -1) audio_sound_pitch(music_id, 1);
-    audio_resume_all();
-    xmas_word_free();
-    state = "netlost";
-    stop_music();
-}
-
 /// One step of an online contest: playing, paused or on its results. It carries on while this player
-/// writes in the chat (xmas_word_net_idle), as the friend's game does.
+/// writes in the chat (xmas_event_net_idle), as the friend's game does.
 function xmas_word_net_step(_menu, _pause)
 {
     with (obj_game)
     {
-        var _c = xmas.contest, _was = _c.paused;
-        _c.paused = net_pause_me || net_pause_peer;
-        if (_c.paused != _was) { if (_c.paused) audio_pause_all(); else audio_resume_all(); }
-        if (_c.paused)
-        {
-            if (keyboard_check_pressed(ord("Q")) || any_pad_pressed(gp_select))
-            {
-                audio_resume_all();
-                if (music_id != -1) audio_sound_pitch(music_id, 1);
-                xmas_word_free();
-                net_leave();
-            }
-            else if (net_pause_me && (_pause || _menu.ok)) net_pause(false);
-            return;
-        }
+        var _c = xmas.contest;
+        if (xmas_event_net_paused(_c, _menu, _pause)) return;
         if (_c.crown_t > 0)
         {
             // The champion's page: after it either player goes back to the room with both.
             _c.clock++;
             _c.step_champion();
-            if (_c.crown_t >= CROWN_ROLL + 90 && (_menu.ok || _menu.back)) xmas_word_net_leave(_c);
+            if (_c.crown_t >= CROWN_ROLL + 90 && (_menu.ok || _menu.back)) xmas_event_net_leave(_c);
             return;
         }
         if (_c.phase != "over")
@@ -141,79 +83,13 @@ function xmas_word_net_step(_menu, _pause)
             // (Nobody leaves before the champion is known.)
             if (_menu.back || (_menu.ok && net_mode == "host")) { _c.send({ k: "crown" }); _c.crown(); }
         }
-        else if (_menu.back) xmas_word_net_leave(_c);
+        else if (_menu.back) xmas_event_net_leave(_c);
         else if (_menu.ok && net_mode == "host")
         {
             play_sfx(sfx.select);
             xmas_word_net_begin(_c.level_at + 1, false);
         }
     }
-}
-
-/// This player goes back to the room, and the other one with it. (obj_game)
-function xmas_word_net_leave(_c)
-{
-    play_sfx(sfx.select);
-    net_event({ t: "xw", k: "room", n: _c.serial });
-    xmas_word_net_close();
-}
-
-/// The same step while the chat or a note has the keyboard (obj_game).
-function xmas_word_net_idle()
-{
-    if (!is_undefined(xmas_word_online())) xmas_word_net_step({ ok: false, back: false }, false);
-}
-
-/// Event _e of the contest, from the other PC (obj_game).
-function xmas_word_net_event(_e)
-{
-    if (_e.k == "start")
-    {
-        if (net_mode != "client") return;
-        if (!xmas.on) xmas_setup();
-        xmas_word_net_open(_e.c, _e.l, _e.w, _e.n, _e.f);
-        return;
-    }
-    var _c = xmas_word_online();
-    if (is_undefined(_c) || _c.serial != _e.n) return;
-    if (_e.k == "room") xmas_word_net_close(); else _c.heard(_e);
-}
-
-/// Adds the contest's part to a packet of _size bytes in _b (from _off). Returns its new size. (obj_game)
-function xmas_word_net_write(_b, _off, _size)
-{
-    var _c = xmas_word_online();
-    if (is_undefined(_c)) return _size;
-    buffer_poke(_b, _off, buffer_u8, 2);        // (a packet without a level: see net_receive)
-    var _from = _off + _size;
-    buffer_seek(_b, buffer_seek_start, _from);
-    buffer_write(_b, buffer_u16, _c.serial);
-    buffer_write(_b, buffer_u32, net_tick_no);
-    _c.write_snake(_b);
-    _c.write_fx(_b);
-    if (net_mode == "host") _c.write_world(_b);
-    buffer_write(_b, buffer_u16, buffer_tell(_b) - _from);
-    buffer_write(_b, buffer_u16, XWORD_MARK);
-    return buffer_tell(_b) - _off;
-}
-
-/// Reads the contest's part of a packet, if it has one. (obj_game)
-function xmas_word_net_read(_b, _off, _size)
-{
-    var _c = xmas_word_online();
-    if (is_undefined(_c) || _size < 20) return;
-    var _end = _off + _size - 4;
-    if (buffer_peek(_b, _end + 2, buffer_u16) != XWORD_MARK) return;
-    var _len = buffer_peek(_b, _end, buffer_u16);
-    if (_len > _size - 4) return;
-    buffer_seek(_b, buffer_seek_start, _end - _len);
-    if (buffer_read(_b, buffer_u16) != _c.serial) return;
-    var _tick = buffer_read(_b, buffer_u32);
-    if (_tick <= _c.peer_tick) return;          // (late)
-    _c.peer_tick = _tick;
-    _c.read_snake(_b);
-    _c.read_fx(_b);
-    if (net_mode == "client") _c.read_world(_b);
 }
 
 /// A contest on two PCs. _serial: its number (the rest as for HissWord; _first is the host's snake).
@@ -265,6 +141,21 @@ function HissWordOnline(_first, _at, _word, _serial) : HissWord(_first, _at, _wo
     {
         for (var _i = 0; _i < array_length(_list); _i++) if (_list[_i][$ "nid"] == _id) return _i;
         return -1;
+    };
+
+    /// This PC's part of a packet, and the other PC's.
+    static write = function(_b)
+    {
+        write_snake(_b);
+        write_fx(_b);
+        if (is_host) write_world(_b);
+    };
+
+    static read = function(_b)
+    {
+        read_snake(_b);
+        read_fx(_b);
+        if (!is_host) read_world(_b);
     };
 
     // ---------- Sounds and snow ----------
@@ -938,25 +829,9 @@ function HissWordOnline(_first, _at, _word, _serial) : HissWord(_first, _at, _wo
 
     // ---------- Drawing ----------
 
-    draw_paused = function()
-    {
-        draw_set_colour(c_black);
-        draw_set_alpha(0.5);
-        draw_rectangle(0, 0, 640, 360, false);
-        draw_set_alpha(1);
-        draw_set_colour(c_white);
-        var _mine = obj_game.net_pause_me, _sn = obj_game.xmas.snakes[snakes[1 - me].who];
-        hud_text(320, 140, _mine ? "PAUSED" : "WAIT!", 0.9, fa_center);
-        if (obj_game.net_pause_peer) body_text(320, 184, _sn.nice + (_mine ? " has paused too: play carries on when you both do." : " has paused the game."), _sn.colour, fa_center);
-        body_text(320, 206, (_mine ? xmas_hint_key("P", "Start") + ": carry on    " : "") + xmas_hint_key("Q", "Back") + ": leave the online game", c_white, fa_center);
-    };
+    draw_paused = function() { xmas_event_net_draw_paused(snakes[1 - me].who); };
 
     after_crown = function() { return "THE ROOM"; };
 
-    draw_results_keys = function(_again, _back)
-    {
-        if (!is_host) body_text(320, 298, "Waiting for your friend to go on...", make_colour_rgb(160, 255, 140), fa_center);
-        else if ((obj_game.frame div 25) mod 2 == 0) hud_text(320, 296, xmas_hint_key("ENTER", "A") + ": " + _again, 0.42, fa_center);
-        if (_back) body_text(320, 324, xmas_hint_key("Esc", "B") + ": back to the room", make_colour_rgb(190, 210, 255), fa_center);
-    };
+    draw_results_keys = function(_again, _back) { xmas_event_net_draw_keys(_again, _back); };
 }

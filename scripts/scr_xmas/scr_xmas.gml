@@ -13,14 +13,14 @@
 /// phrases never touch the word list, the WORDS page or the unlocked words.
 ///
 /// CHRISTMAS TIME also has the HISS-MAS GAMES, where the snakes play against each other: see
-/// scr_xmas_games (the menus), scr_xmas_race (the snowboard race), scr_xmas_word (the word contest)
-/// and scr_xmas_word_net (the word contest online).
+/// scr_xmas_games (the menus), scr_xmas_race (the snowboard race), scr_xmas_word (the word contest),
+/// and scr_xmas_race_net and scr_xmas_word_net (the same two online).
 ///
 /// What belongs to Christmas: these scripts, scr_xmas_net, the "Christmas" folder in the Asset Browser
 /// (obj_xmas_*, spr_xmas_*, ts_xmas*, the room) and mus_xmas.ogg. The rest of the game only calls:
 ///     obj_game Create     xmas_init
 ///     obj_game Step       xmas_menu_items, xmas_menu_step, xmas_games_menu_step, xmas_race_step,
-///                         xmas_word_step, xmas_word_net_idle
+///                         xmas_word_step, xmas_event_net_idle
 ///     obj_player Step     xmas_snake_step
 ///     obj_game Draw GUI   xmas_menu_items, xmas_draw_title, xmas_menu_draw, xmas_draw_phrase,
 ///                         xmas_shown_word, xmas_draw_victory, xmas_games_menu_draw, xmas_race_draw,

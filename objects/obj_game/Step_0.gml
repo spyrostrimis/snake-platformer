@@ -34,7 +34,7 @@ if (chat_open || note_open)
 {
     if (chat_open) chat_step(); else note_step();
     if (state == "play") level_time++;
-    xmas_word_net_idle();
+    xmas_event_net_idle();
     net_pause_sync();
     exit;
 }

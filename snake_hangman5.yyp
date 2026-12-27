@@ -183,6 +183,7 @@
     {"id":{"name":"scr_word_rules","path":"scripts/scr_word_rules/scr_word_rules.yy",},},
     {"id":{"name":"scr_xmas_games","path":"scripts/scr_xmas_games/scr_xmas_games.yy",},},
     {"id":{"name":"scr_xmas_net","path":"scripts/scr_xmas_net/scr_xmas_net.yy",},},
+    {"id":{"name":"scr_xmas_race_net","path":"scripts/scr_xmas_race_net/scr_xmas_race_net.yy",},},
     {"id":{"name":"scr_xmas_race","path":"scripts/scr_xmas_race/scr_xmas_race.yy",},},
     {"id":{"name":"scr_xmas_word_net","path":"scripts/scr_xmas_word_net/scr_xmas_word_net.yy",},},
     {"id":{"name":"scr_xmas_word","path":"scripts/scr_xmas_word/scr_xmas_word.yy",},},
