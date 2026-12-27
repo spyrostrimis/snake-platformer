@@ -95,6 +95,7 @@ function xmas_events()
         },
         {
             name: "GODS REST YE MERRY", kind: "Temple heist", tests: "TIMING",
+            room: XROOM_GODS,
             about: "Gods sleep on a turning column. Tongue the gem of one that sleeps, and carry the diamond home to your tree!",
             start: function() { xmas_gods_start(); },
             keys: function(_ks)

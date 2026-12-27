@@ -12,6 +12,7 @@
   "Folders":[
     {"$GMFolder":"","%Name":"Christmas","folderPath":"folders/Christmas.yy","name":"Christmas","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Objects","folderPath":"folders/Christmas/Objects.yy","name":"Objects","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"Scripts","folderPath":"folders/Christmas/Scripts.yy","name":"Scripts","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Sprites","folderPath":"folders/Christmas/Sprites.yy","name":"Sprites","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Levels","folderPath":"folders/Levels.yy","name":"Levels","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"Kit","folderPath":"folders/Levels/Kit.yy","name":"Kit","resourceType":"GMFolder","resourceVersion":"2.0",},
@@ -182,6 +183,7 @@
     {"id":{"name":"scr_util","path":"scripts/scr_util/scr_util.yy",},},
     {"id":{"name":"scr_word_rules","path":"scripts/scr_word_rules/scr_word_rules.yy",},},
     {"id":{"name":"scr_xmas_games","path":"scripts/scr_xmas_games/scr_xmas_games.yy",},},
+    {"id":{"name":"scr_xmas_gods_net","path":"scripts/scr_xmas_gods_net/scr_xmas_gods_net.yy",},},
     {"id":{"name":"scr_xmas_gods","path":"scripts/scr_xmas_gods/scr_xmas_gods.yy",},},
     {"id":{"name":"scr_xmas_net","path":"scripts/scr_xmas_net/scr_xmas_net.yy",},},
     {"id":{"name":"scr_xmas_race_net","path":"scripts/scr_xmas_race_net/scr_xmas_race_net.yy",},},

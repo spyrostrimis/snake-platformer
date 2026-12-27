@@ -1,5 +1,5 @@
-/// GODS REST YE MERRY: the temple heist of the HISS-MAS GAMES (see scr_xmas_games), for two snakes on one PC, on one
-/// screen, each on its own side of a tall column.
+/// GODS REST YE MERRY: the temple heist of the HISS-MAS GAMES (see scr_xmas_games), for two snakes on one PC or
+/// online (see scr_xmas_gods_net), on one screen, each on its own side of a tall column.
 ///
 /// Four gods' heads go round that column, and up and down it: Frost, Holly, Yule and Night. One looks at each snake,
 /// one at us, and one is hidden behind. Each has a gem on its forehead. A tongue on the gem of a god that sleeps
@@ -20,8 +20,9 @@
 /// jump from another one, and that soon there is a way from the ledge to the column.
 ///
 /// A god that is awake breathes its magic at its snake now and then (its gem glows first), and soon if its shield was
-/// poked. That does no harm, but blows the snake away from the column, often into the chasm. A parry (the tail round
-/// the whole snake, as in the levels) sends it to the other snake; if that one parries it too, it's gone.
+/// poked. That does no harm, but blows the snake away from the column, often into the chasm. A parry (the tail in
+/// a half circle before the snake, as in the levels: what comes from behind still hits) sends it to the other snake; if that
+/// one parries it too, it's gone.
 ///
 /// The gods get angry: when they're poked or robbed, and a little by themselves (the three lights under each). A furious
 /// one doesn't sleep any more, and the next snake it looks at gets its worst (see unleash): Frost lets icicles
@@ -66,6 +67,8 @@
 #macro GODS_CAST_SPEED 4.2
 #macro GODS_BACK_SPEED 6.4     // ... and after a parry
 #macro GODS_PARRY_R 42          // how near something gets to a parrying snake
+#macro GODS_PARRY_ARC 90        // the shield: so many degrees up and down from where the snake looks (a half circle)...
+#macro GODS_PARRY_SLACK 10      // ... and a little more counts, as the tail's pieces are round
 #macro GODS_BLOWN 32            // steps a snake is blown about by it
 #macro GODS_SAFE 90             // steps nothing can blow it away again
 #macro GODS_BACK 56             // steps a snake that fell takes to get back
@@ -108,7 +111,11 @@ function xmas_gods_start()
 function xmas_gods_free() { obj_game.xmas.heist = undefined; }
 
 /// One step of the state "xgods" (obj_game). _pause: P, Esc or Start was pressed.
-function xmas_gods_step(_menu, _pause) { xmas_event_step(obj_game.xmas.heist, _menu, _pause, xmas_gods_start, xmas_gods_free); }
+function xmas_gods_step(_menu, _pause)
+{
+    if (!is_undefined(xmas_event_online())) xmas_gods_net_step(_menu, _pause);
+    else xmas_event_step(obj_game.xmas.heist, _menu, _pause, xmas_gods_start, xmas_gods_free);
+}
 
 /// Draws the heist over the whole screen (obj_game's Draw GUI, 640 x 360).
 function xmas_gods_draw() { obj_game.xmas.heist.draw(); }
@@ -310,10 +317,13 @@ function HissGods(_first) : HissEvent() constructor
 
     static asleep = function(_g) { return _g.state == "sleep"; };
 
+    /// How far the heads go in a step (see ride).
+    static ride_pace = function() { return 360 / GODS_ROUND * (1 + GODS_HASTE * (array_length(snakes[0].gems) + array_length(snakes[1].gems))); };
+
     static step_gods = function()
     {
         if (play_t < GODS_QUAKE) return;
-        ride += 360 / GODS_ROUND * (1 + GODS_HASTE * (array_length(snakes[0].gems) + array_length(snakes[1].gems)));
+        ride += ride_pace();
         head_y = lerp(GODS_LOW, GODS_HIGH, 0.5 - 0.5 * dcos(ride));
 
         // Turning.
@@ -418,45 +428,68 @@ function HissGods(_first) : HissEvent() constructor
     static poke = function(_p)
     {
         if (_p.tongue_t == 0 || _p.poked || turn_t > 0 || play_t < GODS_QUAKE) return;
+        // (A shield if it's awake; if not, its diamond jumps out.)
         var _gx = gem_x(_p.pid), _gy = gem_y(), _k = god_of(_p.pid), _g = gods[_k];
         if (!on_tongue(_p, _gx, _gy, 11)) return;
         _p.poked = true;
         if (!asleep(_g))
         {
-            // The shield: the tongue bounces off, and the god doesn't like it.
-            _g.shield = 28;
             _p.tongue_t = max(_p.tongue_t, 12);
-            cast_wait[_p.pid] = min(cast_wait[_p.pid], 20);
-            anger(_k, 1);
-            puff(_gx - _p.side * 10, _gy, 10, xmas_god_colour(_k), 2.6);
-            sound("guard");
-            sound("clank");
-            tell(_p, (_g.state == "yawn") ? "NOT YET!" : "IT'S AWAKE!", make_colour_rgb(255, 170, 120), 50);
+            bounced(_p, _k);
             return;
         }
-        // Hit! The god is turned away, and its diamond jumps out.
-        _g.state = "hit";
-        _g.t = GODS_AWAKE;
+        robbed(_p, _k);
+        drop_gem(_p.pid, _k, _gx, _gy);
+    };
+
+    /// Snake _p's tongue met the shield of god _k, which doesn't like it.
+    static bounced = function(_p, _k)
+    {
+        cast_wait[_p.pid] = min(cast_wait[_p.pid], 20);
+        anger(_k, 1);
+        show_bounced(_p, _k);
+    };
+
+    static show_bounced = function(_p, _k)
+    {
+        gods[_k].shield = 28;
+        puff(gem_x(_p.pid) - _p.side * 10, gem_y(), 10, xmas_god_colour(_k), 2.6);
+        sound("guard");
+        sound("clank");
+        tell(_p, (gods[_k].state == "yawn") ? "NOT YET!" : "IT'S AWAKE!", make_colour_rgb(255, 170, 120), 50);
+    };
+
+    /// Snake _p hit the gem of god _k! It's turned away.
+    static robbed = function(_p, _k)
+    {
+        gods[_k].state = "hit";
+        gods[_k].t = GODS_AWAKE;
         anger(_k, 2);
         bored[_p.pid] = 0;
+        if (turn_t == 0) turn((_p.pid == 0) ? -1 : 1);
+        show_robbed(_p, _k);
+    };
+
+    static show_robbed = function(_p, _k)
+    {
         shake = 12;
-        turn((_p.pid == 0) ? -1 : 1);
-        drop_gem(_p.pid, _k, _gx, _gy);
-        puff(_gx, _gy, 26, xmas_god_colour(_k), 4);
+        puff(gem_x(_p.pid), gem_y(), 26, xmas_god_colour(_k), 4);
         xmas_sfx("glass");
         sound("boss_hit");
         tell(_p, "BULLSEYE!", make_colour_rgb(160, 255, 140), 50);
     };
 
-    /// The god on player _pid's side breathes its magic at the snake there.
-    static breathe = function(_pid)
+    /// The god on player _pid's side, _god, breathes its magic at the snake there.
+    static breathe = function(_pid, _god = god_of(_pid))
     {
         var _p = snakes[_pid], _x = from_side(_pid, GODS_W / 2 - GODS_OUT - 44), _y = head_y + 22;
         var _a = point_direction(_x, _y, _p.x, _p.y - 2);
-        array_push(magic, { kind: "breath", god: god_of(_pid), pid: _pid, x: _x, y: _y, vx: lengthdir_x(GODS_CAST_SPEED, _a), vy: lengthdir_y(GODS_CAST_SPEED, _a), age: 0, wait: 0, back: false });
+        add_magic({ kind: "breath", god: _god, pid: _pid, x: _x, y: _y, vx: lengthdir_x(GODS_CAST_SPEED, _a), vy: lengthdir_y(GODS_CAST_SPEED, _a), age: 0, wait: 0, back: false });
         sound("throw_");
         sound("hiss");
     };
+
+    static add_magic = function(_m) { array_push(magic, _m); };
 
     static step_magic = function()
     {
@@ -477,14 +510,18 @@ function HissGods(_first) : HissEvent() constructor
             _m.x += _m.vx;
             _m.y += _m.vy;
             if (_m.age mod (_m.back ? 2 : 3) == 0) puff(_m.x, _m.y, 1, xmas_god_colour(_m.god), 0.8);
-            var _d = point_distance(_m.x, _m.y, _p.x, _p.y - 3), _gone = false;
-            if (_p.out_t == 0)
-            {
-                if (shield_up(_p) && _d < GODS_PARRY_R) _gone = parried(_p, _m);
-                else if (_d < 23 && _p.safe_t == 0 && _p.parry_safe == 0) { blow(_p, _m.god, _m.x, _m.y); _gone = true; }
-            }
-            if (_gone || _m.x < -60 || _m.x > GODS_W + 60 || _m.y < -90 || _m.y > GODS_H + 40) array_delete(magic, _i, 1);
+            if ((_p.out_t == 0 && meets(_p, _m)) || _m.x < -60 || _m.x > GODS_W + 60 || _m.y < -90 || _m.y > GODS_H + 40) array_delete(magic, _i, 1);
         }
+    };
+
+    /// True if magic _m is used up on snake _p.
+    static meets = function(_p, _m)
+    {
+        var _d = point_distance(_m.x, _m.y, _p.x, _p.y - 3);
+        if (_d < GODS_PARRY_R && covers(_p, _m.x, _m.y)) return parried(_p, _m);
+        if (_d >= 23 || _p.safe_t > 0 || _p.parry_safe > 0) return false;
+        blow(_p, _m.god, _m.x, _m.y);
+        return true;
     };
 
     /// Snake _p parries magic _m: it goes to the other snake. True if it came from there already: then it's gone.
@@ -622,13 +659,13 @@ function HissGods(_first) : HissEvent() constructor
         if (_god == 0)
         {
             var _d = clamp(from_side(_pid, _p.x + _p.vx * 24) + random_range(-60, 60), 20, GODS_NEAR);
-            array_push(magic, { kind: "icicle", god: 0, pid: _pid, x: from_side(_pid, _d), y: 30, vx: 0, vy: 7.6, age: 0, wait: 38, back: false });
+            add_magic({ kind: "icicle", god: 0, pid: _pid, x: from_side(_pid, _d), y: 30, vx: 0, vy: 7.6, age: 0, wait: 38, back: false });
             sound("chat");
         }
         else
         {
             var _x = _p.x + choose(-1, 1) * random_range(80, 300), _a = point_direction(_x, -20, _p.x, _p.y);
-            array_push(magic, { kind: "star", god: 3, pid: _pid, x: _x, y: -20, vx: lengthdir_x(5.6, _a), vy: lengthdir_y(5.6, _a), age: 0, wait: 0, back: false });
+            add_magic({ kind: "star", god: 3, pid: _pid, x: _x, y: -20, vx: lengthdir_x(5.6, _a), vy: lengthdir_y(5.6, _a), age: 0, wait: 0, back: false });
             sound("whip");
         }
         if (--rain.left <= 0) rain = undefined;
@@ -651,7 +688,7 @@ function HissGods(_first) : HissEvent() constructor
             if (_v.t == GODS_VINE_WARN) { sound("whip"); puff(_v.x, GODS_H - 10, 14, xmas_god_colour(1), 4); }
             if (_p.out_t == 0 && _p.safe_t == 0 && abs(_p.x - _v.x) < 24 && _p.y + 8 > vine_top(_v))
             {
-                if (guarded(_p)) { if (_p.parry_flash == 0) parry_block(_p, _v.x, _p.y); }
+                if (guarded(_p, _v.x, _p.y + 8)) { if (_p.parry_flash == 0) parry_block(_p, _v.x, _p.y); }
                 else blow(_p, 1, _v.x, _p.y);
             }
             if (_v.t >= GODS_VINE_WARN + GODS_VINE_STAY) array_delete(vines, _i, 1);
@@ -826,15 +863,18 @@ function HissGods(_first) : HissEvent() constructor
         if (play_t < GODS_QUAKE || --item_t > 0) return;
         var _ons = [pick_plat(0, 330), pick_plat(1, 330)];
         if (is_undefined(_ons[0]) || is_undefined(_ons[1])) { item_t = 20; return; }
-        for (var _i = 0; _i < 2; _i++)
-        {
-            var _on = _ons[_i], _off = random_range(-1, 1) * (_on.half - 14), _x = from_side(_i, _on.d + _off);
-            array_push(things, { kind: item_next, pid: _i, god: 0, x: _x, y: _on.y - 10, on: _on, off: _off, state: "rest", age: 0, vy: 0, pull: 0, life: GODS_ITEM_LIFE });
-            puff(_x, _on.y - 14, 14, item_colour(item_next), 2.4);
-        }
+        for (var _i = 0; _i < 2; _i++) put_item(_i, item_next, _ons[_i]);
         sound("spring");
         item_next = (item_next == "pepper") ? "cookie" : "pepper";
         item_t = GODS_ITEM_EVERY;
+    };
+
+    /// A mushroom or a cookie (_kind) for player _pid, on platform _on.
+    static put_item = function(_pid, _kind, _on)
+    {
+        var _off = random_range(-1, 1) * (_on.half - 14), _x = from_side(_pid, _on.d + _off);
+        array_push(things, { kind: _kind, pid: _pid, god: 0, x: _x, y: _on.y - 10, on: _on, off: _off, state: "rest", age: 0, vy: 0, pull: 0, life: GODS_ITEM_LIFE });
+        puff(_x, _on.y - 14, 14, item_colour(_kind), 2.4);
     };
 
     static item_colour = function(_kind) { return (_kind == "pepper") ? make_colour_rgb(255, 130, 50) : make_colour_rgb(255, 206, 120); };
@@ -934,15 +974,27 @@ function HissGods(_first) : HissEvent() constructor
     static deliver = function(_p)
     {
         if (_p.unpack > 0) _p.unpack--;
-        if (_p.unpack > 0 || array_length(_p.sack) == 0 || !at_home(_p)) return;
+        if (_p.unpack > 0 || array_length(_p.sack) == 0 || !at_home(_p) || array_length(_p.gems) >= GODS_WIN) return;
         _p.unpack = GODS_UNPACK;
         var _god = _p.sack[0];
         array_delete(_p.sack, 0, 1);
+        hang(_p, _god);
+        var _left = GODS_WIN - array_length(_p.gems);
+        if (_left > 0) { tell(_p, (_left == 1) ? "ONE MORE!" : string(array_length(_p.gems)) + " OF " + string(GODS_WIN), xmas_god_colour(_god), 55); return; }
+        won(_p);
+    };
+
+    /// A diamond of god _god flies from snake _p's sack to its tree.
+    static hang = function(_p, _god)
+    {
         array_push(flying, { pid: _p.pid, god: _god, x: sack_x(_p), y: _p.y - 22, slot: array_length(_p.gems), age: 0 });
         array_push(_p.gems, _god);
         sound("pop");
-        var _left = GODS_WIN - array_length(_p.gems);
-        if (_left > 0) { tell(_p, (_left == 1) ? "ONE MORE!" : string(array_length(_p.gems)) + " OF " + string(GODS_WIN), xmas_god_colour(_god), 55); return; }
+    };
+
+    /// Snake _p has all its diamonds home.
+    static won = function(_p)
+    {
         winner = _p.pid;
         magic = [];
         vines = [];
@@ -1042,7 +1094,7 @@ function HissGods(_first) : HissEvent() constructor
         }
         if (_p.high_t > 0 && --_p.high_t == 0) sound("snap");
 
-        parry(_p, _playing && _in.parry);
+        parry(_p, _playing && _in.parry, _in.right - _in.left);
         var _still = _p.parry_t > 0;
 
         // Running. (After Frost's powers the platforms are slippery.)
@@ -1109,11 +1161,8 @@ function HissGods(_first) : HissEvent() constructor
             }
         }
         if (_p.y > GODS_H + 30) { falls(_p); return; }
-        if (_p.ground && burning(_p.on) && _p.safe_t == 0 && winner < 0)
-        {
-            if (guarded(_p)) { if (_p.parry_flash == 0) parry_block(_p, _p.x, _p.y + 10); }
-            else { blow(_p, 2, _p.x, _p.y + 8); body(_p); return; }
-        }
+        // (Fire comes from under the snake, where there's no shield.)
+        if (_p.ground && burning(_p.on) && _p.safe_t == 0 && _p.parry_safe == 0 && winner < 0) { blow(_p, 2, _p.x, _p.y + 8); body(_p); return; }
 
         // The tongue: out, a moment there, and back.
         if (_playing && !_still && _in.tongue && _p.tongue_t == 0) { _p.tongue_t = 1; _p.poked = false; _p.tongue_max = (_p.long_t > 0) ? PEPPER_REACH : WORD_TONGUE; sound("tongue"); }
@@ -1128,8 +1177,8 @@ function HissGods(_first) : HissEvent() constructor
         body(_p);
     };
 
-    /// The parry, as in BEST SERVED COLD: the shield counts from every side.
-    static parry = function(_p, _press)
+    /// The parry, as in the levels: the shield is only before the snake (see covers). It can still turn to _dir as it begins.
+    static parry = function(_p, _press, _dir)
     {
         if (_p.parry_cd > 0) _p.parry_cd--;
         if (_p.parry_safe > 0) _p.parry_safe--;
@@ -1149,6 +1198,7 @@ function HissGods(_first) : HissEvent() constructor
         if (!_press || _p.parry_t > 0 || _p.parry_cd > 0 || (!_p.ground && _p.parry_air)) return;
         _p.parry_t = 1;
         _p.parried = false;
+        if (_dir != 0) _p.facing = _dir;
         if (!_p.ground) _p.parry_air = true;
         let_go(_p);
         _p.tongue_t = 0;
@@ -1156,7 +1206,16 @@ function HissGods(_first) : HissEvent() constructor
     };
 
     static shield_up = function(_p) { return _p.parry_t > PARRY_WIND; };
-    static guarded = function(_p) { return shield_up(_p) || _p.parry_safe > 0; };
+
+    /// True if snake _p's shield is up and stops what comes from (_x, _y).
+    static covers = function(_p, _x, _y)
+    {
+        if (!shield_up(_p)) return false;
+        return abs(angle_difference(point_direction(_p.x, _p.y - 4, _x, _y), (_p.facing > 0) ? 0 : 180)) <= GODS_PARRY_ARC + GODS_PARRY_SLACK;
+    };
+
+    /// The same, or it's in the safe time after a parry.
+    static guarded = function(_p, _x, _y) { return _p.parry_safe > 0 || covers(_p, _x, _y); };
 
     /// Snake _p fell into the chasm.
     static falls = function(_p)
@@ -1195,7 +1254,7 @@ function HissGods(_first) : HissEvent() constructor
             var _k = shield_up(_p) ? 1 : 1 / max(1, PARRY_WIND + 1 - _p.parry_t);
             for (var _i = 0; _i < _n; _i++)
             {
-                var _a = ((_p.facing > 0) ? 0 : 180) - _p.facing * (65 - 130 * _i / (_n - 1)), _s = _p.segs[_i];
+                var _a = ((_p.facing > 0) ? 0 : 180) - _p.facing * GODS_PARRY_ARC * (1 - 2 * _i / (_n - 1)), _s = _p.segs[_i];
                 _s[@ 0] = lerp(_s[0], _p.x + lengthdir_x(24, _a), _k);
                 _s[@ 1] = lerp(_s[1], _p.y - 4 + lengthdir_y(24, _a), _k);
             }
@@ -1759,12 +1818,14 @@ function HissGods(_first) : HissEvent() constructor
         }
         if (!_shield) draw_sack(_p, _al);
         if (!_shield) draw_sprite_ext(_sn.head, _f, _p.x, _p.y - 3 + (_moving ? sin(t * 0.4) : 0), _p.facing, 1, _p.out_t * 20 + _p.blown_t * 22 * _p.side, c_white, _al);
-        // The shield's glow, or the ring of the safe time after it.
+        // The shield's glow, a half circle before the snake. (It flickers in the safe time after it.)
         if (shield_up(_p) || (_p.parry_safe > 0 && (t div 3) mod 2 == 0))
         {
             draw_set_colour((_p.parry_flash > 0) ? c_white : make_colour_rgb(170, 230, 255));
             draw_set_alpha((_p.parry_flash > 0) ? 0.9 : 0.55);
-            for (var _r = 32; _r < 34; _r += 0.7) draw_circle(_p.x, _p.y - 4, _r, true);
+            var _front = (_p.facing > 0) ? 0 : 180;
+            for (var _a = -GODS_PARRY_ARC; _a < GODS_PARRY_ARC; _a += 10)
+                draw_line_width(_p.x + lengthdir_x(33, _front + _a), _p.y - 4 + lengthdir_y(33, _front + _a), _p.x + lengthdir_x(33, _front + _a + 10), _p.y - 4 + lengthdir_y(33, _front + _a + 10), 2);
             draw_set_alpha(1);
         }
         // The reindeer cookie: antlers.
