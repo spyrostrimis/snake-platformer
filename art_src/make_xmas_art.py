@@ -1151,13 +1151,21 @@ save("spr_xmas_heap_0", 184, 92, '<path d="M2 91 Q6 76 20 74 Q22 58 38 56 Q42 36
 
 # ---------- GODS REST YE MERRY: four gods round a column ----------
 # Their heads, as one sheet of cells of GCW x GCH, so a head can turn round: a column for each 15 degrees from 0 (it looks at us)
-# over 90 (to the right) to 120; three rows for each god (Frost, Holly, Yule, Night): asleep, half awake, awake. All that is on a head
+# over 90 (to the right) to 120; three rows for each god (Frost, Holly, Yule, Night): asleep, half awake, awake. (State 3, furious, is a
+# sheet of its own, with a row for each god.) All that is on a head
 # is put on a round shape, at an angle and a height, and drawn as seen from the front. Its middle is at (GCX, GCY) of a cell.
 GCW, GCH, GCX, GCY, GRX, GRY = 128, 140, 64, 82, 41, 48
 GODS = [dict(face="#9fd0ee", dark="#3f78ac", light="#dcf4ff", gem="#38c4ff", glow="#d8fbff", band="#dfe8ff"),
         dict(face="#8ccf8c", dark="#35784a", light="#d2f4bc", gem="#3fdc58", glow="#eaffb0", band="url(#gold)"),
         dict(face="#eda070", dark="#a0452a", light="#ffd8ac", gem="#ff4a34", glow="#fff0a0", band="url(#gold)"),
         dict(face="#a894e4", dark="#51409a", light="#dcd0ff", gem="#ffd23c", glow="#fff6c0", band="url(#gold)")]
+
+
+# Furious: the same faces, red with rage.
+RAGE = [dict(face="#d8606c", dark="#6a1c4c", light="#ffc4c8", gem="#ff2a1c", glow="#fff27a", band="#dfe8ff"),
+        dict(face="#cc5c3c", dark="#5c2a1c", light="#ffc08a", gem="#ff2a1c", glow="#fff27a", band="url(#gold)"),
+        dict(face="#e8381c", dark="#78100c", light="#ffa060", gem="#ff2a1c", glow="#fff27a", band="url(#gold)"),
+        dict(face="#c8408c", dark="#501058", light="#ffb4e0", gem="#ff2a1c", glow="#fff27a", band="url(#gold)")]
 
 
 def hull(pts):
@@ -1172,7 +1180,8 @@ def hull(pts):
 
 
 def godhead(who, state, yaw):
-    c = GODS[who]
+    fury, key = state == 3, f"{who}{state}{yaw}"
+    c, state = (RAGE if fury else GODS)[who], min(state, 2)
     def P(phi, y, out=0.0):
         a = math.radians(yaw + phi)
         return GCX + (GRX * math.sqrt(max(0, 1 - (y / GRY) ** 2)) + out) * math.sin(a), GCY + y, math.cos(a)
@@ -1235,7 +1244,6 @@ def godhead(who, state, yaw):
 
     # The head: an egg of carved stone.
     egg = f"M{GCX - GRX} {GCY - 6} Q{GCX - GRX} {GCY - GRY} {GCX} {GCY - GRY} Q{GCX + GRX} {GCY - GRY} {GCX + GRX} {GCY - 6} Q{GCX + GRX - 1} {GCY + 26} {GCX + 17} {GCY + 43} Q{GCX} {GCY + 54} {GCX - 17} {GCY + 43} Q{GCX - GRX + 1} {GCY + 26} {GCX - GRX} {GCY - 6} Z"
-    key = f"{who}{state}{yaw}"
     lx = GCX + 26 * math.sin(math.radians(yaw)) - 6
     s += f'<radialGradient id="gf{key}" gradientUnits="userSpaceOnUse" cx="{lx:.0f}" cy="{GCY - 14}" r="66"><stop offset="0" stop-color="{c["light"]}"/><stop offset="0.45" stop-color="{c["face"]}"/><stop offset="1" stop-color="{c["dark"]}"/></radialGradient><clipPath id="gc{key}"><path d="{egg}"/></clipPath>'
     # (The chin sticks out a little, seen from the side.)
@@ -1276,7 +1284,7 @@ def godhead(who, state, yaw):
     # The brows: heavy ones, low and angry when it's awake.
     for side in (-1, 1):
         if P(side * 27, -18, 3)[2] < -0.02: continue
-        slope = {0: -4, 1: 1, 2: 9}[state]
+        slope = 14 if fury else {0: -4, 1: 1, 2: 9}[state]
         s += strip([P(side * (9 + 38 * u), -20 - 4 * math.sin(math.pi * u) + slope * (1 - u) - (0 if state else 2), 3) for u in [k / 8 for k in range(9)]], INK, 8.4)
         s += strip([P(side * (9 + 38 * u), -20 - 4 * math.sin(math.pi * u) + slope * (1 - u) - (0 if state else 2), 3) for u in [k / 8 for k in range(9)]], ("#ffffff", "#2f8a48", "#7a2414", "#ffe08a")[who], 4.6)
 
@@ -1292,6 +1300,15 @@ def godhead(who, state, yaw):
         if state < 2:
             rx, ry = ((5, 3.6), (9, 8))[state]
             s += f'<ellipse cx="{lip[0]:.1f}" cy="{lip[1] + state * 1.5:.1f}" rx="{rx * (0.45 + 0.55 * max(0, lip[2])):.1f}" ry="{ry}" fill="#5a1430" stroke="{INK}" stroke-width="2.4"/>'
+        elif fury:
+            # (It roars.)
+            whole = [p for p in [P(phi, 18 + abs(phi) * 0.14, 3) for phi in range(-36, 37, 9)] + [P(phi, 36 - abs(phi) * 0.16, 3) for phi in range(36, -37, -9)] if p[2] > -0.05]
+            if len(whole) > 3:
+                s += shape(whole, "#4a0818", 2.6)
+                for phi in (-24, -12, 0, 12, 24):
+                    for y0, y1 in ((18.6 + abs(phi) * 0.14, 25), (35 - abs(phi) * 0.16, 30)):
+                        a, b, e = P(phi - 5, y0, 3), P(phi, y1, 3), P(phi + 5, y0, 3)
+                        if b[2] > 0.1: s += shape([a, b, e], "#fff", 1)
         else:
             top = [P(phi, 20 + abs(phi) * 0.12, 3) for phi in range(-32, 33, 8)]
             low = [P(phi, 29 + abs(phi) * 0.02, 3) for phi in range(-32, 33, 8)]
@@ -1326,6 +1343,7 @@ def godsheet():
 
 
 save("spr_xmas_gods_0", GCW * 9, GCH * 12, godsheet())
+save("spr_xmas_godfury_0", GCW * 9, GCH * 4, "".join(f'<svg x="{k * GCW}" y="{who * GCH}" width="{GCW}" height="{GCH}" viewBox="0 0 {GCW} {GCH}" overflow="hidden">{godhead(who, 3, k * 15)}</svg>' for who in range(4) for k in range(9)))
 
 # The column: a piece of carved stone with a candy stripe winding round it, which fits onto itself. And its top, with the star.
 save("spr_xmas_godpillar_0", 84, 64, f"""<clipPath id="gpl"><rect x="6" y="0" width="72" height="64"/></clipPath><linearGradient id="gpg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4c5a94"/><stop offset="0.3" stop-color="#a9b8e6"/><stop offset="0.6" stop-color="#7d8cc4"/><stop offset="1" stop-color="#36427a"/></linearGradient>
@@ -1337,11 +1355,44 @@ save("spr_xmas_godtop_0", 124, 84, f"""<circle cx="62" cy="28" r="27" fill="url(
 # The golden ring over and under the heads, which carries them up and down.
 save("spr_xmas_godring_0", 112, 26, f'<path d="M6 7 Q56 -3 106 7 V17 Q56 29 6 17 Z" fill="url(#gold)" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M9 9 Q56 0 103 9" stroke="#fff" stroke-width="2" fill="none" opacity="0.7"/>' + "".join(f'<path d="M{x} {y} l5 -4.6 l5 4.6 l-5 4.6 Z" fill="{f}" stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/>' for x, y, f in ((13, 13, "#5ad8ff"), (32, 14.6, "#57e06a"), (51, 15, "#ff5a3c"), (70, 14.6, "#ffffff"), (89, 13, "#5ad8ff"))))
 
-# A platform that comes and goes: a slab of temple stone with snow on it. Snakes stand at its y 7.
-save("spr_xmas_godledge_0", 120, 46, f"""<path d="M8 10 H112 L106 26 H98 L90 37 H30 L22 26 H14 Z" fill="url(#rock)" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 25 H104" stroke="#223768" stroke-width="2"/><path d="M32 31 H52 M66 32 H86" stroke="#9cc4f4" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
-<path d="M60 14.6 L69 21.6 L60 28.6 L51 21.6 Z" fill="url(#gold)" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="M60 18 L64.6 21.6 L60 25.2 L55.4 21.6 Z" fill="#8ef0ff" stroke="{INK}" stroke-width="1"/><path d="M26 20 q5 -5 10 0 t10 0 M74 20 q5 -5 10 0 t10 0" stroke="#c4dcfa" stroke-width="2" fill="none" stroke-linecap="round"/>"""
-     + "".join(f'<path d="M{x} 36 L{x + 3} {36 + h} L{x + 6} 36 Z" fill="url(#ice)" stroke="#2f6da8" stroke-width="1"/>' for x, h in ((34, 7), (46, 9), (68, 8), (79, 6)))
-     + '<path d="M3 11 Q2 3 12 3 H108 Q118 3 117 11 Q114 18 108 14 Q102 9 97 14 Q91 22 84 14 Q78 10 72 13 Q62 20 53 13 Q46 9 40 14 Q33 22 26 14 Q20 9 14 14 Q7 18 3 11 Z" fill="#8fbdec"/><path d="M3 9.6 Q2 2 12 2 H108 Q118 2 117 9.6 Q114 15 108 11 Q102 7 97 11 Q91 18 84 11 Q78 7.6 72 10.4 Q62 16 53 10.4 Q46 7 40 11 Q33 18 26 11 Q20 7 14 11 Q7 15 3 9.6 Z" fill="#f6fbff"/>')
+# The platforms that come and go, as long as they like: rows of 80 x 40 (temple stone; cracked ice that breaks; gold, which moves), each with
+# a left end (24, of which 8 stick out), a piece for the middle (32, fits onto itself) and a right end (24). Snakes stand at y 7 of a row.
+def slab(row):
+    fill, line = (("url(#rock)", "#9cc4f4"), ("url(#ice)", "#ffffff"), ("url(#gold)", "#fff6c0"))[row]
+    s = f'<path d="M8 9 H72 L66 25 H61 L57 32 H23 L19 25 H14 Z" fill="{fill}" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>'
+    if row == 0:
+        s += '<path d="M16 24 H64" stroke="#223768" stroke-width="1.8"/><path d="M30 28.4 H50" stroke="#9cc4f4" stroke-width="1.4" stroke-linecap="round" opacity="0.6"/>'
+        s += f'<path d="M40 14.4 L46 19.6 L40 24.8 L34 19.6 Z" fill="url(#gold)" stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/>'
+    elif row == 1:
+        s += f'<path d="M26 12 L31 19 L28 25 M31 19 L38 21 M44 10 L41 18 L48 24 L46 31 M41 18 L36 15 M58 12 L54 19 L60 23 M54 19 L50 17" stroke="#1d5a9a" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+    else:
+        s += f'<path d="M16 24 H64" stroke="#a85c08" stroke-width="1.6"/><path d="M40 13.6 L46 19 L40 24.4 L34 19 Z" fill="#8ef0ff" stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/><circle cx="20" cy="18.6" r="2.4" fill="#ff5a5a" stroke="{INK}" stroke-width="1"/><circle cx="60" cy="18.6" r="2.4" fill="#57e06a" stroke="{INK}" stroke-width="1"/>'
+    # The bottom of the middle goes on in the next one: no gap between them.
+    s += f'<path d="M24 32.2 H56" stroke="{INK}" stroke-width="2.2"/>'
+    for x, h in ((28, 5), (45, 7)): s += f'<path d="M{x} 32 L{x + 2.6} {32 + h} L{x + 5.2} 32 Z" fill="url(#ice)" stroke="#2f6da8" stroke-width="1"/>'
+    if row == 1: return s + f'<path d="M4 8.4 Q3 3 9 3 H71 Q77 3 76 8.4 Q74 11 70 10 H10 Q6 11 4 8.4 Z" fill="#eafcff" stroke="#5fb4e6" stroke-width="1.2"/>'
+    return s + '<path d="M3 10 Q2 3 9 3 H71 Q78 3 77 10 Q74 15.6 70 11.6 Q65 9 62 12 Q58 17 54 12.6 Q48 9 42 12.4 Q36 17.4 31 12.6 Q27.6 9 24 12 Q17 17.4 13 12 Q8 16 3 10 Z" fill="#8fbdec"/><path d="M3 8.8 Q2 2 9 2 H71 Q78 2 77 8.8 Q74 13 70 9.4 Q65 7 62 9.6 Q58 14 54 10 Q48 7 42 9.8 Q36 14.4 31 10 Q27.6 7 24 9.6 Q17 14.4 13 9.6 Q8 13 3 8.8 Z" fill="#f6fbff"/>'
+
+
+save("spr_xmas_godslab_0", 80, 120, "".join(f'<svg y="{row * 40}" width="80" height="40" viewBox="0 0 80 40" overflow="hidden">{slab(row)}</svg>' for row in range(3)))
+
+# Holly's thorny vine, 44 wide: its tip (56 high) and under it a piece that fits onto itself (48).
+def vine():
+    way = "M22 " + "%s" + " " + "".join(f"L{22 + 6 * math.sin(math.tau * (y - 56) / 48):.1f} {y} " for y in range(20, 112, 3))
+    s = "".join(f'<path d="{way % 20}" stroke="{col}" stroke-width="{w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' for col, w in ((INK, 14), ("#1c7a3a", 10)))
+    s += f'<path d="{way % 20}" stroke="#6fe07c" stroke-width="2.6" fill="none" transform="translate(-2.4 0)" stroke-linecap="round"/>'
+    for y0 in (-16, 32, 80):
+        for y, side in ((0, 1), (12, -1), (24, 1), (36, -1)):
+            yy = y0 + 24 + y
+            if yy < 26: continue
+            x = 22 + 6 * math.sin(math.tau * (yy - 56) / 48) + side * 5
+            s += f'<path d="M{x:.1f} {yy - 4:.1f} L{x + side * 9:.1f} {yy - 5:.1f} L{x:.1f} {yy + 3:.1f} Z" fill="#d8f0a0" stroke="{INK}" stroke-width="1.4" stroke-linejoin="round"/>'
+        if y0 > -16: s += f'<circle cx="{22 + 6 * math.sin(math.tau * (y0 + 38 - 56) / 48):.1f}" cy="{y0 + 38}" r="4.4" fill="url(#red)" stroke="{INK}" stroke-width="1.4"/>'
+    leaf = f'<path d="M0 2 Q-5 -1 -8 -2 Q-5 -6 -8 -10 Q-4 -11 -4 -14 Q-1 -15 0 -20 Q1 -15 4 -14 Q4 -11 8 -10 Q5 -6 8 -2 Q5 -1 0 2 Z" fill="url(#green)" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/>'
+    return s + "".join(f'<g transform="translate(20 22) rotate({a})">{leaf}</g>' for a in (-62, 62, 0)) + f'<circle cx="20" cy="23" r="4.6" fill="url(#red)" stroke="{INK}" stroke-width="1.4"/>'
+
+
+save("spr_xmas_godvine_0", 44, 104, vine())
 
 # The small diamond that jumps out: pale, the game gives it the colour of its god.
 save("spr_xmas_diamond_0", 30, 26, f'<path d="M8 3 H22 L28 10 L15 24.4 L2 10 Z" fill="#fff" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/><path d="M3.4 10 H26.6 L15 23 Z" fill="#c4c4c4"/><path d="M10 10 H20 L15 23 Z" fill="#e2e2e2"/><path d="M8.6 4 L10 10 L15 4 L20 10 L21.4 4" stroke="#b4b4b4" stroke-width="1.2" fill="none" stroke-linejoin="round"/><path d="M2.6 10 H27.4" stroke="#8c8c8c" stroke-width="1.2"/><path d="M6 8.4 L8.6 5.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>')

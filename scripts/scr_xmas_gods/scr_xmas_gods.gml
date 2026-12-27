@@ -12,30 +12,39 @@
 /// GODS_WIN of them on its Christmas tree wins, and the other one's ledge breaks off.
 ///
 /// At the start there is a floor, and all the gods sleep. Then it falls into the chasm, and that wakes them. Only the ledge
-/// in each corner stays, with the tree: there a snake that fell comes back. The platforms come and go. They are the
-/// same on both sides, as in a mirror (plats has them once, for both), so neither snake has the better ones.
-/// There's always one that can be reached from the ledge, and one near the column (see plats_need).
+/// in each corner stays, with the tree: there a snake that fell comes back. The platforms come and go, each side has its
+/// own, and nobody knows where the next one comes, how wide it is or how long it stays (see grow). Some are gold and
+/// glide about, some are cracked ice and break under a snake. What's sure is only that each can be reached with a
+/// jump from another one, and that soon there is a way from the ledge to the column.
 ///
 /// A god that is awake breathes its magic at its snake now and then (its gem glows first), and soon if its shield was
-/// poked. That does no harm, but blows the snake away from the column, often into the chasm.
+/// poked. That does no harm, but blows the snake away from the column, often into the chasm. A parry (the tail round
+/// the whole snake, as in the levels) sends it to the other snake; if that one parries it too, it's gone.
+///
+/// The gods get angry: when they're poked or robbed, and a little by themselves (the three lights under each). A furious
+/// one doesn't sleep any more, and the next snake it looks at gets its worst (see unleash): Frost lets icicles
+/// fall and the platforms freeze, Holly sends thorny vines up out of the chasm, Yule sets platforms on fire, and Night
+/// puts out the light and throws stars. After that it's worn out, and falls asleep. (A robbed god goes to the back, and
+/// from there to the other snake!)
 ///
 /// Both snakes get the same thing at the same time: the pepper-mushroom (a long tongue, as in LETTER HISS-TERIA) or
 /// the reindeer cookie (jumps that go on for as long as Jump is held, as in BEST SERVED COLD).
 ///
 /// The whole game is one struct, obj_game.xmas.heist (HissGods), played while obj_game's state is "xgods". Like the
-/// others, nothing of it is in a room. Things are placed in units of 960 x 540, the whole screen. Where something is on
+/// others, nothing of it is in a room. Things are placed in units of 1200 x 675, the whole screen (as big as the
+/// chocolate level of LETTER HISS-TERIA). Where something is on
 /// one side is often its d: how far it is from that side's edge of the screen (see from_side).
-#macro GODS_W 960
-#macro GODS_H 540
+#macro GODS_W 1200
+#macro GODS_H 675
 #macro GODS_WIN 6               // diamonds that win
-#macro GODS_FLOOR 446           // the ledges' y, and the floor's at the start
+#macro GODS_FLOOR 575           // the ledges' y, and the floor's at the start
 #macro GODS_HOME 96             // how wide a snake's own ledge is
-#macro GODS_NEAR 368            // the nearest a snake gets to the column (d)
+#macro GODS_NEAR 488            // the nearest a snake gets to the column (d)
 #macro GODS_PILLAR 36           // half as wide as the column
 #macro GODS_QUAKE 60            // steps the floor shakes before it falls
-#macro GODS_LOW 366             // the heads go from here...
-#macro GODS_HIGH 172            // ... to here...
-#macro GODS_ROUND 600           // ... and back, in so many steps...
+#macro GODS_LOW 490             // the heads go from here...
+#macro GODS_HIGH 200            // ... to here...
+#macro GODS_ROUND 720           // ... and back, in so many steps...
 #macro GODS_HASTE 0.03          // ... and that much faster with every diamond won
 #macro GODS_OUT 56              // the heads are this far from the column's middle...
 #macro GODS_GEM_X 34            // ... and their gems this far from the head's middle, sideways...
@@ -45,22 +54,35 @@
 #macro GODS_GRIND 45            // how many of these it shakes first
 #macro GODS_AWAKE 210           // steps a god stays awake (and up to as many more)
 #macro GODS_YAWN 55             // ... its eyes are half shut...
-#macro GODS_SLEEP 190           // ... it sleeps (and up to GODS_SLEEP_MORE more)...
-#macro GODS_SLEEP_MORE 130
+#macro GODS_SLEEP 170           // ... it sleeps (and up to GODS_SLEEP_MORE more)...
+#macro GODS_SLEEP_MORE 110
 #macro GODS_STIR 45             // ... how many of these it stirs before it wakes
 #macro GODS_PATIENCE 430        // a god that looks at a snake yawns, at the latest, once none has slept there for so long
 #macro GODS_CAST 230            // steps from one breath of magic to the next on a side (and up to as many more)
 #macro GODS_CAST_WARN 48        // ... of which the gem glows before it
 #macro GODS_CAST_SPEED 4.2
+#macro GODS_BACK_SPEED 6.4     // ... and after a parry
+#macro GODS_PARRY_R 42          // how near something gets to a parrying snake
 #macro GODS_BLOWN 32            // steps a snake is blown about by it
 #macro GODS_SAFE 90             // steps nothing can blow it away again
 #macro GODS_BACK 56             // steps a snake that fell takes to get back
-#macro GODS_PLATS 4             // so many platforms on a side
-#macro GODS_PLAT_HALF 52        // half as wide as one
+#macro GODS_PLATS 5             // so many platforms on a side
 #macro GODS_PLAT_POP 18         // steps one takes to come
-#macro GODS_PLAT_LIFE 520       // steps it stays (and up to GODS_PLAT_MORE more)...
-#macro GODS_PLAT_MORE 340
+#macro GODS_PLAT_LIFE 330       // steps it stays (and up to GODS_PLAT_MORE more)...
+#macro GODS_PLAT_MORE 520
 #macro GODS_PLAT_WARN 85        // ... how many of these it shakes before it falls
+#macro GODS_CRUMBLE 42          // steps cracked ice holds a snake
+#macro GODS_PERCH 398           // a platform that comes as near to the column as this (d) is good for its gems
+#macro GODS_ANGRY 3             // how angry a god gets before it's furious: 1 for a poke, 2 for a diamond...
+#macro GODS_TEMPER 1500         // ... and 1 by itself every so many steps (and up to half as many more)
+#macro GODS_WRATH 80            // steps a furious god gathers its powers
+#macro GODS_CALM 300            // steps until the next one can
+#macro GODS_SMOKE 45            // Yule: steps a platform smokes...
+#macro GODS_BURN 300            // ... and then burns
+#macro GODS_ICE 480             // Frost: steps the platforms are slippery
+#macro GODS_VINE_WARN 55        // Holly: steps the leaves rustle down in the chasm...
+#macro GODS_VINE_STAY 210       // ... and the vines are there
+#macro GODS_DARK 480            // Night: steps it's dark
 #macro GODS_GEM_FLY 52          // steps a diamond is in the air
 #macro GODS_GEM_LIFE 420        // steps it lies there
 #macro GODS_GEM_FADE 130        // how many of its last steps it blinks
@@ -97,12 +119,14 @@ function xmas_god_colour(_god)
 
 /// The head of god _god, its middle at (_x, _y), turned by _ang degrees: 0 it looks at us, 90 to the right, -90 to
 /// the left, 180 away. _eyes: 0 shut, 1 half shut, 2 open.
+/// _eyes 3: furious.
 /// (What looks sideways is drawn turned only two thirds of the way: more of its face is seen, and its gem.)
 function xmas_draw_god(_god, _eyes, _x, _y, _ang, _scale = 1, _col = c_white, _breath = 1)
 {
     var _turn = abs(angle_difference(_ang, 0)), _way = (angle_difference(_ang, 0) < 0) ? -1 : 1;
     var _cell = clamp(round(_turn * 2 / 3 / 15), 0, 8);
-    draw_sprite_part_ext(spr_xmas_gods, 0, _cell * 128, (_god * 3 + _eyes) * 140, 128, 140, _x - _way * 64 * _scale, _y + 50 * _scale - 132 * _scale * _breath, _way * _scale, _scale * _breath, _col, 1);
+    var _row = (_eyes == 3) ? _god : _god * 3 + _eyes;
+    draw_sprite_part_ext((_eyes == 3) ? spr_xmas_godfury : spr_xmas_gods, 0, _cell * 128, _row * 140, 128, 140, _x - _way * 64 * _scale, _y + 50 * _scale - 132 * _scale * _breath, _way * _scale, _scale * _breath, _col, 1);
 }
 
 /// A heist. _first: player 1's snake (0 Peto, 1 Sockee), on the left.
@@ -117,20 +141,29 @@ function HissGods(_first) : HissEvent() constructor
     turn_dir = choose(-1, 1);   // the way the column turns: 1, the one in front goes to the right
     turn_t = 0;                 // steps since a turn began (0: it rests)
     turn_wait = GODS_TURN_EVERY;
-    gods = [];                  // { state (awake, yawn, sleep, hit), t (steps left of it), shield (steps left), cast (steps since its gem began to glow) }
-    for (var _i = 0; _i < 4; _i++) array_push(gods, { state: "sleep", t: 100000, shield: 0, cast: 0 });
+    gods = [];                  // { state (awake, yawn, sleep, hit), t (steps left of it), shield (steps left), cast (steps since its gem began to glow),
+                                //   anger (up to GODS_ANGRY), temper (steps until it's angrier by itself) }
+    for (var _i = 0; _i < 4; _i++) array_push(gods, { state: "sleep", t: 100000, shield: 0, cast: 0, anger: 0, temper: GODS_TEMPER div 2 + irandom(GODS_TEMPER) });
     bored = [0, 0];             // steps since a god that slept looked at this side
     cast_wait = [GODS_CAST, GODS_CAST];
-    magic = [];                 // what they breathe: { god, x, y, vx, vy, age }
-    plats = [];                 // for both sides: { d (its middle), y, age, life, row, col }
-    plat_t = 0;
-    rubble = [];                // what falls into the chasm: { x, y, vx, vy, ang, turn, tile (of the floor; -1: a platform) }
-    things = [];                // diamonds, mushrooms and cookies: { kind, pid (whose side), god, x, y, state (fly, rest, fall, tongue), age, on, ... }
+    magic = [];                 // what they breathe: { kind (breath, icicle, star), god, pid (whom it's for), x, y, vx, vy, age, wait, back (parried) }
+    wrath = undefined;          // the god that's gathering its powers: { god, pid (whom they're for), t }
+    wrath_wait = 0;             // steps until the next one can
+    rain = undefined;           // Frost's icicles or Night's stars, still to come: { god, pid, left, t }
+    vines = [];                 // Holly's: { pid, x, high (y of its top), t }
+    ice_t = [0, 0];             // steps left of the slippery platforms on each side...
+    dark_t = [0, 0];            // ... and of the dark
+    plats = [];                 // { pid (whose side), kind (plain, glide, lift, crack), d (its middle), y, half (half as wide as it is),
+                                //   home_d, home_y, sway (how far it goes from there), pace, age, life, fire (steps left) }
+    plat_t = [0, 0];            // steps until the next one on each side
+    rubble = [];                // what falls into the chasm: { x, y, vx, vy, ang, turn, tile (of the floor; -1: a platform), half, look }
+    things = [];                // diamonds, mushrooms and cookies: { kind, pid (whose side), god, x, y, state (fly, rest, fall, tongue), age,
+                                //   on (its platform), off (how far from its middle), ... }
     flying = [];                // diamonds on their way to a tree: { pid, god, x, y, slot, age }
     item_t = GODS_ITEM_FIRST;
     item_next = choose("pepper", "cookie");
-    ledge = { y: GODS_FLOOR, d: GODS_HOME / 2, age: 100, life: infinity };      // (the snakes' own ledges, and the floor)
-    floor_cols = 11;            // the floor is so many pieces of 32 on each side
+    ledge = { kind: "ledge", y: GODS_FLOOR, home_y: GODS_FLOOR, d: GODS_HOME / 2, home_d: GODS_HOME / 2, half: GODS_HOME / 2, age: 100, life: infinity, fire: 0 };      // (the snakes' own ledges, and the floor)
+    floor_cols = 15;            // the floor is so many pieces of 32 on each side
     snakes = [];
     for (var _i = 0; _i < 2; _i++)
     {
@@ -146,6 +179,8 @@ function HissGods(_first) : HissEvent() constructor
             poked: false,                           // this tongue has met a gem already
             long_t: 0, high_t: 0,                   // steps left of the pepper and of the cookie
             blown_t: 0, safe_t: 0,
+            parry_t: 0, parry_cd: 0, parry_air: false, parry_safe: 0, parry_flash: 0, parried: false,   // (as in BEST SERVED COLD)
+            on: undefined,                          // the platform it stands on
             out_t: 0, out_x: 0, out_y: 0,           // steps until it's back on its ledge, and where it fell
             gone: false,                            // (the loser, at the end)
             gems: [], shown: 0,                     // whose diamonds it has, and how many are on the tree
@@ -188,6 +223,7 @@ function HissGods(_first) : HissEvent() constructor
             step_floor();
             step_gods();
             step_plats();
+            step_wrath();
             step_magic();
             step_items();
         }
@@ -232,7 +268,7 @@ function HissGods(_first) : HissEvent() constructor
             for (var _i = 0; _i < 2; _i++)
             {
                 var _x = from_side(_i, GODS_HOME + _c * 32 + 16);
-                array_push(rubble, { x: _x, y: GODS_FLOOR, vx: random_range(-0.6, 0.6), vy: 0, ang: 0, turn: random_range(-2, 2), tile: _c mod 2 });
+                array_push(rubble, { x: _x, y: GODS_FLOOR, vx: random_range(-0.6, 0.6), vy: 0, ang: 0, turn: random_range(-2, 2), tile: _c mod 2, half: 16, look: 0 });
                 puff(_x, GODS_FLOOR, 4, c_white, 2.4);
             }
             if (_c mod 3 == 1) sound("smash");
@@ -289,6 +325,8 @@ function HissGods(_first) : HissEvent() constructor
         else
         {
             turn_wait--;
+            // (Not while one gathers its powers.)
+            if (!is_undefined(wrath)) turn_wait = max(turn_wait, GODS_GRIND + 1);
             if (turn_wait == GODS_GRIND) sound("rattle");
             if (turn_wait <= 0) turn(turn_dir);
         }
@@ -298,11 +336,16 @@ function HissGods(_first) : HissEvent() constructor
             var _g = gods[_i];
             if (_g.shield > 0) _g.shield--;
             _g.t--;
+            if (--_g.temper <= 0) { _g.temper = GODS_TEMPER + irandom(GODS_TEMPER div 2); anger(_i, 1); }
             if (_g.state == "sleep" && _g.t == GODS_STIR) { if (_i == god_of(0) || _i == god_of(1)) sound("chat"); }
             if (_g.t > 0 || _g.cast > 0) continue;
             switch (_g.state)
             {
-                case "awake": _g.state = "yawn"; _g.t = GODS_YAWN; break;
+                case "awake":
+                    if (furious(_g)) { _g.t = 30; break; }
+                    _g.state = "yawn";
+                    _g.t = GODS_YAWN;
+                    break;
                 case "yawn": _g.state = "sleep"; _g.t = GODS_SLEEP + irandom(GODS_SLEEP_MORE); break;
                 default: _g.state = "awake"; _g.t = GODS_AWAKE + irandom(GODS_AWAKE); break;
             }
@@ -314,9 +357,23 @@ function HissGods(_first) : HissEvent() constructor
             var _g = gods[god_of(_i)];
             // No snake waits for ever.
             bored[_i] = asleep(_g) ? 0 : bored[_i] + 1;
-            if (bored[_i] > GODS_PATIENCE && _g.state == "awake" && _g.cast == 0) { _g.state = "yawn"; _g.t = GODS_YAWN; }
+            if (bored[_i] > GODS_PATIENCE && _g.state == "awake" && _g.cast == 0 && !furious(_g)) { _g.state = "yawn"; _g.t = GODS_YAWN; }
 
-            // A breath of magic. (Not at a snake that isn't there.)
+            // A furious one lets loose. (Not at a snake that isn't there.)
+            if (furious(_g))
+            {
+                _g.cast = 0;
+                if (_g.state == "awake" && is_undefined(wrath) && wrath_wait <= 0 && snakes[_i].out_t == 0)
+                {
+                    wrath = { god: god_of(_i), pid: _i, t: 0 };
+                    shake = max(shake, 24);
+                    sound("growl");
+                    sound("charge");
+                }
+                continue;
+            }
+
+            // A breath of magic.
             if (_g.cast > 0)
             {
                 if (++_g.cast <= GODS_CAST_WARN) continue;
@@ -326,6 +383,19 @@ function HissGods(_first) : HissEvent() constructor
             }
             else if (_g.state == "awake" && --cast_wait[_i] <= 0 && snakes[_i].out_t == 0) { _g.cast = 1; sound("charge"); }
         }
+    };
+
+    static furious = function(_g) { return _g.anger >= GODS_ANGRY; };
+
+    /// God _k gets angrier by _much. Once it's furious it can't sleep.
+    static anger = function(_k, _much)
+    {
+        var _g = gods[_k];
+        if (furious(_g) || (!is_undefined(wrath) && wrath.god == _k)) return;
+        _g.anger = min(GODS_ANGRY, _g.anger + _much);
+        if (!furious(_g)) return;
+        sound("growl");
+        if (_g.state == "sleep" || _g.state == "yawn") { _g.state = "awake"; _g.t = GODS_AWAKE; }
     };
 
     /// The column turns by a quarter: _dir 1, the god in front goes to the right.
@@ -353,6 +423,7 @@ function HissGods(_first) : HissEvent() constructor
             _g.shield = 28;
             _p.tongue_t = max(_p.tongue_t, 12);
             cast_wait[_p.pid] = min(cast_wait[_p.pid], 20);
+            anger(_k, 1);
             puff(_gx - _p.side * 10, _gy, 10, xmas_god_colour(_k), 2.6);
             sound("guard");
             sound("clank");
@@ -362,6 +433,7 @@ function HissGods(_first) : HissEvent() constructor
         // Hit! The god is turned away, and its diamond jumps out.
         _g.state = "hit";
         _g.t = GODS_AWAKE;
+        anger(_k, 2);
         bored[_p.pid] = 0;
         shake = 12;
         turn((_p.pid == 0) ? -1 : 1);
@@ -377,7 +449,7 @@ function HissGods(_first) : HissEvent() constructor
     {
         var _p = snakes[_pid], _x = from_side(_pid, GODS_W / 2 - GODS_OUT - 44), _y = head_y + 22;
         var _a = point_direction(_x, _y, _p.x, _p.y - 2);
-        array_push(magic, { god: god_of(_pid), pid: _pid, x: _x, y: _y, vx: lengthdir_x(GODS_CAST_SPEED, _a), vy: lengthdir_y(GODS_CAST_SPEED, _a), age: 0 });
+        array_push(magic, { kind: "breath", god: god_of(_pid), pid: _pid, x: _x, y: _y, vx: lengthdir_x(GODS_CAST_SPEED, _a), vy: lengthdir_y(GODS_CAST_SPEED, _a), age: 0, wait: 0, back: false });
         sound("throw_");
         sound("hiss");
     };
@@ -387,18 +459,57 @@ function HissGods(_first) : HissEvent() constructor
         for (var _i = array_length(magic) - 1; _i >= 0; _i--)
         {
             var _m = magic[_i], _p = snakes[_m.pid];
+            _m.age++;
+            // (An icicle hangs there for a moment.)
+            if (_m.wait > 0) { if (--_m.wait == 0) sound("snap"); continue; }
+            if (_m.back && _m.age < 200)
+            {
+                // Sent back, it turns towards the snake.
+                var _a = point_direction(0, 0, _m.vx, _m.vy);
+                _a += clamp(angle_difference(point_direction(_m.x, _m.y, _p.x, _p.y - 3), _a), -2, 2);
+                _m.vx = lengthdir_x(GODS_BACK_SPEED, _a);
+                _m.vy = lengthdir_y(GODS_BACK_SPEED, _a);
+            }
             _m.x += _m.vx;
             _m.y += _m.vy;
-            _m.age++;
-            if (_m.age mod 3 == 0) puff(_m.x, _m.y, 1, xmas_god_colour(_m.god), 0.8);
-            var _hit = _p.out_t == 0 && _p.safe_t == 0 && point_distance(_m.x, _m.y, _p.x, _p.y - 2) < 23;
-            if (_hit) blow(_p, _m);
-            if (_hit || _m.x < -30 || _m.x > GODS_W + 30 || _m.y < -30 || _m.y > GODS_H + 30) array_delete(magic, _i, 1);
+            if (_m.age mod (_m.back ? 2 : 3) == 0) puff(_m.x, _m.y, 1, xmas_god_colour(_m.god), 0.8);
+            var _d = point_distance(_m.x, _m.y, _p.x, _p.y - 3), _gone = false;
+            if (_p.out_t == 0)
+            {
+                if (shield_up(_p) && _d < GODS_PARRY_R) _gone = parried(_p, _m);
+                else if (_d < 23 && _p.safe_t == 0 && _p.parry_safe == 0) { blow(_p, _m.god, _m.x, _m.y); _gone = true; }
+            }
+            if (_gone || _m.x < -60 || _m.x > GODS_W + 60 || _m.y < -90 || _m.y > GODS_H + 40) array_delete(magic, _i, 1);
         }
     };
 
-    /// Magic _m blows snake _p away from the column.
-    static blow = function(_p, _m)
+    /// Snake _p parries magic _m: it goes to the other snake. True if it came from there already: then it's gone.
+    static parried = function(_p, _m)
+    {
+        parry_block(_p, _m.x, _m.y);
+        if (_m.back) { puff(_m.x, _m.y, 16, xmas_god_colour(_m.god), 3); tell(_p, "NO, THANK YOU!", make_colour_rgb(190, 230, 255), 50); return true; }
+        var _to = snakes[1 - _p.pid], _a = point_direction(_m.x, _m.y, _to.x, _to.y - 3);
+        _m.pid = _to.pid;
+        _m.back = true;
+        _m.age = 0;
+        _m.vx = lengthdir_x(GODS_BACK_SPEED, _a);
+        _m.vy = lengthdir_y(GODS_BACK_SPEED, _a);
+        sound("throw_");
+        tell(_p, "SPECIAL DELIVERY!", make_colour_rgb(190, 230, 255), 55);
+        return false;
+    };
+
+    /// Something that came from (_x, _y) breaks on snake _p's shield.
+    static parry_block = function(_p, _x, _y)
+    {
+        if (_p.parry_flash == 0) sound("parry");
+        _p.parried = true;
+        _p.parry_flash = 8;
+        puff(_x, _y, 8, make_colour_rgb(200, 240, 255), 2.6);
+    };
+
+    /// Magic of god _god, at (_x, _y), blows snake _p away from the column.
+    static blow = function(_p, _god, _x, _y)
     {
         static _words = ["BRRR!", "PRICKLY!", "HOT! HOT!", "STARSTRUCK!"];
         _p.vx = -_p.side * 6.4;
@@ -411,34 +522,174 @@ function HissGods(_first) : HissEvent() constructor
         _p.safe_t = GODS_SAFE;
         _p.tongue_t = 0;
         _p.tongue_len = 0;
+        _p.parry_t = 0;
         let_go(_p);
-        puff(_m.x, _m.y, 22, xmas_god_colour(_m.god), 3.4);
+        puff(_x, _y, 22, xmas_god_colour(_god), 3.4);
         sound("hurt");
-        tell(_p, _words[_m.god], xmas_god_colour(_m.god), 55);
+        tell(_p, _words[_god], xmas_god_colour(_god), 55);
     };
+
+    // ---------- What a furious god does ----------
+
+    static step_wrath = function()
+    {
+        if (wrath_wait > 0) wrath_wait--;
+        if (!is_undefined(wrath))
+        {
+            wrath.t++;
+            if (wrath.t < GODS_WRATH && wrath.t mod 12 == 0) shake = max(shake, 14);
+            if (wrath.t == GODS_WRATH)
+            {
+                // Then it's worn out.
+                var _g = gods[wrath.god];
+                unleash(wrath.god, wrath.pid);
+                _g.anger = 0;
+                _g.temper = GODS_TEMPER + irandom(GODS_TEMPER div 2);
+                _g.state = "yawn";
+                _g.t = GODS_YAWN;
+            }
+            if (wrath.t > GODS_WRATH + 50) { wrath = undefined; wrath_wait = GODS_CALM; }
+        }
+        for (var _i = 0; _i < 2; _i++)
+        {
+            if (ice_t[_i] > 0) ice_t[_i]--;
+            if (dark_t[_i] > 0) dark_t[_i]--;
+        }
+        step_rain();
+        step_vines();
+    };
+
+    /// The powers of god _god, on player _pid's side.
+    static unleash = function(_god, _pid)
+    {
+        var _p = snakes[_pid];
+        shake = 34;
+        xmas_sfx("boom");
+        switch (_god)
+        {
+            case 0:
+                ice_t[_pid] = GODS_ICE;
+                rain = { god: 0, pid: _pid, left: 8, t: 20 };
+                break;
+
+            case 1:
+                // One where the snake is, and the others not too near it.
+                var _ds = [clamp(from_side(_pid, _p.x), GODS_HOME + 30, GODS_NEAR - 10)];
+                for (var _k = 0; _k < 30 && array_length(_ds) < 3; _k++)
+                {
+                    var _d = random_range(GODS_HOME + 30, GODS_NEAR - 10), _free = true;
+                    for (var _i = 0; _i < array_length(_ds); _i++) if (abs(_ds[_i] - _d) < 100) _free = false;
+                    if (_free) array_push(_ds, _d);
+                }
+                for (var _i = 0; _i < array_length(_ds); _i++) array_push(vines, { pid: _pid, x: from_side(_pid, _ds[_i]), high: random_range(190, 330), t: -_i * 14 });
+                sound("rattle");
+                break;
+
+            case 2:
+                // The platform the snake is on, and two more.
+                var _all = [];
+                for (var _i = 0; _i < array_length(plats); _i++) if (plats[_i].pid == _pid && holds(plats[_i])) array_push(_all, plats[_i]);
+                _all = array_shuffle(_all);
+                if (_p.ground && !is_undefined(_p.on) && _p.on.kind != "ledge") array_insert(_all, 0, _p.on);
+                for (var _i = 0, _n = 0; _i < array_length(_all) && _n < 3; _i++)
+                {
+                    var _l = _all[_i];
+                    if (_l.fire > 0) continue;
+                    _l.fire = GODS_SMOKE + GODS_BURN;
+                    // (It doesn't fall before the fire is out.)
+                    _l.life = max(_l.life, _l.age + _l.fire + GODS_PLAT_WARN + 1);
+                    _n++;
+                }
+                break;
+
+            case 3:
+                dark_t[_pid] = GODS_DARK;
+                rain = { god: 3, pid: _pid, left: 7, t: 50 };
+                break;
+        }
+    };
+
+    static step_rain = function()
+    {
+        if (is_undefined(rain) || --rain.t > 0) return;
+        var _p = snakes[rain.pid], _god = rain.god, _pid = rain.pid;
+        if (_p.out_t > 0) { rain.t = 10; return; }
+        rain.t = 46 + irandom(14);
+        if (_god == 0)
+        {
+            var _d = clamp(from_side(_pid, _p.x + _p.vx * 24) + random_range(-60, 60), 20, GODS_NEAR);
+            array_push(magic, { kind: "icicle", god: 0, pid: _pid, x: from_side(_pid, _d), y: 30, vx: 0, vy: 7.6, age: 0, wait: 38, back: false });
+            sound("chat");
+        }
+        else
+        {
+            var _x = _p.x + choose(-1, 1) * random_range(80, 300), _a = point_direction(_x, -20, _p.x, _p.y);
+            array_push(magic, { kind: "star", god: 3, pid: _pid, x: _x, y: -20, vx: lengthdir_x(5.6, _a), vy: lengthdir_y(5.6, _a), age: 0, wait: 0, back: false });
+            sound("whip");
+        }
+        if (--rain.left <= 0) rain = undefined;
+    };
+
+    /// The y of the top of vine _v.
+    static vine_top = function(_v)
+    {
+        var _q = min(1, (_v.t - GODS_VINE_WARN) / 16, (GODS_VINE_WARN + GODS_VINE_STAY - _v.t) / 24);
+        return lerp(GODS_H + 30, _v.high, max(0, _q));
+    };
+
+    static step_vines = function()
+    {
+        for (var _i = array_length(vines) - 1; _i >= 0; _i--)
+        {
+            var _v = vines[_i], _p = snakes[_v.pid];
+            _v.t++;
+            if (_v.t < GODS_VINE_WARN) { if (_v.t mod 4 == 0) puff(_v.x + random_range(-20, 20), GODS_H - 12, 1, xmas_god_colour(1), 3); continue; }
+            if (_v.t == GODS_VINE_WARN) { sound("whip"); puff(_v.x, GODS_H - 10, 14, xmas_god_colour(1), 4); }
+            if (_p.out_t == 0 && _p.safe_t == 0 && abs(_p.x - _v.x) < 24 && _p.y + 8 > vine_top(_v))
+            {
+                if (guarded(_p)) { if (_p.parry_flash == 0) parry_block(_p, _v.x, _p.y); }
+                else blow(_p, 1, _v.x, _p.y);
+            }
+            if (_v.t >= GODS_VINE_WARN + GODS_VINE_STAY) array_delete(vines, _i, 1);
+        }
+    };
+
+    static burning = function(_l) { return _l.fire > 0 && _l.fire <= GODS_BURN; };
 
     // ---------- The platforms ----------
 
     static holds = function(_l) { return _l.age >= GODS_PLAT_POP && _l.age < _l.life; };
     static shaking = function(_l) { return _l.age > _l.life - GODS_PLAT_WARN; };
 
-    /// The places for them: columns (from the ledge to the pillar) and rows (from the lowest up).
-    static plat_d = [172, 312];
-    static plat_y = [396, 326, 256, 188];
-
-    /// What the platforms lack, not counting _but: 0, one that a jump from the ledge gets to; 1, one at the column that
-    /// isn't too high; -1, nothing.
-    static plats_need = function(_but = undefined)
+    /// True if a snake can jump from platform _a to _b. (With a little to spare.)
+    static hops = function(_a, _b)
     {
-        var _low = false, _near = false;
-        for (var _i = 0; _i < array_length(plats); _i++)
+        var _rise = _a.home_y - _b.home_y;
+        if (_rise > 118) return false;
+        var _time = (11.4 + sqrt(130 - 0.9 * _rise)) / 0.45;
+        return abs(_a.home_d - _b.home_d) - _a.half - _b.half <= 3.3 * _time * 0.62;
+    };
+
+    /// The platforms on player _pid's side that can be reached from the ledge, and the ledge itself. Not counting _but,
+    /// and those that are about to fall.
+    static linked = function(_pid, _but = undefined)
+    {
+        var _got = [ledge], _left = [];
+        for (var _i = 0; _i < array_length(plats); _i++) if (plats[_i].pid == _pid && plats[_i] != _but && !shaking(plats[_i])) array_push(_left, plats[_i]);
+        for (var _i = 0; _i < array_length(_got); _i++) for (var _j = array_length(_left) - 1; _j >= 0; _j--)
         {
-            var _l = plats[_i];
-            if (_l == _but || shaking(_l)) continue;
-            if (_l.col == 0 && _l.row <= 1) _low = true;
-            if (_l.col == 1 && _l.row <= 2) _near = true;
+            if (!hops(_got[_i], _left[_j])) continue;
+            array_push(_got, _left[_j]);
+            array_delete(_left, _j, 1);
         }
-        return _low ? (_near ? -1 : 1) : 0;
+        return _got;
+    };
+
+    /// True if one of _all is near enough to the column for its gems.
+    static perch = function(_all)
+    {
+        for (var _i = 0; _i < array_length(_all); _i++) if (_all[_i].home_d + _all[_i].half > GODS_PERCH) return true;
+        return false;
     };
 
     static step_plats = function()
@@ -446,39 +697,90 @@ function HissGods(_first) : HissEvent() constructor
         if (play_t < GODS_QUAKE) return;
         for (var _i = array_length(plats) - 1; _i >= 0; _i--)
         {
-            var _l = plats[_i];
+            var _l = plats[_i], _x = from_side(_l.pid, _l.d);
             _l.age++;
             if (_l.age == GODS_PLAT_POP) sound("ball");
-            // (One that is needed stays until there's another.)
-            if (_l.age == _l.life - GODS_PLAT_WARN && plats_need(_l) >= 0) { _l.life += 40; plat_t = min(plat_t, 10); }
-            if (shaking(_l) && _l.age mod 9 == 0) for (var _k = 0; _k < 2; _k++) puff(from_side(_k, _l.d) + random_range(-46, 46), _l.y + 6, 1, c_white, 1);
-            if (_l.age < _l.life) continue;
-            array_delete(plats, _i, 1);
-            sound("rattle");
-            for (var _k = 0; _k < 2; _k++) plat_falls(_k, _l);
+            // (One that is needed for the way to the column stays until there's another.)
+            if (_l.age == _l.life - GODS_PLAT_WARN && !perch(linked(_l.pid, _l))) { _l.life += 40; plat_t[_l.pid] = min(plat_t[_l.pid], 10); }
+            if (shaking(_l) && _l.age mod 9 == 0) puff(_x + random_range(-_l.half, _l.half), _l.y + 6, 1, c_white, 1);
+            if (_l.fire > 0)
+            {
+                _l.fire--;
+                if (_l.fire > GODS_BURN && _l.fire mod 4 == 0) puff(_x + random_range(-_l.half, _l.half), _l.y, 1, make_colour_rgb(120, 100, 110), 1.6);
+                if (_l.fire == GODS_BURN) { sound("hiss"); puff(_x, _l.y, 12, xmas_god_colour(2), 3); }
+                if (burning(_l) && _l.fire mod 7 == 0) puff(_x + random_range(-_l.half, _l.half), _l.y - 14, 1, make_colour_rgb(255, 170, 60), 1.6);
+            }
+            if (_l.age >= _l.life)
+            {
+                array_delete(plats, _i, 1);
+                sound("rattle");
+                plat_falls(_l);
+            }
+            else if (_l.sway > 0 && _l.age > GODS_PLAT_POP) glide(_l);
         }
-        var _n = 0;
-        for (var _i = 0; _i < array_length(plats); _i++) if (!shaking(plats[_i])) _n++;
-        if (--plat_t > 0 || _n >= GODS_PLATS) return;
-        plat_t = (play_t < GODS_QUAKE + 90) ? 9 : 70 + irandom(60);
-
-        // A free place: one that is needed, or any.
-        var _need = plats_need(), _free = [];
-        for (var _c = 0; _c < 2; _c++) for (var _r = 0; _r < 4; _r++)
-        {
-            if ((_need == 0 && (_c != 0 || _r > 1)) || (_need == 1 && (_c != 1 || _r > 2))) continue;
-            var _taken = false;
-            for (var _i = 0; _i < array_length(plats); _i++) if (plats[_i].col == _c && plats[_i].row == _r) _taken = true;
-            if (!_taken) array_push(_free, [_c, _r]);
-        }
-        // (All the places for it are taken by ones that shake: soon.)
-        if (array_length(_free) == 0) { plat_t = 10; return; }
-        var _at = _free[irandom(array_length(_free) - 1)];
-        array_push(plats, { d: plat_d[_at[0]] + irandom_range(-9, 9), y: plat_y[_at[1]] + irandom_range(-6, 6), age: 0, life: GODS_PLAT_LIFE + irandom(GODS_PLAT_MORE), col: _at[0], row: _at[1] });
+        for (var _i = 0; _i < 2; _i++) grow(_i);
     };
 
-    /// Platform _l on player _pid's side falls into the chasm.
-    static plat_falls = function(_pid, _l) { array_push(rubble, { x: from_side(_pid, _l.d), y: _l.y, vx: 0, vy: 0, ang: 0, turn: random_range(-1.4, 1.4), tile: -1 }); };
+    /// Platform _l goes to and fro, or up and down, with the snake on it.
+    static glide = function(_l)
+    {
+        var _o = _l.sway * sin((_l.age - GODS_PLAT_POP) * _l.pace), _side = _l.kind == "glide", _p = snakes[_l.pid];
+        var _dd = (_side ? _l.home_d + _o : _l.home_d) - _l.d, _dy = (_side ? _l.home_y : _l.home_y + _o) - _l.y;
+        _l.d += _dd;
+        _l.y += _dy;
+        if (_p.ground && _p.on == _l && _p.out_t == 0) { _p.x += _p.side * _dd; _p.y += _dy; }
+    };
+
+    /// A new platform on player _pid's side, when it's time: anywhere, and of any size, as long as there's room and a snake can
+    /// jump to it from another one. If there's no way to the column, the next ones make one.
+    static grow = function(_pid)
+    {
+        if (--plat_t[_pid] > 0) return;
+        var _links = linked(_pid), _need = !perch(_links), _n = 0;
+        for (var _i = 0; _i < array_length(plats); _i++) if (plats[_i].pid == _pid && !shaking(plats[_i])) _n++;
+        if (_n >= GODS_PLATS + (_need ? 2 : 0)) return;
+        var _best = undefined, _most = -infinity;
+        repeat (50)
+        {
+            var _half = 16 * choose(2, 2, 2, 3, 3, 3, 4, 4, 5), _kind = choose("plain", "plain", "plain", "plain", "plain", "plain", "glide", "glide", "lift", _need ? "plain" : "crack", _need ? "plain" : "crack");
+            var _sway = (_kind == "glide") ? random_range(28, 66) : ((_kind == "lift") ? random_range(22, 40) : 0);
+            var _y = random_range(212, 540), _in = _half + ((_kind == "glide") ? _sway : 0);
+            // (Over the tree there's room too.)
+            var _l = { pid: _pid, kind: _kind, d: random_range((_y < 400) ? _in + 14 : GODS_HOME + _in + 12, GODS_NEAR + 14 - _in), y: _y, half: _half, sway: _sway,
+                       pace: random_range(0.018, 0.032) * choose(-1, 1), age: 0, life: GODS_PLAT_LIFE + irandom(GODS_PLAT_MORE), fire: 0 };
+            _l.home_d = _l.d;
+            _l.home_y = _l.y;
+            var _ok = false;
+            for (var _i = 0; _i < array_length(_links) && !_ok; _i++) _ok = hops(_links[_i], _l);
+            var _far = 400;
+            for (var _i = 0; _i < array_length(plats) && _ok; _i++)
+            {
+                var _o = plats[_i];
+                if (_o.pid != _pid) continue;
+                if (clash(_l, _o)) _ok = false;
+                _far = min(_far, point_distance(_l.home_d, _l.home_y, _o.home_d, _o.home_y));
+            }
+            if (!_ok) continue;
+            var _good = _need ? _l.home_d + _half + random(110) : _far + random(160);
+            if (_good > _most) { _most = _good; _best = _l; }
+        }
+        plat_t[_pid] = (play_t < GODS_QUAKE + 90) ? 9 : (_need ? 22 : 40 + irandom(100));
+        if (!is_undefined(_best)) array_push(plats, _best);
+    };
+
+    /// True if two platforms would come too near each other, wherever they go.
+    static clash = function(_a, _b)
+    {
+        var _w = _a.half + _b.half + 16 + ((_a.kind == "glide") ? _a.sway : 0) + ((_b.kind == "glide") ? _b.sway : 0);
+        var _h = 56 + ((_a.kind == "lift") ? _a.sway : 0) + ((_b.kind == "lift") ? _b.sway : 0);
+        return abs(_a.home_d - _b.home_d) < _w && abs(_a.home_y - _b.home_y) < _h;
+    };
+
+    /// How platform _l looks: 0 stone, 1 cracked ice, 2 gold.
+    static plat_look = function(_l) { return (_l.kind == "plain") ? 0 : ((_l.kind == "crack") ? 1 : 2); };
+
+    /// Platform _l falls into the chasm.
+    static plat_falls = function(_l) { array_push(rubble, { x: from_side(_l.pid, _l.d), y: _l.y, vx: 0, vy: 0, ang: 0, turn: random_range(-1.4, 1.4), tile: -1, half: _l.half, look: plat_look(_l) }); };
 
     /// What a snake or a thing on player _pid's side lands on, on its way down from _from to _to: a platform, or
     /// ledge (its own ledge, or the floor). undefined if nothing. _hw: half as wide as it is.
@@ -491,40 +793,39 @@ function HissGods(_first) : HissEvent() constructor
         for (var _i = 0; _i < array_length(plats); _i++)
         {
             var _l = plats[_i];
-            if (holds(_l) && abs(_d - _l.d) < GODS_PLAT_HALF + _hw && _from <= _l.y + 0.5 && _to >= _l.y) return _l;
+            if (_l.pid == _pid && holds(_l) && abs(_d - _l.d) < _l.half + _hw && _from <= _l.y + 0.5 && _to >= _l.y) return _l;
         }
         return undefined;
     };
 
     // ---------- Diamonds, mushrooms and cookies ----------
 
-    /// A platform that something can land on, _time steps from now, and stay for a while; undefined if none.
-    static pick_plat = function(_time)
+    /// A platform on player _pid's side that something can land on, _time steps from now, and stay for a while;
+    /// undefined if none.
+    static pick_plat = function(_pid, _time)
     {
-        var _can = [];
-        for (var _i = 0; _i < array_length(plats); _i++) if (holds(plats[_i]) && plats[_i].life - plats[_i].age > _time) array_push(_can, plats[_i]);
+        var _can = [], _all = linked(_pid);
+        for (var _i = 1; _i < array_length(_all); _i++) if (holds(_all[_i]) && _all[_i].life - _all[_i].age > _time && _all[_i].kind != "crack") array_push(_can, _all[_i]);
         return (array_length(_can) > 0) ? _can[irandom(array_length(_can) - 1)] : undefined;
     };
 
     /// The diamond of god _god jumps out of its gem, to one of the platforms on player _pid's side.
     static drop_gem = function(_pid, _god, _x, _y)
     {
-        var _on = pick_plat(GODS_GEM_FLY + 150) ?? ledge;
-        var _to = from_side(_pid, _on.d) + irandom_range(-32, 32);
-        array_push(things, { kind: "gem", pid: _pid, god: _god, x: _x, y: _y, from_x: _x, from_y: _y, to_x: _to, on: _on, state: "fly", age: 0, vy: 0, pull: 0, life: GODS_GEM_LIFE });
+        var _on = pick_plat(_pid, GODS_GEM_FLY + 150) ?? ledge;
+        array_push(things, { kind: "gem", pid: _pid, god: _god, x: _x, y: _y, from_x: _x, from_y: _y, on: _on, off: random_range(-1, 1) * (_on.half - 12), state: "fly", age: 0, vy: 0, pull: 0, life: GODS_GEM_LIFE });
     };
 
-    /// Now and then both sides get the same thing, in the same place.
+    /// Now and then both sides get the same thing, at the same time.
     static step_items = function()
     {
         if (play_t < GODS_QUAKE || --item_t > 0) return;
-        var _on = pick_plat(330);
-        if (is_undefined(_on)) { item_t = 20; return; }
-        var _off = irandom_range(-28, 28);
+        var _ons = [pick_plat(0, 330), pick_plat(1, 330)];
+        if (is_undefined(_ons[0]) || is_undefined(_ons[1])) { item_t = 20; return; }
         for (var _i = 0; _i < 2; _i++)
         {
-            var _x = from_side(_i, _on.d + _off);
-            array_push(things, { kind: item_next, pid: _i, god: 0, x: _x, y: _on.y - 10, on: _on, state: "rest", age: 0, vy: 0, pull: 0, life: GODS_ITEM_LIFE });
+            var _on = _ons[_i], _off = random_range(-1, 1) * (_on.half - 14), _x = from_side(_i, _on.d + _off);
+            array_push(things, { kind: item_next, pid: _i, god: 0, x: _x, y: _on.y - 10, on: _on, off: _off, state: "rest", age: 0, vy: 0, pull: 0, life: GODS_ITEM_LIFE });
             puff(_x, _on.y - 14, 14, item_colour(item_next), 2.4);
         }
         sound("spring");
@@ -545,7 +846,7 @@ function HissGods(_first) : HissEvent() constructor
             {
                 case "fly":
                     var _q = _g.age / GODS_GEM_FLY;
-                    _g.x = lerp(_g.from_x, _g.to_x, _q);
+                    _g.x = lerp(_g.from_x, from_side(_g.pid, _g.on.d + _g.off), _q);
                     _g.y = lerp(_g.from_y, _g.on.y - 10, _q) - 4 * 84 * _q * (1 - _q);
                     if (_g.age mod 4 == 0) puff(_g.x, _g.y, 1, thing_colour(_g), 0.6);
                     if (_g.age < GODS_GEM_FLY) break;
@@ -557,6 +858,9 @@ function HissGods(_first) : HissEvent() constructor
 
                 case "rest":
                     if (!holds(_g.on) || (winner == 1 - _g.pid && end_t >= 40)) { _g.state = "fall"; _g.vy = 0; break; }
+                    // (It goes with its platform.)
+                    _g.x = from_side(_g.pid, _g.on.d + _g.off);
+                    _g.y = _g.on.y - 10;
                     if (_g.age < _g.life || winner >= 0) break;
                     puff(_g.x, _g.y, 12, thing_colour(_g), 1.8);
                     sound("pop");
@@ -618,8 +922,12 @@ function HissGods(_first) : HissEvent() constructor
         if (_left > 0) { tell(_p, (_left == 1) ? "ONE MORE!" : string(array_length(_p.gems)) + " OF " + string(GODS_WIN), xmas_god_colour(_g.god), 55); return; }
         winner = _p.pid;
         magic = [];
-        for (var _i = 0; _i < 4; _i++) { gods[_i].cast = 0; gods[_i].state = "awake"; }
-        for (var _i = 0; _i < 2; _i++) { snakes[_i].tongue_t = 0; snakes[_i].tongue_len = 0; }
+        vines = [];
+        rain = undefined;
+        wrath = undefined;
+        for (var _i = 0; _i < array_length(plats); _i++) plats[_i].fire = 0;
+        for (var _i = 0; _i < 4; _i++) { gods[_i].cast = 0; gods[_i].state = "awake"; gods[_i].anger = 0; }
+        for (var _i = 0; _i < 2; _i++) { snakes[_i].tongue_t = 0; snakes[_i].tongue_len = 0; snakes[_i].parry_t = 0; ice_t[_i] = 0; dark_t[_i] = 0; }
         tell(snakes[1 - winner], "UH-OH!", make_colour_rgb(255, 150, 130), 90);
         sound("boss_win");
     };
@@ -646,10 +954,10 @@ function HissGods(_first) : HissEvent() constructor
         {
             xmas_sfx("boom");
             sound("smash");
-            for (var _i = 0; _i < array_length(plats); _i++) plat_falls(_lose.pid, plats[_i]);
+            for (var _i = 0; _i < array_length(plats); _i++) if (plats[_i].pid == _lose.pid) plat_falls(plats[_i]);
             for (var _k = 0; _k < 3; _k++) puff(from_side(_lose.pid, 16 + _k * 32), GODS_FLOOR, 14, c_white, 3.6);
         }
-        if (end_t > 60 && end_t mod 14 == 0) puff(from_side(winner, random_range(40, 380)), random_range(90, 330), 16, make_colour_hsv(irandom(255), 170, 255), 4);
+        if (end_t > 60 && end_t mod 14 == 0) puff(from_side(winner, random_range(50, 480)), random_range(110, 420), 16, make_colour_hsv(irandom(255), 170, 255), 4);
         if (end_t < 200) return;
         phase = "over";
         xmas_games_won(snakes[winner].who);
@@ -711,19 +1019,22 @@ function HissGods(_first) : HissEvent() constructor
         }
         if (_p.high_t > 0 && --_p.high_t == 0) sound("snap");
 
-        // Running.
-        var _dir = _playing ? _in.right - _in.left : 0;
+        parry(_p, _playing && _in.parry);
+        var _still = _p.parry_t > 0;
+
+        // Running. (After Frost's powers the platforms are slippery.)
+        var _dir = (_playing && !_still) ? _in.right - _in.left : 0, _slip = ice_t[_p.pid] > 0 && _p.ground && _p.on != ledge;
         if (_dir != 0)
         {
-            _p.vx = clamp(_p.vx + _dir * 0.35 * (_p.ground ? 1 : 0.7), -3.3, 3.3);
+            _p.vx = clamp(_p.vx + _dir * (_slip ? 0.13 : 0.35) * (_p.ground ? 1 : 0.7), -3.3, 3.3);
             if (_p.tongue_t == 0) _p.facing = _dir;
         }
-        else if (_p.ground && _p.blown_t == 0) _p.vx = approach(_p.vx, 0, 0.4);
+        else if (_p.ground && _p.blown_t == 0) _p.vx = approach(_p.vx, 0, _slip ? 0.035 : 0.4);
 
         // Jumping, and dropping through a platform.
         var _drop = false;
-        if (_p.ground) _p.coyote = 6; else if (_p.coyote > 0) _p.coyote--;
-        if (_playing && _in.jump_pressed) _p.buffer = 6; else if (_p.buffer > 0) _p.buffer--;
+        if (_p.ground) { _p.coyote = 6; _p.parry_air = false; } else if (_p.coyote > 0) _p.coyote--;
+        if (_playing && !_still && _in.jump_pressed) _p.buffer = 6; else if (_p.buffer > 0) _p.buffer--;
         if (_p.buffer > 0 && _p.coyote > 0)
         {
             if (_in.down && _p.ground)
@@ -750,8 +1061,10 @@ function HissGods(_first) : HissEvent() constructor
         // (The winner hops for joy.)
         if (winner == _p.pid && _p.ground) _p.vy = -6;
 
-        // Moving.
-        _p.vy = min(_p.vy + (_p.lift ? SNOW_LIFT : 0.45), 9);
+        // Moving. (Parrying it stops, and in the air it hangs there.)
+        if (_still) { _p.vx = 0; _p.buffer = 0; _p.lift = false; }
+        if (_still && !_p.ground) _p.vy = 0;
+        else _p.vy = min(_p.vy + (_p.lift ? SNOW_LIFT : 0.45), 9);
         _p.x += _p.vx;
         var _d = from_side(_p.pid, _p.x);
         if (_d < 12 || _d > GODS_NEAR) { _p.x = from_side(_p.pid, clamp(_d, 12, GODS_NEAR)); _p.vx = 0; }
@@ -767,13 +1080,20 @@ function HissGods(_first) : HissEvent() constructor
                 _p.y = _on.y - 12;
                 _p.vy = 0;
                 _p.ground = true;
+                _p.on = _on;
+                if (_on.kind == "crack" && _on.life - _on.age > GODS_CRUMBLE) { _on.life = _on.age + GODS_CRUMBLE; sound("snap"); puff(_p.x, _on.y, 6, make_colour_rgb(200, 240, 255), 2); }
                 if (_was_air && _fall > 4) puff(_p.x, _on.y, 5, c_white, 1.6);
             }
         }
         if (_p.y > GODS_H + 30) { falls(_p); return; }
+        if (_p.ground && burning(_p.on) && _p.safe_t == 0 && winner < 0)
+        {
+            if (guarded(_p)) { if (_p.parry_flash == 0) parry_block(_p, _p.x, _p.y + 10); }
+            else { blow(_p, 2, _p.x, _p.y + 8); body(_p); return; }
+        }
 
         // The tongue: out, a moment there, and back.
-        if (_playing && _in.tongue && _p.tongue_t == 0) { _p.tongue_t = 1; _p.poked = false; _p.tongue_max = (_p.long_t > 0) ? PEPPER_REACH : WORD_TONGUE; sound("tongue"); }
+        if (_playing && !_still && _in.tongue && _p.tongue_t == 0) { _p.tongue_t = 1; _p.poked = false; _p.tongue_max = (_p.long_t > 0) ? PEPPER_REACH : WORD_TONGUE; sound("tongue"); }
         if (_p.tongue_t > 0)
         {
             var _k = ++_p.tongue_t;
@@ -784,6 +1104,36 @@ function HissGods(_first) : HissEvent() constructor
         if (_playing) { poke(_p); touch(_p); }
         body(_p);
     };
+
+    /// The parry, as in BEST SERVED COLD: the shield counts from every side.
+    static parry = function(_p, _press)
+    {
+        if (_p.parry_cd > 0) _p.parry_cd--;
+        if (_p.parry_safe > 0) _p.parry_safe--;
+        if (_p.parry_flash > 0) _p.parry_flash--;
+        if (_p.parry_t > 0)
+        {
+            _p.parry_t++;
+            if (_p.parry_t == PARRY_WIND + 1) sound("guard");
+            if (_p.parry_t > PARRY_WIND + PARRY_TIME)
+            {
+                _p.parry_t = 0;
+                _p.parry_cd = PARRY_CD;
+                if (_p.parried) _p.parry_safe = PARRY_SAFE;
+                _p.parried = false;
+            }
+        }
+        if (!_press || _p.parry_t > 0 || _p.parry_cd > 0 || (!_p.ground && _p.parry_air)) return;
+        _p.parry_t = 1;
+        _p.parried = false;
+        if (!_p.ground) _p.parry_air = true;
+        let_go(_p);
+        _p.tongue_t = 0;
+        _p.tongue_len = 0;
+    };
+
+    static shield_up = function(_p) { return _p.parry_t > PARRY_WIND; };
+    static guarded = function(_p) { return shield_up(_p) || _p.parry_safe > 0; };
 
     /// Snake _p fell into the chasm.
     static falls = function(_p)
@@ -796,6 +1146,7 @@ function HissGods(_first) : HissEvent() constructor
         _p.buffer = 0;
         _p.blown_t = 0;
         _p.lift = false;
+        _p.parry_t = 0;
         sound("die");
         puff(_p.x, GODS_H - 6, 24, make_colour_rgb(190, 230, 255), 4);
         if (winner == 1 - _p.pid) { _p.gone = true; return; }
@@ -808,10 +1159,21 @@ function HissGods(_first) : HissEvent() constructor
         tell(_p, "WHOOPS!", make_colour_rgb(255, 150, 120), 80);
     };
 
-    /// The body follows like a rope, and lies on the platforms (as update_body in obj_player).
+    /// The body follows like a rope, and lies on the platforms (as update_body in obj_player); in a parry it's a shield.
     static body = function(_p)
     {
         var _px = _p.x - _p.facing * 9, _py = _p.y + 5, _n = array_length(_p.segs);
+        if (_p.parry_t > 0)
+        {
+            var _k = shield_up(_p) ? 1 : 1 / max(1, PARRY_WIND + 1 - _p.parry_t);
+            for (var _i = 0; _i < _n; _i++)
+            {
+                var _a = ((_p.facing > 0) ? 0 : 180) - _p.facing * (65 - 130 * _i / (_n - 1)), _s = _p.segs[_i];
+                _s[@ 0] = lerp(_s[0], _p.x + lengthdir_x(24, _a), _k);
+                _s[@ 1] = lerp(_s[1], _p.y - 4 + lengthdir_y(24, _a), _k);
+            }
+            return;
+        }
         for (var _i = 0; _i < _n; _i++)
         {
             var _s = _p.segs[_i], _r = (_i == _n - 1) ? 5 : 8;
@@ -835,16 +1197,22 @@ function HissGods(_first) : HissEvent() constructor
     static draw = function()
     {
         var _m = matrix_get(matrix_world), _s = 640 / GODS_W, _j = (shake > 0 && !paused) ? min(shake, 30) * 0.07 : 0;
-        matrix_set(matrix_world, matrix_multiply(matrix_build(random_range(-_j, _j), random_range(-_j, _j), 0, 0, 0, 0, _s, _s, 1), _m));
+        // (The sky and the mist were painted for 960 x 540.)
+        var _jx = random_range(-_j, _j), _jy = random_range(-_j, _j);
+        var _world = matrix_multiply(matrix_build(_jx, _jy, 0, 0, 0, 0, _s, _s, 1), _m), _far = matrix_multiply(matrix_build(_jx, _jy, 0, 0, 0, 0, 640 / 960, 640 / 960, 1), _m);
+        matrix_set(matrix_world, _far);
         draw_back();
+        matrix_set(matrix_world, _world);
         draw_rubble();
         draw_column();
         for (var _i = 0; _i < 2; _i++) draw_home(_i);
         draw_floor();
-        for (var _i = 0; _i < array_length(plats); _i++) for (var _k = 0; _k < 2; _k++) draw_plat(_k, plats[_i]);
+        for (var _i = 0; _i < array_length(plats); _i++) draw_plat(plats[_i]);
+        for (var _i = 0; _i < array_length(vines); _i++) draw_vine(vines[_i]);
         for (var _i = 0; _i < array_length(things); _i++) draw_thing(things[_i]);
         for (var _i = 0; _i < 2; _i++) draw_snake(snakes[_i]);
-        for (var _i = 0; _i < array_length(magic); _i++) draw_magic(magic[_i].god, magic[_i].x, magic[_i].y, 1, magic[_i].age * 7);
+        for (var _i = 0; _i < 2; _i++) if (dark_t[_i] > 0) draw_dark(_i);
+        for (var _i = 0; _i < array_length(magic); _i++) draw_flying(magic[_i]);
         for (var _i = 0; _i < array_length(bits); _i++)
         {
             var _b = bits[_i];
@@ -854,7 +1222,9 @@ function HissGods(_first) : HissEvent() constructor
         }
         draw_set_alpha(1);
         draw_set_colour(c_white);
+        matrix_set(matrix_world, _far);
         draw_mist();
+        matrix_set(matrix_world, _world);
         for (var _i = 0; _i < array_length(flying); _i++)
         {
             var _f = flying[_i], _q = _f.age / WORD_FLY, _to = slot_at(_f.pid, _f.slot);
@@ -879,22 +1249,32 @@ function HissGods(_first) : HissEvent() constructor
             draw_ready();
             matrix_set(matrix_world, _w);
             hud_text(320, 66, "GODS REST YE MERRY", 0.55, fa_center, make_colour_rgb(160, 255, 200));
-            body_text(320, 170, "Tongue the gem on a god's forehead while it sleeps, and get the diamond!", c_white, fa_center);
+            body_text(320, 170, "Tongue the gem on a god's forehead while it sleeps. Parry its magic, and your rival gets it!", c_white, fa_center);
         }
         else if (winner >= 0) { if (end_t > 60) xmas_rainbow_text(320, 104, "SLEEP IN HEAVENLY PIECES!", 0.8); }
+        else if (!is_undefined(wrath)) draw_wrath();
         else if (play_t > GODS_QUAKE && play_t < GODS_QUAKE + 110) hud_text(320, 60, "THE GODS ARE AWAKE!", 0.8, fa_center, make_colour_rgb(255, 210, 90), min(1, (GODS_QUAKE + 110 - play_t) / 20));
+    };
+
+    /// Which god is furious, and what it's up to.
+    static draw_wrath = function()
+    {
+        static _names = ["FROST", "HOLLY", "YULE", "NIGHT"], _songs = ["LET IT SNOW!", "DECK THE HALLS!", "CHESTNUTS ROASTING!", "SILENT NIGHT!"];
+        var _a = min(1, wrath.t / 8, (GODS_WRATH + 50 - wrath.t) / 15), _x = (wrath.pid == 0) ? 160 : 480;
+        hud_text(_x, 62, _names[wrath.god] + " IS FURIOUS!", 0.5, fa_center, make_colour_rgb(255, 130, 110), _a);
+        if (wrath.t > 26) hud_text(_x, 80, _songs[wrath.god], min(0.72, 10.4 / string_length(_songs[wrath.god])) + max(0, 34 - wrath.t) * 0.03, fa_center, xmas_god_colour(wrath.god), _a);
     };
 
     /// The night over the mountains, with northern lights, and the chasm.
     static draw_back = function()
     {
         var _c1 = make_colour_rgb(10, 10, 40), _c2 = make_colour_rgb(44, 48, 120);
-        draw_rectangle_colour(-8, -8, GODS_W + 8, GODS_H + 8, _c1, _c1, _c2, _c2, false);
+        draw_rectangle_colour(-8, -8, 960 + 8, 540 + 8, _c1, _c1, _c2, _c2, false);
         for (var _i = 0; _i < 70; _i++)
         {
             draw_set_alpha(0.25 + 0.4 * abs(sin(t * 0.02 + _i * 1.7)));
             draw_set_colour((_i mod 5 == 0) ? make_colour_rgb(255, 230, 170) : c_white);
-            draw_circle((_i * 97.3) mod GODS_W, (_i * 53.7) mod 320, (_i mod 7 == 0) ? 1.8 : 1, false);
+            draw_circle((_i * 97.3) mod 960, (_i * 53.7) mod 320, (_i mod 7 == 0) ? 1.8 : 1, false);
         }
         draw_set_alpha(1);
         gpu_set_blendmode(bm_add);
@@ -903,7 +1283,7 @@ function HissGods(_first) : HissEvent() constructor
         {
             var _a = _auroras[_k];
             draw_primitive_begin(pr_trianglestrip);
-            for (var _x = -10; _x <= GODS_W + 30; _x += 30)
+            for (var _x = -10; _x <= 960 + 30; _x += 30)
             {
                 var _y = _a[0] + sin(_x * _a[2] + t * 0.007 + _k * 2) * 34 + sin(_x * 0.023 - t * 0.01) * 9, _b = 0.16 + 0.1 * sin(_x * 0.017 + t * 0.016 + _k);
                 draw_vertex_colour(_x, _y - _a[1], _a[3], 0);
@@ -911,7 +1291,7 @@ function HissGods(_first) : HissEvent() constructor
             }
             draw_primitive_end();
             draw_primitive_begin(pr_trianglestrip);
-            for (var _x = -10; _x <= GODS_W + 30; _x += 30)
+            for (var _x = -10; _x <= 960 + 30; _x += 30)
             {
                 var _y = _a[0] + sin(_x * _a[2] + t * 0.007 + _k * 2) * 34 + sin(_x * 0.023 - t * 0.01) * 9, _b = 0.16 + 0.1 * sin(_x * 0.017 + t * 0.016 + _k);
                 draw_vertex_colour(_x, _y + 34, _a[3], _b);
@@ -927,18 +1307,18 @@ function HissGods(_first) : HissEvent() constructor
         var _deep = make_colour_rgb(8, 8, 34);
         draw_primitive_begin(pr_trianglestrip);
         draw_vertex_colour(-8, 372, _deep, 0);
-        draw_vertex_colour(GODS_W + 8, 372, _deep, 0);
+        draw_vertex_colour(960 + 8, 372, _deep, 0);
         draw_vertex_colour(-8, 462, _deep, 1);
-        draw_vertex_colour(GODS_W + 8, 462, _deep, 1);
-        draw_vertex_colour(-8, GODS_H + 8, _deep, 1);
-        draw_vertex_colour(GODS_W + 8, GODS_H + 8, _deep, 1);
+        draw_vertex_colour(960 + 8, 462, _deep, 1);
+        draw_vertex_colour(-8, 540 + 8, _deep, 1);
+        draw_vertex_colour(960 + 8, 540 + 8, _deep, 1);
         draw_primitive_end();
         // Snow, falling gently.
         draw_set_colour(c_white);
         draw_set_alpha(0.45);
-        for (var _i = 0; _i < 44; _i++) draw_circle((_i * 71.9 + sin(t * 0.01 + _i) * 24 + GODS_W) mod GODS_W, (_i * 47.3 + t * (0.4 + (_i mod 4) * 0.15)) mod GODS_H, 1 + (_i mod 3) * 0.6, false);
+        for (var _i = 0; _i < 44; _i++) draw_circle((_i * 71.9 + sin(t * 0.01 + _i) * 24 + 960) mod 960, (_i * 47.3 + t * (0.4 + (_i mod 4) * 0.15)) mod 540, 1 + (_i mod 3) * 0.6, false);
         draw_set_alpha(1);
-        for (var _k = -1; _k <= 1; _k += 2) xmas_lights(GODS_W / 2 + _k * 500, 52, GODS_W / 2 + _k * 46, 78, 24, 15, 4);
+        for (var _k = -1; _k <= 1; _k += 2) xmas_lights(960 / 2 + _k * 500, 52, 960 / 2 + _k * 46, 78, 24, 15, 4);
     };
 
     /// The mist of the chasm, over all that falls into it.
@@ -948,9 +1328,9 @@ function HissGods(_first) : HissEvent() constructor
         gpu_set_blendmode(bm_add);
         for (var _i = 0; _i < 9; _i++)
         {
-            var _x = (_i * 131 + t * (0.25 + (_i mod 3) * 0.12)) mod (GODS_W + 300) - 150;
+            var _x = (_i * 131 + t * (0.25 + (_i mod 3) * 0.12)) mod (960 + 300) - 150;
             draw_set_alpha(0.22 + 0.08 * sin(t * 0.02 + _i));
-            draw_ellipse_colour(_x - 150, GODS_H - 34 + (_i mod 3) * 8, _x + 150, GODS_H + 40, _c, c_black, false);
+            draw_ellipse_colour(_x - 150, 540 - 34 + (_i mod 3) * 8, _x + 150, 540 + 40, _c, c_black, false);
         }
         draw_set_alpha(1);
         gpu_set_blendmode(bm_normal);
@@ -973,8 +1353,10 @@ function HissGods(_first) : HissEvent() constructor
         for (var _i = 0; _i < 4; _i++)
         {
             var _near = _all[_i][0], _k = _all[_i][1], _g = gods[_k], _ang = _k * 90 + _rot;
-            var _eyes = asleep(_g) ? 0 : ((_g.state == "yawn") ? 1 : 2), _stir = asleep(_g) && _g.t < GODS_STIR;
+            var _wild = furious(_g) || (!is_undefined(wrath) && wrath.god == _k && wrath.t < GODS_WRATH + 20);
+            var _eyes = _wild ? 3 : (asleep(_g) ? 0 : ((_g.state == "yawn") ? 1 : 2)), _stir = asleep(_g) && _g.t < GODS_STIR;
             var _x = _mid + dsin(_ang) * GODS_OUT + _jx + (_stir ? sin(t * 1.4) * 1.8 : 0), _y = head_y + ((_g.state == "yawn") ? sin(t * 0.12) * 2 : 0);
+            if (_wild) { _x += sin(t * 1.7 + _k) * 1.5; if (t mod 9 == 0 && _near > -0.3 && !paused) puff(_x + choose(-40, 40), _y - 6, 2, make_colour_rgb(236, 226, 240), 2); }
             var _light = 178 + 77 * clamp(_near + 1, 0, 1), _col = make_colour_rgb(_light, _light, _light);
             if (_g.state == "hit" && _g.t > GODS_AWAKE - 40 && (t div 4) mod 2 == 0) _col = make_colour_rgb(255, 130, 130);
             xmas_draw_god(_k, _eyes, _x, _y, _ang, 1 + 0.05 * _near, _col, asleep(_g) ? 1 + 0.018 * sin(t * 0.06 + _k) : 1);
@@ -982,6 +1364,26 @@ function HissGods(_first) : HissEvent() constructor
             var _way = (abs(_near) > 0.5) ? 0 : sign(dsin(_ang));
             if (asleep(_g)) draw_sleep(_k, _x + _way * 52, _y - 40, _stir);
             if (_way == 0 || turn_t > 0 || winner >= 0 || phase != "go") continue;
+            // How angry it is.
+            for (var _l = 0; _l < GODS_ANGRY; _l++)
+            {
+                var _lx = _x + _way * 12 + (_l - (GODS_ANGRY - 1) / 2) * 15, _on = _g.anger > _l || _wild;
+                draw_set_colour(make_colour_rgb(30, 16, 40));
+                draw_circle(_lx, _y + 86, 6, false);
+                draw_set_colour(_on ? ((_wild && (t div 6) mod 2 == 0) ? make_colour_rgb(255, 210, 90) : make_colour_rgb(255, 62, 48)) : make_colour_rgb(86, 80, 120));
+                draw_circle(_lx, _y + 86, 4, false);
+            }
+            draw_set_colour(c_white);
+            if (!is_undefined(wrath) && wrath.god == _k && wrath.t < GODS_WRATH)
+            {
+                var _q = wrath.t / GODS_WRATH, _gx = gem_x((_way < 0) ? 0 : 1);
+                gpu_set_blendmode(bm_add);
+                draw_set_alpha(0.6 + 0.4 * abs(sin(t * 0.5)));
+                draw_circle_colour(_gx, gem_y(), 20 + 90 * _q, xmas_god_colour(_k), c_black, false);
+                draw_circle_colour(_gx, gem_y(), 10 + 24 * _q, c_white, c_black, false);
+                draw_set_alpha(1);
+                gpu_set_blendmode(bm_normal);
+            }
             draw_gem_light(_g, _k, (_way < 0) ? 0 : 1);
         }
     };
@@ -1051,12 +1453,97 @@ function HissGods(_first) : HissEvent() constructor
         draw_sprite_general(spr_xmas_godmagic, 0, _god * 40, 0, 40, 40, _x + lengthdir_x(28.3 * _scale, _ang + 135), _y + lengthdir_y(28.3 * _scale, _ang + 135), _scale, _scale, _ang, c_white, c_white, c_white, c_white, 1);
     };
 
+    /// Magic on its way: a breath, an icicle or a falling star.
+    static draw_flying = function(_m)
+    {
+        var _c = xmas_god_colour(_m.god);
+        if (_m.back || _m.kind == "star")
+        {
+            // A tail behind it.
+            var _a = point_direction(0, 0, _m.vx, _m.vy);
+            gpu_set_blendmode(bm_add);
+            for (var _i = 1; _i <= 5; _i++)
+            {
+                draw_set_alpha(0.5 - _i * 0.08);
+                draw_circle_colour(_m.x - lengthdir_x(_i * 11, _a), _m.y - lengthdir_y(_i * 11, _a), 22 - _i * 3, _m.back ? merge_colour(_c, c_white, 0.4) : _c, c_black, false);
+            }
+            draw_set_alpha(1);
+            gpu_set_blendmode(bm_normal);
+        }
+        if (_m.kind != "icicle" || _m.back) { draw_magic(_m.god, _m.x, _m.y, 1, _m.age * 7); return; }
+        var _x = _m.x + ((_m.wait > 0) ? sin(_m.age * 1.5) * 1.5 : 0), _q = min(1, _m.age / 14);
+        if (_m.wait > 0)
+        {
+            // Where it's going to fall.
+            draw_set_alpha(0.16 + 0.1 * sin(_m.age * 0.4));
+            draw_rectangle_colour(_x - 8, _m.y + 20, _x + 8, GODS_H, _c, _c, c_black, c_black, false);
+            draw_set_alpha(1);
+        }
+        draw_set_colour(make_colour_rgb(24, 60, 120));
+        draw_triangle(_x - 14 * _q, _m.y - 26, _x + 14 * _q, _m.y - 26, _x, _m.y - 26 + 58 * _q, false);
+        draw_set_colour(make_colour_rgb(140, 214, 250));
+        draw_triangle(_x - 11 * _q, _m.y - 24, _x + 11 * _q, _m.y - 24, _x, _m.y - 24 + 50 * _q, false);
+        draw_set_colour(c_white);
+        draw_triangle(_x - 7 * _q, _m.y - 22, _x - 1 * _q, _m.y - 22, _x - 2 * _q, _m.y - 22 + 32 * _q, false);
+    };
+
+    static draw_vine = function(_v)
+    {
+        var _y = vine_top(_v);
+        if (_v.t < GODS_VINE_WARN)
+        {
+            // Where it's going to come up.
+            draw_set_alpha(0.14 + 0.1 * sin(_v.t * 0.4));
+            draw_rectangle_colour(_v.x - 14, _v.high, _v.x + 14, GODS_H, c_black, c_black, xmas_god_colour(1), xmas_god_colour(1), false);
+            draw_set_alpha(1);
+            return;
+        }
+        var _x = _v.x + sin(t * 0.08 + _v.high) * 1.5;
+        for (var _k = _y + 40; _k < GODS_H + 10; _k += 48) draw_sprite_part(spr_xmas_godvine, 0, 0, 56, 44, 48, _x - 22, _k);
+        draw_sprite_part(spr_xmas_godvine, 0, 0, 0, 44, 56, _x - 22, _y - 16);
+    };
+
+    /// The dark on player _pid's side: only near its snake, its ledge, a sleeping god's gem and what lies about can
+    /// anything be seen.
+    static draw_dark = function(_pid)
+    {
+        var _p = snakes[_pid], _fade = 0.95 * min(1, dark_t[_pid] / 30, (GODS_DARK - dark_t[_pid]) / 30), _c = make_colour_rgb(4, 3, 20), _edge = GODS_W / 2 - GODS_PILLAR;
+        var _lights = [[_p.x, _p.y - 6, 80, 180], [from_side(_pid, 48), GODS_FLOOR - 40, 40, 150]];
+        if (turn_t == 0 && asleep(gods[god_of(_pid)])) array_push(_lights, [gem_x(_pid), gem_y(), 24, 90]);
+        for (var _i = 0; _i < array_length(things); _i++) if (things[_i].pid == _pid) array_push(_lights, [things[_i].x, things[_i].y, 16, 70]);
+        var _n = array_length(_lights), _above = array_create(21, 0), _row = array_create(21, 0);
+        for (var _r = 0; _r <= 24; _r++)
+        {
+            var _y = _r * 30 - 15;
+            for (var _k = 0; _k <= 20; _k++)
+            {
+                var _d = _k * _edge / 20, _x = from_side(_pid, _d), _a = min(1, (_edge - _d) / 80);
+                for (var _i = 0; _i < _n; _i++) { var _l = _lights[_i]; _a = min(_a, clamp((point_distance(_x, _y, _l[0], _l[1]) - _l[2]) / (_l[3] - _l[2]), 0, 1)); }
+                _row[_k] = _a * _fade;
+            }
+            if (_r > 0)
+            {
+                draw_primitive_begin(pr_trianglestrip);
+                for (var _k = 0; _k <= 20; _k++)
+                {
+                    var _x = from_side(_pid, (_k == 0) ? -8 : _k * _edge / 20);
+                    draw_vertex_colour(_x, _y - 30, _c, _above[_k]);
+                    draw_vertex_colour(_x, _y, _c, _row[_k]);
+                }
+                draw_primitive_end();
+            }
+            var _swap = _above;
+            _above = _row;
+            _row = _swap;
+        }
+    };
+
     static draw_rubble = function()
     {
         for (var _i = 0; _i < array_length(rubble); _i++)
         {
             var _r = rubble[_i];
-            if (_r.tile < 0) { draw_sprite_ext(spr_xmas_godledge, 0, _r.x, _r.y - 7, 1, 1, _r.ang, c_white, 1); continue; }
+            if (_r.tile < 0) { draw_slab(_r.look, _r.x, _r.y, _r.half, 1, _r.ang); continue; }
             var _ox = _r.x + lengthdir_x(16, _r.ang + 180), _oy = _r.y + lengthdir_y(16, _r.ang + 180);
             draw_sprite_general(spr_xmas_tiles, 0, 32, 0, 32, 32, _ox, _oy, 1, 1, _r.ang, c_white, c_white, c_white, c_white, 1);
             draw_sprite_general(spr_xmas_tiles, 0, 192, 0, 32, 32, _ox + lengthdir_x(32, _r.ang - 90), _oy + lengthdir_y(32, _r.ang - 90), 1, 1, _r.ang, c_white, c_white, c_white, c_white, 1);
@@ -1118,10 +1605,24 @@ function HissGods(_first) : HissEvent() constructor
         }
     };
 
-    static draw_plat = function(_pid, _l)
+    /// A platform that looks like _look (see plat_look) and is _half wide on both sides; the middle of its top is at (_x, _y).
+    static draw_slab = function(_look, _x, _y, _half, _scale = 1, _ang = 0, _col = c_white, _alpha = 1)
     {
-        if (winner == 1 - _pid && end_t >= 40) return;
-        var _x = from_side(_pid, _l.d), _in = min(1, _l.age / GODS_PLAT_POP), _a = _in, _dy = 0;
+        var _n = _half div 16 - 1;
+        for (var _i = -1; _i <= _n; _i++)
+        {
+            // An end, the pieces between, and the other end.
+            var _w = (_i < 0 || _i == _n) ? 24 : 32, _from = (_i < 0) ? 0 : ((_i == _n) ? 56 : 24);
+            var _ox = ((_i < 0) ? -_half - 8 : -_half + 16 + _i * 32) * _scale, _oy = -7 * _scale;
+            draw_sprite_general(spr_xmas_godslab, 0, _from, _look * 40, _w, 40, _x + lengthdir_x(_ox, _ang) + lengthdir_x(_oy, _ang - 90), _y + lengthdir_y(_ox, _ang) + lengthdir_y(_oy, _ang - 90),
+                                _scale, _scale, _ang, _col, _col, _col, _col, _alpha);
+        }
+    };
+
+    static draw_plat = function(_l)
+    {
+        if (winner == 1 - _l.pid && end_t >= 40) return;
+        var _x = from_side(_l.pid, _l.d), _in = min(1, _l.age / GODS_PLAT_POP), _a = _in, _dy = 0, _col = c_white;
         if (winner < 0 && shaking(_l))
         {
             var _left = _l.life - _l.age;
@@ -1133,11 +1634,33 @@ function HissGods(_first) : HissEvent() constructor
         {
             gpu_set_blendmode(bm_add);
             draw_set_alpha(1 - _in);
-            draw_ellipse_colour(_x - 80, _l.y - 26, _x + 80, _l.y + 50, make_colour_rgb(140, 210, 255), c_black, false);
+            draw_ellipse_colour(_x - _l.half - 28, _l.y - 26, _x + _l.half + 28, _l.y + 50, make_colour_rgb(140, 210, 255), c_black, false);
             draw_set_alpha(1);
             gpu_set_blendmode(bm_normal);
         }
-        draw_sprite_ext(spr_xmas_godledge, 0, _x, _l.y - 7 + _dy, 0.6 + 0.4 * _in, 0.6 + 0.4 * _in, 0, c_white, _a);
+        if (_l.fire > 0) _col = merge_colour(c_white, make_colour_rgb(255, 120, 70), burning(_l) ? 0.7 : 0.7 * (1 - (_l.fire - GODS_BURN) / GODS_SMOKE));
+        draw_slab(plat_look(_l), _x, _l.y + _dy, _l.half, 0.6 + 0.4 * _in, 0, _col, _a);
+        if (ice_t[_l.pid] > 0 && (ice_t[_l.pid] > 60 || (ice_t[_l.pid] div 6) mod 2 == 0))
+        {
+            // Ice all over it.
+            draw_set_alpha(0.75 * _in);
+            draw_roundrect_colour_ext(_x - _l.half - 6, _l.y - 4, _x + _l.half + 6, _l.y + 9, 8, 8, c_white, make_colour_rgb(90, 190, 255), false);
+            draw_set_alpha(_in);
+            draw_line_width(_x - _l.half + 4, _l.y - 1, _x + _l.half * 0.2, _l.y - 1, 2);
+            draw_set_alpha(1);
+        }
+        if (!burning(_l)) return;
+        var _full = min(1, (GODS_BURN - _l.fire) / 16, _l.fire / 24);
+        gpu_set_blendmode(bm_add);
+        draw_set_alpha(0.55 * _full);
+        draw_ellipse_colour(_x - _l.half - 34, _l.y - 60, _x + _l.half + 34, _l.y + 34, make_colour_rgb(255, 120, 30), c_black, false);
+        draw_set_alpha(1);
+        gpu_set_blendmode(bm_normal);
+        for (var _k = -_l.half + 8; _k < _l.half; _k += 15)
+        {
+            var _h = (0.72 + 0.24 * sin(t * 0.31 + _k * 1.3) + 0.12 * sin(t * 0.53 + _k)) * _full;
+            draw_sprite_part_ext(spr_xmas_godmagic, 0, 80, 0, 40, 40, _x + _k - 17, _l.y + 4 - 40 * _h, 0.85, _h, c_white, 1);
+        }
     };
 
     static draw_gem = function(_x, _y, _god, _scale = 1, _alpha = 1)
@@ -1170,17 +1693,27 @@ function HissGods(_first) : HissEvent() constructor
     {
         if (_p.gone) return;
         var _sn = obj_game.xmas.snakes[_p.who], _n = array_length(_p.segs);
-        var _moving = abs(_p.vx) > 0.3 && _p.ground;
+        var _moving = abs(_p.vx) > 0.3 && _p.ground, _shield = _p.parry_t > 0;
+        var _f = (_p.blink > 0) ? 1 : 0;
+        if (_p.tongue_t > 0 || winner == _p.pid) _f = 2; else if (winner >= 0 || _p.out_t > 0 || _p.blown_t > 0) _f = 3;
         var _al = (_p.safe_t > 0 && _p.blown_t == 0 && (_p.safe_t div 5) mod 2 == 0) ? 0.4 : 1;
+        // (In a parry the tail is in front of the head.)
+        if (_shield) draw_sprite_ext(_sn.head, _f, _p.x, _p.y - 3, _p.facing, 1, 0, c_white, _al);
         for (var _k = _n; _k >= 1; _k--)
         {
             var _q = _p.segs[_k - 1], _tail = _k == _n;
             var _s = 1 - _k / (_n + 2) * 0.45 + (_tail ? 0.2 : 0);
             draw_sprite_ext(_tail ? _sn.tail : _sn.body, 0, _q[0], _q[1] + (_moving ? sin(t * 0.35 + _k * 1.1) * 1.5 : 0), _s, _s, 0, c_white, _al);
         }
-        var _f = (_p.blink > 0) ? 1 : 0;
-        if (_p.tongue_t > 0 || winner == _p.pid) _f = 2; else if (winner >= 0 || _p.out_t > 0 || _p.blown_t > 0) _f = 3;
-        draw_sprite_ext(_sn.head, _f, _p.x, _p.y - 3 + (_moving ? sin(t * 0.4) : 0), _p.facing, 1, _p.out_t * 20 + _p.blown_t * 22 * _p.side, c_white, _al);
+        if (!_shield) draw_sprite_ext(_sn.head, _f, _p.x, _p.y - 3 + (_moving ? sin(t * 0.4) : 0), _p.facing, 1, _p.out_t * 20 + _p.blown_t * 22 * _p.side, c_white, _al);
+        // The shield's glow, or the ring of the safe time after it.
+        if (shield_up(_p) || (_p.parry_safe > 0 && (t div 3) mod 2 == 0))
+        {
+            draw_set_colour((_p.parry_flash > 0) ? c_white : make_colour_rgb(170, 230, 255));
+            draw_set_alpha((_p.parry_flash > 0) ? 0.9 : 0.55);
+            for (var _r = 32; _r < 34; _r += 0.7) draw_circle(_p.x, _p.y - 4, _r, true);
+            draw_set_alpha(1);
+        }
         // The reindeer cookie: antlers.
         if (_p.high_t > 0 && (_p.high_t > 100 || (_p.high_t div 6) mod 2 == 0)) for (var _l = 0; _l < 2; _l++)
         {
@@ -1218,16 +1751,16 @@ function HissGods(_first) : HissEvent() constructor
             draw_set_colour(c_white);
             _by -= 7;
         }
-        if (_p.note_t == 0 && winner < 0) hud_text(_p.x, max(2, _by - 18), label(_p.pid), 0.42, fa_center, _sn.colour);
+        if (_p.note_t == 0 && winner < 0) hud_text(_p.x, max(2, _by - 18), label(_p.pid), 0.5, fa_center, _sn.colour);
     };
 
     /// What snake _p says, over its head.
     static draw_note = function(_p)
     {
         if (_p.note_t <= 0) return;
-        var _w = string_length(_p.note) * 8;
+        var _w = string_length(_p.note) * 9.4;
         // (On its own side of the column.)
-        hud_text(from_side(_p.pid, clamp(from_side(_p.pid, _p.x), _w + 4, GODS_W / 2 - GODS_PILLAR - _w)), clamp(_p.y - 66 - ((_p.high_t > 0) ? 10 : 0), 50, GODS_H - 60), _p.note, 0.55, fa_center, _p.note_col, min(1, _p.note_t / 15));
+        hud_text(from_side(_p.pid, clamp(from_side(_p.pid, _p.x), _w + 4, GODS_W / 2 - GODS_PILLAR - _w)), clamp(_p.y - 70 - ((_p.high_t > 0) ? 10 : 0), 50, GODS_H - 60), _p.note, 0.65, fa_center, _p.note_col, min(1, _p.note_t / 15));
     };
 
     /// Player _p's name, and its diamonds (640 x 360).

@@ -103,7 +103,7 @@ function xmas_events()
                 return ["Move: " + _st + act_text(_ks, "left") + ", " + act_text(_ks, "right") + "    Jump: " + act_text(_ks, "jump"),
                         "Drop through a platform: " + act_text(_ks, "down") + " + " + act_text(_ks, "jump"),
                         "Tongue (gems, diamonds, treats): " + act_text(_ks, "tongue"),
-                        string(GODS_WIN) + " diamonds win. Mind the chasm!"];
+                        "Parry magic, and send it to your rival: " + act_text(_ks, "parry")];
             },
             card: function(_m, _on, _c)
             {
