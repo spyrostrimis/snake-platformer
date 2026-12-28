@@ -487,6 +487,11 @@ switch (state)
         // The temple heist of the Hiss-mas Games.
         xmas_gods_step(_menu, _pause);
         break;
+
+    case "xskate":
+        // The ice-skating race of the Hiss-mas Games.
+        xmas_skate_step(_menu, _pause);
+        break;
 }
 
 // Online: pause or carry on to match both players' pauses.

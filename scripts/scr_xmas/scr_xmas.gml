@@ -14,18 +14,18 @@
 ///
 /// CHRISTMAS TIME also has the HISS-MAS GAMES, where the snakes play against each other: see
 /// scr_xmas_games (the menus), scr_xmas_race (the snowboard race), scr_xmas_word (the word contest),
-/// scr_xmas_snow (the snowball duel), scr_xmas_gods (the temple heist), and scr_xmas_race_net, scr_xmas_word_net, scr_xmas_snow_net and scr_xmas_gods_net (the same online).
+/// scr_xmas_snow (the snowball duel), scr_xmas_gods (the temple heist), scr_xmas_skate (the skating race), and scr_xmas_race_net, scr_xmas_word_net, scr_xmas_snow_net and scr_xmas_gods_net (the same online).
 ///
 /// What belongs to Christmas: these scripts, scr_xmas_net, the "Christmas" folder in the Asset Browser
 /// (obj_xmas_*, spr_xmas_*, ts_xmas*, the room) and mus_xmas.ogg. The rest of the game only calls:
 ///     obj_game Create     xmas_init
 ///     obj_game Step       xmas_menu_items, xmas_menu_step, xmas_snakes_step, xmas_games_menu_step,
 ///                         xmas_keys_back, xmas_online_back, xmas_room_step, xmas_race_step,
-///                         xmas_word_step, xmas_snow_step, xmas_gods_step, xmas_event_net_idle
+///                         xmas_word_step, xmas_snow_step, xmas_gods_step, xmas_skate_step, xmas_event_net_idle
 ///     obj_player Step     xmas_snake_step
 ///     obj_game Draw GUI   xmas_menu_items, xmas_draw_title, xmas_menu_draw, xmas_snakes_draw, xmas_room_draw, xmas_draw_phrase,
 ///                         xmas_shown_word, xmas_draw_victory, xmas_games_menu_draw, xmas_race_draw,
-///                         xmas_word_draw, xmas_snow_draw, xmas_gods_draw
+///                         xmas_word_draw, xmas_snow_draw, xmas_gods_draw, xmas_skate_draw
 #macro XMAS_MODE "auto"
 #macro XMAS_MAX_WRONG 7         // the most wrong letters in Winter Wonderland
 #macro XMAS_SONG "snagman_mb.ogg"      // the song of the CHRISTMAS TIME screen (see xmas_song)

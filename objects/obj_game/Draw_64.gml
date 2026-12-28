@@ -694,6 +694,10 @@ switch (state)
     case "xgods":
         xmas_gods_draw();
         break;
+
+    case "xskate":
+        xmas_skate_draw();
+        break;
 }
 
 // Online chat: the latest lines, and the box while typing.

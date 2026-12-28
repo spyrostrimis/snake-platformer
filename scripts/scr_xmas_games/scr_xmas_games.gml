@@ -7,7 +7,7 @@
 /// picture and its room, the XROOM_... that begins it online (without one it's only for one PC). An event plays in a
 /// state of obj_game's own, with a line in its Step and one in its Draw GUI (see "xrace", the snowboard race in
 /// scr_xmas_race, "xword", the word contest in scr_xmas_word, "xsnow", the snowball duel in scr_xmas_snow,
-/// and "xgods", the temple heist in scr_xmas_gods). It is a struct made from HissEvent, below. At its end it calls xmas_games_won.
+/// "xgods", the temple heist in scr_xmas_gods, and "xskate", the ice-skating race in scr_xmas_skate). It is a struct made from HissEvent, below. At its end it calls xmas_games_won.
 
 /// The events, in the order of their cards. One without start() isn't ready: its card is a wrapped present.
 function xmas_events()
@@ -119,7 +119,40 @@ function xmas_events()
                 draw_sprite_ext(spr_xmas_diamond, 0, _m + 45, 156 - abs(sin(_t * 0.07)) * 8, 0.6, 0.6, 0, merge_colour(c_black, xmas_god_colour(3), _on ? 1 : 0.6), 1);
             },
         },
-        { tests: "PRECISION" },
+        {
+            name: "ROCKIN' AROUND THE HISS-MAS TREE", kind: "Skating race", tests: "BALANCE",
+            about: "First round the tree 8 times wins! Bump your rival into the snow, or pull them back with your tongue.",
+            start: function() { xmas_skate_start(); },
+            keys: function(_ks)
+            {
+                var _st = set_uses_pad(_ks) ? "Stick / " : "";
+                return ["To the tree: " + _st + act_text(_ks, "left") + "    To the outside: " + _st + act_text(_ks, "right"),
+                        "Tuck (faster, turns less): " + _st + act_text(_ks, "down"),
+                        "Jump, and get out of the snow: " + act_text(_ks, "jump"),
+                        "Grab the snake in front: hold " + act_text(_ks, "tongue")];
+            },
+            card: function(_m, _on, _c)
+            {
+                // The rink, and the snakes on their way round the tree.
+                var _first = xmas_first_snake(), _t = _on ? obj_game.frame * 2.4 : 40;
+                draw_set_colour(merge_colour(c_black, make_colour_rgb(134, 176, 236), _on ? 1 : 0.65));
+                draw_ellipse(_m - 52, 146, _m + 52, 194, false);
+                draw_set_colour(merge_colour(c_black, c_white, _on ? 1 : 0.65));
+                draw_ellipse(_m - 24, 160, _m + 24, 178, false);
+                draw_set_colour(c_white);
+                for (var _pass = 0; _pass < 2; _pass++)
+                {
+                    for (var _k = 0; _k < 2; _k++)
+                    {
+                        var _a = _t + _k * 150, _near = dsin(_a) < 0;
+                        if (_near != (_pass == 1)) continue;
+                        var _s = _near ? 0.8 : 0.62;
+                        draw_sprite_ext(obj_game.xmas.snakes[(_k == 0) ? _first : 1 - _first].head, _on ? 2 : 0, _m + dcos(_a) * 38, 166 - dsin(_a) * 15, _near ? _s : -_s, _s, 0, _c, 1);
+                    }
+                    if (_pass == 0) draw_sprite_ext(spr_xmas_bigtree, (_on && (obj_game.frame div 30) mod 2 == 0) ? 1 : 0, _m, 172, 0.19, 0.19, 0, _c, 1);
+                }
+            },
+        },
     ];
     return _all;
 }
@@ -135,6 +168,7 @@ function xmas_games_setup()
     xmas.contest = undefined;
     xmas.duel = undefined;
     xmas.heist = undefined;
+    xmas.skate = undefined;
     xmas.contest_last = "";     // the word contest's last word
     xmas.word_won = [];         // the levels of the word contest won since it was started: { at, who }
 }
