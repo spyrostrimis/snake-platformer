@@ -19,7 +19,7 @@
 /// But a new variable that a step changes and needs again must be in the lists below (XSKATE_SNAKE and so on), or the friend's
 /// PC doesn't hear of it. In both cases raise NET_VERSION (scr_net) and XSKATE_VERSION together, as both copies
 /// must play the same way.
-#macro XSKATE_VERSION 17        // the oldest NET_VERSION that can play it
+#macro XSKATE_VERSION 18        // the oldest NET_VERSION that can play it
 #macro XSKATE_SPARE 1           // steps the friend's keys should be early...
 #macro XSKATE_TUNE 50           // ... and how many steps it looks at that, before it changes how far ahead it plays
 #macro XSKATE_STALL 45          // the most steps the friend's PC plays ahead of the host's news
