@@ -122,7 +122,7 @@ function xmas_events()
         {
             name: "ROCKIN' AROUND THE HISS-MAS TREE", kind: "Skating race", tests: "BALANCE",
             about: "First to skate 8 rounds wins! Stay off the snow and the boards, and mind the thin ice.",
-            levels: 2,      // (the rinks)
+            levels: 3,      // (the rinks)
             start: function(_level = 0) { xmas_skate_start(_level); },
             keys: function(_ks)
             {
