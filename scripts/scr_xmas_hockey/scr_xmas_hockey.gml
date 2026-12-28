@@ -1,5 +1,5 @@
 /// HISS-MAS HOCKEY: the third level of ROCKIN' AROUND THE HISS-MAS TREE (see scr_xmas_skate), a hockey match for two snakes
-/// on one PC, on the rink of the winter fair, with the stand full. First to 3 goals wins; after 3 minutes it ends as it stands,
+/// on one PC (or online: see scr_xmas_skate_net), on the rink of the winter fair, with the stand full. First to 3 goals wins; after 3 minutes it ends as it stands,
 /// a draw too.
 ///
 /// The snakes skate wherever they want. Each holds its stick, a candy cane, in its mouth, with its tongue round it. Player 1's goal
@@ -53,15 +53,16 @@
 #macro HOCKEY_HUG 85                    // ... and hugs for so many steps
 #macro HOCKEY_INTRO 1240                // steps of the intro
 
-/// Player _pid's controls in the match: as ever, with "up" and "dash".
-function xmas_hockey_controls(_pid)
+/// Player _pid's controls in the match (of _players on this PC): as ever, with "up" and "dash".
+function xmas_hockey_controls(_pid, _players = 2)
 {
-    var _c = read_controls(_pid, 2), _ks = control_set(_pid, 2);
+    var _c = read_controls(_pid, _players), _ks = control_set(_pid, _players);
+    if (obj_game.chat_open || obj_game.note_open) { _c.up = false; _c.dash = false; _c.skip = false; return _c; }
     _c.up = _c.jump_held;               // (on a keyboard Jump is Up)
     _c.dash = _c.parry || _c.boost;
     _c.skip = _c.jump_pressed;
     if (!set_uses_pad(_ks)) return _c;
-    var _pads = player_pads(_pid, 2);
+    var _pads = player_pads(_pid, _players);
     _c.up = false;
     for (var _i = 0; _i < array_length(_pads); _i++) if (gamepad_axis_value(_pads[_i], gp_axislv) < -0.4 || gamepad_button_check(_pads[_i], gp_padu)) _c.up = true;
     _c.dash = _c.dash || _c.jump_pressed;
@@ -178,7 +179,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         if (phase == "go" && winner < 0)
         {
             if (stop_t > 0) move_stop();
-            else if (--clock_t <= 0) { clock_t = 0; finish((snakes[0].goals == snakes[1].goals) ? 2 : ((snakes[0].goals > snakes[1].goals) ? 0 : 1)); }
+            else if (--clock_t <= 0) { clock_t = 0; if (decides) finish((snakes[0].goals == snakes[1].goals) ? 2 : ((snakes[0].goals > snakes[1].goals) ? 0 : 1)); }
             else if (clock_t <= 600 && clock_t mod 60 == 0) sound("select");
         }
         for (var _i = 0; _i < 2; _i++) move(snakes[_i]);
@@ -311,7 +312,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         if (_p.ice_t > 0 && --_p.ice_t == 0)
         {
             spray(_p.x, _p.y, 24, make_colour_rgb(190, 236, 255), 4, 10);
-            xmas_sfx("glass");
+            chime("glass");
             _p.cold_t = 90;
         }
         if (_p.hug_t > 0) _p.hug_t--;
@@ -333,7 +334,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             _p.dash_cd = HOCKEY_DASH_CD;
             _p.vx = dcos(_p.h) * HOCKEY_DASH;
             _p.vy = dsin(_p.h) * HOCKEY_DASH;
-            xmas_sfx("scrape");
+            chime("scrape");
             spray(_p.x, _p.y, 10, c_white, 3);
         }
         _p.x += _p.vx;
@@ -402,7 +403,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         _p.no_t = 16;
         _p.swing_t = 14;
         sound((_q > 0.6) ? "rebound" : "throw_");
-        if (_q > 0.6) { shake = max(shake, 4); xmas_sfx("whizz"); }
+        if (_q > 0.6) { shake = max(shake, 4); chime("whizz"); }
         spray(puck.x, puck.y, 6 + 10 * _q, c_white, 2 + _q * 2);
     };
 
@@ -419,7 +420,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             lose(_o, dcos(_p.h) * 5 + random_range(-1, 1), dsin(_p.h) * 5 + random_range(-1, 1), 34);
             _p.no_t = 6;
             tell(_o, "HEY!", make_colour_rgb(255, 170, 120), 40);
-            xmas_sfx("scrape");
+            chime("scrape");
             sound("bonk");
         }
         else if (puck.state == "bumble") { var _m = bumbles[puck.who]; _m.state = "home"; _m.cd = 260; drop_puck(dcos(_p.h) * 4, dsin(_p.h) * 4); sound("bonk"); }
@@ -530,7 +531,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
                     _u.x = _w.x + ((_ox < _w.x) ? -10 : 10);
                     _u.vx *= -0.6;
                     spray(_w.x, _u.y, 14, make_colour_rgb(190, 236, 255), 3, 12);
-                    xmas_sfx("glass");
+                    chime("glass");
                     if (_w.age < HOCKEY_WALL_T - 16) _w.age = HOCKEY_WALL_T - 16;
                     var _g = keepers[_w.k];
                     if (_u.shot != _g.block) { _g.block = _u.shot; _g.saves++; cheer[snakes[_w.k].who] = max(cheer[snakes[_w.k].who], 50); }
@@ -560,7 +561,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         _u.state = "snake";
         _u.who = _best.pid;
         _u.by = _best.pid;
-        xmas_sfx("scrape");
+        chime("scrape");
     };
 
     /// True if (_x, _y) is in a goal, or in its net.
@@ -584,7 +585,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
                     _u.y = _oy;
                     _u.vx *= -0.65;
                     _u.vy += ((_y < 0) ? -1 : 1) * random_range(0.6, 2.4);
-                    xmas_sfx("bell");
+                    chime("bell");
                     spray(_u.x, _u.y, 10, make_colour_rgb(255, 230, 120), 3, 12);
                     return false;
                 }
@@ -601,16 +602,17 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
     /// A goal, in the goal on side _k.
     static goal = function(_k)
     {
-        var _i = (_k > 0) ? 0 : 1, _p = snakes[_i], _o = snakes[1 - _i];
-        _p.goals++;
-        scorer = _i;
         puck.state = "net";
         puck.vx = clamp(puck.vx, -6, 6);
         puck.vy *= 0.3;
+        if (!decides) return;
+        var _i = (_k > 0) ? 0 : 1, _p = snakes[_i], _o = snakes[1 - _i];
+        _p.goals++;
+        scorer = _i;
         cheer[_p.who] = 170;
         shake = max(shake, 12);
         sound("gem");
-        xmas_sfx("bell");
+        chime("bell");
         for (var _n = 0; _n < 3; _n++) spray(puck.x, puck.y + (_n - 1) * 20, 16, make_colour_hsv(irandom(255), 170, 255), 5, 20);
         tell(_p, (puck.by == _i) ? choose("GOOOAL!", "SSSCORE!", "HISS-TORIC!") : "THANK YOU!", make_colour_rgb(255, 230, 120), 100);
         tell(_o, (puck.by == 1 - _i) ? "OOPS! OWN GOAL!" : "NOOO!", make_colour_rgb(255, 170, 120), 80);
@@ -625,7 +627,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         end_t = 0;
         for (var _i = 0; _i < 2; _i++) { snakes[_i].charge = 0; snakes[_i].dash_t = 0; }
         cheer = [400, 400];
-        xmas_sfx("bell");
+        chime("bell");
         sound("boss_win");
         ref.up = 200;
     };
@@ -638,11 +640,11 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             var _x = random_range(60, 900), _y = random_range(30, 130), _hue = irandom(255);
             puff(_x, _y, 26, make_colour_hsv(_hue, 170, 255), 5);
             puff(_x, _y, 12, make_colour_hsv((_hue + 90) mod 256, 110, 255), 3);
-            if (end_t mod 32 == 1) xmas_sfx("boom");
+            if (end_t mod 32 == 1) chime("boom");
         }
         if (end_t < 220) return;
         phase = "over";
-        if (winner < 2) xmas_games_won(snakes[winner].who);
+        if (winner < 2) award(snakes[winner].who);
     };
 
     // ---------- The goalkeepers ----------
@@ -672,7 +674,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
                     _g.wall_cd = HOCKEY_WALL_CD;
                     _g.cast_t = 34;
                     array_push(walls, { x: _k * (HOCKEY_GOAL - HOCKEY_WALL_X), y: _wy, age: 0, k: _g.pid });
-                    xmas_sfx("magic");
+                    chime("magic");
                 }
             }
         }
@@ -690,12 +692,12 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             _g.chill_t = 34;
             _g.cast_t = 44;
             _g.freeze_cd = HOCKEY_FREEZE_CD;
-            xmas_sfx("got_storm");
+            chime("got_storm");
             return;
         }
         if (--_g.chill_t > 0) return;
         shake = max(shake, 5);
-        xmas_sfx("glass");
+        chime("glass");
         for (var _n = 0; _n < 9; _n++) { var _a = random(360), _r = random(HOCKEY_CREASE); spray(_k * HOCKEY_GOAL - _k * abs(dcos(_a)) * _r, dsin(_a) * _r, 4, make_colour_rgb(190, 236, 255), 3, 4); }
         if (_u.state == "free" && point_distance(_u.x, _u.y, _k * HOCKEY_GOAL, 0) < HOCKEY_CREASE) { _u.vx *= 0.1; _u.vy *= 0.1; }
         if (!_inside || _rival.hug_t > 0) return;
@@ -728,7 +730,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         puck.free_t = 0;
         _g.save_t = 24;
         _g.slack = 14;
-        if (_poke) xmas_sfx("scrape");
+        if (_poke) chime("scrape");
         else
         {
             _g.saves++;
@@ -777,7 +779,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         {
             case "idle":
                 if (!_play || _b.cd > 0) break;
-                if (_u.state == "free" && _d < HOCKEY_NEAR && _u.free_t > 6 && point_distance(0, 0, _u.vx, _u.vy) < 9) { _b.state = "fetch"; _b.t = 0; xmas_sfx("got_ball"); break; }
+                if (_u.state == "free" && _d < HOCKEY_NEAR && _u.free_t > 6 && point_distance(0, 0, _u.vx, _u.vy) < 9) { _b.state = "fetch"; _b.t = 0; chime("got_ball"); break; }
                 for (var _i = 0; _i < 2; _i++)
                 {
                     var _p = snakes[_i];
@@ -786,7 +788,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
                     _b.state = "chase";
                     _b.p = _i;
                     _b.t = 0;
-                    xmas_sfx("kiss");
+                    chime("kiss");
                     break;
                 }
                 break;
@@ -842,7 +844,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
                 _b.x = _p.x;
                 _b.y = _p.y + 4;
                 tell(_p, choose("NOT NOW!", "LET GO!", "SO... FLUFFY!", "MMMPF!"), make_colour_rgb(255, 180, 210), 70);
-                xmas_sfx("kiss");
+                chime("kiss");
                 break;
             case "hug":
                 if (_b.t mod 12 == 0) spray(_b.x + random_range(-20, 20), _b.y, 2, make_colour_rgb(255, 110, 150), 1.6, 70);
@@ -886,20 +888,20 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         var _near = part(300, 400) - part(470, 640);
         zoom = 1 + 0.16 * (_near * _near * (3 - 2 * _near));
         // The crowd comes.
-        if (t == 60) xmas_sfx("jingle");
+        if (t == 60) chime("jingle");
         if (t > 70 && t < 330 && t mod 34 == 0) sound("select");
-        if (t == 300) { cheer = [120, 120]; xmas_sfx("bell"); }
+        if (t == 300) { cheer = [120, 120]; chime("bell"); }
         // The balloons lift the carousel off.
-        if (t == 330) xmas_sfx("magic");
+        if (t == 330) chime("magic");
         if (t >= 330) fair.spin = min(7, fair.spin + 0.06);
-        if (t == 372) { xmas_sfx("whizz"); shake = 10; }
+        if (t == 372) { chime("whizz"); shake = 10; }
         lift = power(part(372, 480), 2.2) * 520;
         // The ice machine lays the new ice.
-        if (t == 440) xmas_sfx("got_storm");
+        if (t == 440) chime("got_storm");
         wipe = lerp(-90, 1060, part(440, 640));
         if (t > 440 && t < 640)
         {
-            if (t mod 18 == 0) xmas_sfx("scrape");
+            if (t mod 18 == 0) chime("scrape");
             repeat (4) puff(wipe + random_range(-14, 14), random_range(200, 500), 2, c_white, 5);
         }
         // The goals come down.
@@ -911,21 +913,21 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             if (t != _on + 34) continue;
             shake = 12;
             sound("bonk");
-            xmas_sfx("boom");
+            chime("boom");
             for (var _n = -1; _n <= 1; _n++) spray((_i * 2 - 1) * HOCKEY_GOAL, _n * 50, 12, c_white, 4);
         }
         // The goalkeepers, out of a whirl of snow.
-        if (t == 750) { xmas_sfx("storm"); }
+        if (t == 750) { chime("storm"); }
         for (var _i = 0; _i < 2; _i++)
         {
             var _g = keepers[_i], _on = 750 + _i * 30;
             _g.show = part(_on + 24, _on + 50);
             if (_g.cast_t > 0) _g.cast_t--;
             if (t > _on && t < _on + 50) { var _a = t * 25; spray(_g.x + dcos(_a) * 34, _g.y + dsin(_a) * 20, 3, make_colour_rgb(190, 236, 255), 2, (t - _on) * 2); }
-            if (t == _on + 40) { _g.cast_t = 60; shake = 6; if (_i == 1) xmas_sfx("hoho"); }
+            if (t == _on + 40) { _g.cast_t = 60; shake = 6; if (_i == 1) chime("hoho"); }
         }
         // The Bumbles tumble in through the gate.
-        if (t == 845) { place_bumbles(false); xmas_sfx("got_ball"); }
+        if (t == 845) { place_bumbles(false); chime("got_ball"); }
         for (var _i = 0; _i < array_length(bumbles); _i++)
         {
             var _b = bumbles[_i], _on = 850 + _i * 16, _q = part(_on, _on + 62);
@@ -958,7 +960,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             if (t == 1106) { sound("gulp"); tell(_p, "GOT IT!", obj_game.xmas.snakes[_p.who].colour, 40); cheer[_p.who] = 60; }
         }
         // The referee, with the puck.
-        if (t == 1120) { ref.on = true; ref.face = 1; xmas_sfx("jingle"); }
+        if (t == 1120) { ref.on = true; ref.face = 1; chime("jingle"); }
         if (ref.on)
         {
             var _q = part(1120, 1196);
@@ -1083,7 +1085,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             draw_set_colour(c_white);
             hud_text(320, 316, _c[2], 0.46, fa_center, make_colour_rgb(255, 236, 170), _q);
         }
-        if (t > 15) body_text(632, 344, xmas_first_key(control_set(0, 2), "jump") + ": skip", make_colour_rgb(200, 214, 255), fa_right);
+        if (t > 15) body_text(632, 344, xmas_first_key((key_set(0) != "") ? key_set(0) : key_set(1), "jump") + ": skip", make_colour_rgb(200, 214, 255), fa_right);
     };
 
     /// Before the match: the keys, under 3, 2, 1.
@@ -1099,8 +1101,9 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         body_text(320, 128, "First to " + string(HOCKEY_WIN) + " goals, or the most after 3 minutes!", make_colour_rgb(255, 230, 120), fa_center);
         for (var _i = 0; _i < 2; _i++)
         {
-            var _ks = control_set(_i, 2), _x = 200 + _i * 240, _sn = obj_game.xmas.snakes[snakes[_i].who], _pad = set_uses_pad(_ks);
+            var _ks = key_set(_i), _x = 200 + _i * 240, _sn = obj_game.xmas.snakes[snakes[_i].who], _pad = set_uses_pad(_ks);
             hud_text(_x, 178, label(_i) + " " + _sn.name, 0.42, fa_center, _sn.colour);
+            if (_ks == "") { body_text(_x, 204, "On the other PC, with the", c_white, fa_center); body_text(_x, 220, "same moves as you.", c_white, fa_center); continue; }
             body_text(_x, 196, "Skate: " + (_pad ? "Stick" : xmas_first_key(_ks, "left") + " " + (_ks == "p1" ? "Up" : xmas_first_key(_ks, "jump")) + " " + xmas_first_key(_ks, "down") + " " + xmas_first_key(_ks, "right")), c_white, fa_center);
             body_text(_x, 212, "Shoot (hold: harder), and steal: " + xmas_first_key(_ks, "tongue"), c_white, fa_center);
             body_text(_x, 228, "Dash into your rival: " + xmas_first_key(_ks, _pad ? "jump" : "parry"), c_white, fa_center);
@@ -1440,7 +1443,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
     static draw_over = function()
     {
         if (!draw_results((winner == 2) ? "IT'S A DRAW!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", "REMATCH")) return;
-        if (over_t > 70) body_text(320, 310, "1 - " + string(array_length(xmas_skate_levels())) + ": choose a level", make_colour_rgb(190, 210, 255), fa_center);
+        if (over_t > 70 && chooses()) body_text(320, 310, "1 - " + string(array_length(xmas_skate_levels())) + ": choose a level", make_colour_rgb(190, 210, 255), fa_center);
         for (var _i = 0; _i < 2; _i++)
         {
             var _p = snakes[_i], _n = keepers[_i].saves;

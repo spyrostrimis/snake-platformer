@@ -1,5 +1,5 @@
 /// ROCKIN' AROUND THE HISS-MAS TREE: the ice-skating race of the HISS-MAS GAMES (see scr_xmas_games), for two snakes
-/// on one PC, on one screen: rounds of an ice rink, with the penguins in the stands. The levels (xmas_skate_levels):
+/// on one PC (or online: see scr_xmas_skate_net), on one screen: rounds of an ice rink, with the penguins in the stands. The levels (xmas_skate_levels):
 ///     1: the neighbourhood's, at dusk, with the children's snowman in the middle.
 ///     2: the town's winter fair, at night: a bit bigger, with a carousel in the middle, whose penguins throw Christmas
 ///        puddings, and twice as many penguins in the stand.
@@ -161,6 +161,7 @@ function xmas_skate_free() { obj_game.xmas.skate = undefined; }
 /// One step of the state "xskate" (obj_game). _pause: P, Esc or Start was pressed.
 function xmas_skate_step(_menu, _pause)
 {
+    if (!is_undefined(xmas_event_online())) { xmas_skate_net_step(_menu, _pause); return; }
     var _race = obj_game.xmas.skate;
     xmas_event_step(_race, _menu, _pause, xmas_skate_again, xmas_skate_free);
     // After a race a level's number starts that one, as on the cards' page.
@@ -285,6 +286,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
             tow_t: 0, tears: 0,                     // steps it has held the other one; how often that one tapped Jump
             tow_a: 0, tow_r: 0, tow_side: 1,        // where that one was as it was caught: how far ahead, how far out; the side it swings round
             falls: 0,                               // how often it fell, any way
+            laps: 0,
             segs: [], old_x: _x, old_y: _y,
             note: "", note_t: 0, note_col: c_white,
         };
@@ -293,6 +295,14 @@ function HissSkate(_first, _level) : HissEvent() constructor
     }
 
     static controls = function(_p) { return read_controls(_p.pid, 2); };
+
+    // (What is different online: see scr_xmas_skate_net.)
+    decides = true;             // false on the friend's PC: goals and the end are the host's to call
+    static key_set = function(_pid) { return control_set(_pid, 2); };        // (player _pid's keys; "": not on this PC)
+    static chooses = function() { return true; };       // (whether this PC's player can choose the next level)
+    static chime = function(_name) { xmas_sfx(_name); };
+    static music = function(_pitch) { xmas_games_music(_pitch); };
+    static award = function(_who) { xmas_games_won(_who); };
 
     static tell = function(_p, _text, _col = c_white, _time = 60) { _p.note = _text; _p.note_t = _time; _p.note_col = _col; };
 
@@ -439,7 +449,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
         if (_p.dust)
         {
             _max *= SKATE_DUST;
-            if (!_was) xmas_sfx("scrape");
+            if (!_was) chime("scrape");
             if (t mod 3 == 0) spray(_p.x, _p.y, 2, c_white, 1.8);
         }
         // In the custard.
@@ -495,7 +505,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
         {
             _p.z += _p.vz;
             _p.vz -= SKATE_FALL;
-            if (_p.z <= 0) { _p.z = 0; _p.vz = 0; spray(_p.x, _p.y, 5); xmas_sfx("scrape"); }
+            if (_p.z <= 0) { _p.z = 0; _p.vz = 0; spray(_p.x, _p.y, 5); chime("scrape"); }
         }
         _p.x += _p.vx;
         _p.y += _p.vy;
@@ -640,7 +650,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
                     if (_p.state == "out" || _p.z > 3 || point_distance(_p.x, _p.y, _h.x, _h.y) > SKATE_HOLE + 4) continue;
                     _h.look = 1;
                     _h.who = _k;
-                    xmas_sfx("glass");
+                    chime("glass");
                     spray(_h.x, _h.y, 10, make_colour_rgb(214, 240, 255), 2);
                     break;
                 }
@@ -851,7 +861,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
         _big = array_shuffle(_big);
         cards.t = 130;
         for (var _k = 0; _k < 3; _k++) { cards.seats[_k] = _big[_k mod array_length(_big)]; cards.text[_k] = choose("10", "10", "9.9", "9.5"); }
-        xmas_sfx("jingle");
+        chime("jingle");
     };
 
     // ---------- The tongue ----------
@@ -1062,7 +1072,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
     static drink = function(_p)
     {
         _p.boost_t = SKATE_COCOA;
-        xmas_sfx("got_gust");
+        chime("got_gust");
         sound("gulp");
         tell(_p, "HOT COCOA!", make_colour_rgb(255, 200, 110), 60);
         spray(_p.x, _p.y, 14, make_colour_rgb(255, 200, 110), 2.6, 12);
@@ -1152,7 +1162,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
         fair.grown[_best] = 0;
         array_push(balloons, { x: _from[0], y: _from[1], z: _from[2], vx: 0, vy: 0, vz: 0, from_x: _from[0], from_y: _from[1], from_z: _from[2], to_x: _to[0], to_y: _to[1], look: _best, age: 0, up: false, hit_t: 0 });
         sound("pop");
-        xmas_sfx("whizz");
+        chime("whizz");
     };
 
     /// A penguin on the carousel gets its pudding out as it spins up, and throws it. (The next one only when this one, and its
@@ -1166,7 +1176,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
             if (array_length(puddings) > 0 || --_f.pud_t > 0) return;
             _f.hold = [round((190 + _f.turn) / 60) mod 6];      // (it's in front just before it throws)
             _f.wind = SKATE_WIND;
-            xmas_sfx("jingle");
+            chime("jingle");
             return;
         }
         _f.wind--;
@@ -1190,7 +1200,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
             fair.hold = [];
             array_push(puddings, { x: _from[0], y: _from[1], z: 44 * size, from_x: _from[0], from_y: _from[1], from_z: 44 * size, to_x: _to[0], to_y: _to[1], fly: 0, age: 0, flip: choose(-1, 1) });
             sound("throw_");
-            xmas_sfx("whizz");
+            chime("whizz");
             return;
         }
     };
@@ -1283,7 +1293,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
             _m.state = "in";
             _m.t = 0;
             man.on = true;
-            xmas_sfx("jingle");
+            chime("jingle");
         }
         if (_m.state == "done") return;
         _m.t++;
@@ -1302,7 +1312,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
             _m.pace = 2;
             man.note = "HEY! COME BACK!";
             man.note_t = 100;
-            xmas_sfx("whizz");
+            chime("whizz");
             sound("rattle");
             return;
         }
@@ -1429,18 +1439,18 @@ function HissSkate(_first, _level) : HissEvent() constructor
         for (var _i = 0; _i < 2; _i++)
         {
             var _p = snakes[_i], _lap = floor(_p.dist / SKATE_LAP);
-            if (_lap <= (_p[$ "laps"] ?? 0) || _lap >= rules.laps) continue;
+            if (_lap <= _p.laps || _lap >= rules.laps) continue;
             _p.laps = _lap;
             sound("gem");
             cheer[_p.who] = max(cheer[_p.who], 40);
             if (_lap == rules.laps - 1)
             {
                 tell(_p, "LAST LAP!", make_colour_rgb(255, 230, 120), 90);
-                if (!last_lap) { last_lap = true; xmas_sfx("bell"); xmas_games_music(1.28); }
+                if (!last_lap) { last_lap = true; chime("bell"); music(1.28); }
             }
             else tell(_p, "LAP " + string(_lap + 1), c_white, 45);
         }
-        if (_a.dist < _goal && _b.dist < _goal) return;
+        if (!decides || (_a.dist < _goal && _b.dist < _goal)) return;
         winner = (_a.dist == _b.dist) ? 2 : leader();
         time = t;
         behind = abs(_a.dist - _b.dist);
@@ -1474,11 +1484,11 @@ function HissSkate(_first, _level) : HissEvent() constructor
             var _x = random_range(60, 900), _y = random_range(36, 130), _hue = irandom(255);
             puff(_x, _y, 26, make_colour_hsv(_hue, 170, 255), 5);
             puff(_x, _y, 12, make_colour_hsv((_hue + 90) mod 256, 110, 255), 3);
-            if (end_t mod 32 == 1) xmas_sfx("boom");
+            if (end_t mod 32 == 1) chime("boom");
         }
         if (end_t < 210) return;
         phase = "over";
-        if (winner < 2) xmas_games_won(snakes[winner].who);
+        if (winner < 2) award(snakes[winner].who);
     };
 
     // ---------- The body ----------
@@ -2012,7 +2022,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
     /// Snake _p's Jump key, blinking: tap it to get out.
     static draw_tap = function(_p, _x, _y)
     {
-        if (winner < 0 && _p.note_t <= 0 && (t div 10) mod 2 == 0) hud_text(_x, _y, xmas_first_key(control_set(_p.pid, 2), "jump") + "!", 0.5, fa_center, obj_game.xmas.snakes[_p.who].colour);
+        if (winner < 0 && _p.note_t <= 0 && (t div 10) mod 2 == 0 && key_set(_p.pid) != "") hud_text(_x, _y, xmas_first_key(key_set(_p.pid), "jump") + "!", 0.5, fa_center, obj_game.xmas.snakes[_p.who].colour);
     };
 
     /// The tongue: a pink ribbon over the ice, to its tip or to the snake it holds, and in rings round that one's body.
@@ -2106,7 +2116,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
     static draw_over = function()
     {
         if (!draw_results((winner == 2) ? "A DEAD HEAT!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", (level < array_length(xmas_skate_levels()) - 1) ? "NEXT LEVEL" : "REMATCH")) return;
-        if (over_t > 70) body_text(320, 310, "1 - " + string(array_length(xmas_skate_levels())) + ": choose a level", make_colour_rgb(190, 210, 255), fa_center);
+        if (over_t > 70 && chooses()) body_text(320, 310, "1 - " + string(array_length(xmas_skate_levels())) + ": choose a level", make_colour_rgb(190, 210, 255), fa_center);
         for (var _i = 0; _i < 2; _i++)
         {
             var _p = snakes[_i], _won = winner == _i || winner == 2;

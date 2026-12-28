@@ -123,6 +123,7 @@ function xmas_events()
             name: "ROCKIN' AROUND THE HISS-MAS TREE", kind: "Skating & hockey", tests: "BALANCE",
             about: "Two races of 8 rounds: mind the snow, the boards and the thin ice! Then a hockey match.",
             levels: 3,      // (two rinks, and the hockey match)
+            room: XROOM_SKATE,
             start: function(_level = 0) { xmas_skate_start(_level); },
             keys: function(_ks)
             {

@@ -14,7 +14,7 @@
 ///
 /// CHRISTMAS TIME also has the HISS-MAS GAMES, where the snakes play against each other: see
 /// scr_xmas_games (the menus), scr_xmas_race (the snowboard race), scr_xmas_word (the word contest),
-/// scr_xmas_snow (the snowball duel), scr_xmas_gods (the temple heist), scr_xmas_skate (the skating race), and scr_xmas_race_net, scr_xmas_word_net, scr_xmas_snow_net and scr_xmas_gods_net (the same online).
+/// scr_xmas_snow (the snowball duel), scr_xmas_gods (the temple heist), scr_xmas_skate and scr_xmas_hockey (the skating races and the hockey match), and scr_xmas_race_net, scr_xmas_word_net, scr_xmas_snow_net, scr_xmas_gods_net and scr_xmas_skate_net (the same online).
 ///
 /// What belongs to Christmas: these scripts, scr_xmas_net, the "Christmas" folder in the Asset Browser
 /// (obj_xmas_*, spr_xmas_*, ts_xmas*, the room) and mus_xmas.ogg. The rest of the game only calls:
