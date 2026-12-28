@@ -4,8 +4,10 @@
 /// Four gods' heads go round that column, and up and down it: Frost, Holly, Yule and Night. One looks at each snake,
 /// one at us, and one is hidden behind. Each has a gem on its forehead. A tongue on the gem of a god that sleeps
 /// (its eyes are shut) makes a small diamond jump out, onto one of that snake's platforms; if it's awake, even half,
-/// a little magic shield stops the tongue. The god that was hit is turned away, to the back, so the one in front
-/// comes to the snake that hit it; and the column goes on turning that way, a quarter at a time.
+/// a little magic shield stops the tongue. Now and then the column turns, always the same way, a quarter at a time.
+/// Only a god that looks at a snake can sleep, and it's always awake when it comes there. One that was hit wakes up,
+/// breathes its magic at the snake after a moment, gets furious some seconds later (see below), and doesn't sleep
+/// again before the column has turned: so there's one diamond at most each time a god comes round.
 ///
 /// A diamond can't be taken in the air, only once it has landed, with the body or the tongue. It's gone after a while.
 /// If its platform goes, it falls, and breaks on whatever it lands on, or is lost in the chasm. A snake that takes one
@@ -13,7 +15,7 @@
 /// onto its Christmas tree, one after another. A snake that falls into the chasm loses all that's in its sack. The
 /// first with GODS_WIN of them on its tree wins, and the other one's ledge breaks off.
 ///
-/// At the start there is a floor, and all the gods sleep. Then it falls into the chasm, and that wakes them. Only the ledge
+/// At the start there is a floor, and the two gods that look at the snakes sleep. Then it falls into the chasm, and that wakes them. Only the ledge
 /// in each corner stays, with the tree: there a snake that fell comes back. The platforms come and go, each side has its
 /// own, and nobody knows where the next one comes, how wide it is or how long it stays (see grow). Some are gold and
 /// glide about, some are cracked ice and break under a snake. What's sure is only that each can be reached with a
@@ -24,11 +26,10 @@
 /// a half circle before the snake, as in the levels: what comes from behind still hits) sends it to the other snake; if that
 /// one parries it too, it's gone.
 ///
-/// The gods get angry: when they're poked or robbed, and a little by themselves (the three lights under each). A furious
-/// one doesn't sleep any more, and the next snake it looks at gets its worst (see unleash): Frost lets icicles
-/// fall and the platforms freeze, Holly sends thorny vines up out of the chasm, Yule sets platforms on fire, and Night
-/// puts out the light and throws stars. After that it's worn out, and falls asleep. (A robbed god goes to the back, and
-/// from there to the other snake!)
+/// A god that was robbed gets furious, and any other one now and then by chance (one in GODS_RAGE, each time it comes
+/// to a snake). Then its snake gets its worst (see unleash): Frost lets icicles fall and the platforms freeze, Holly
+/// sends thorny vines up out of the chasm, Yule sets platforms on fire, and Night puts out the light and throws stars.
+/// After that it stays awake until the column turns, so it does this once at most each time.
 ///
 /// Both snakes get the same thing at the same time: the pepper-mushroom (a long tongue, as in LETTER HISS-TERIA) or
 /// the reindeer cookie (jumps that go on for as long as Jump is held, as in BEST SERVED COLD).
@@ -54,14 +55,17 @@
 #macro GODS_GEM_X 34            // ... and their gems this far from the head's middle, sideways...
 #macro GODS_GEM_Y 26            // ... and up
 #macro GODS_TURN 40             // steps a quarter turn takes
-#macro GODS_TURN_EVERY 430      // steps from one turn to the next, if nobody hits a god
+#macro GODS_TURN_EVERY 540      // steps from one turn to the next (more if a god that was robbed isn't done yet)
 #macro GODS_GRIND 45            // how many of these it shakes first
-#macro GODS_AWAKE 210           // steps a god stays awake (and up to as many more)
+#macro GODS_AWAKE 80            // steps a god stays awake (and up to GODS_AWAKE_MORE more)...
+#macro GODS_AWAKE_MORE 180
 #macro GODS_YAWN 55             // ... its eyes are half shut...
 #macro GODS_SLEEP 170           // ... it sleeps (and up to GODS_SLEEP_MORE more)...
 #macro GODS_SLEEP_MORE 110
 #macro GODS_STIR 45             // ... how many of these it stirs before it wakes
-#macro GODS_PATIENCE 430        // a god that looks at a snake yawns, at the latest, once none has slept there for so long
+#macro GODS_STUNG 30            // steps from a hit until the gem of a robbed god begins to glow...
+#macro GODS_GRUDGE 240          // ... and until it's furious
+#macro GODS_RAGE 30             // one god in so many gets furious by itself, each time it comes to a snake
 #macro GODS_CAST 230            // steps from one breath of magic to the next on a side (and up to as many more)
 #macro GODS_CAST_WARN 48        // ... of which the gem glows before it
 #macro GODS_CAST_SPEED 4.2
@@ -79,10 +83,7 @@
 #macro GODS_PLAT_WARN 85        // ... how many of these it shakes before it falls
 #macro GODS_CRUMBLE 42          // steps cracked ice holds a snake
 #macro GODS_PERCH 398           // a platform that comes as near to the column as this (d) is good for its gems
-#macro GODS_ANGRY 3             // how angry a god gets before it's furious: 1 for a poke, 2 for a diamond...
-#macro GODS_TEMPER 1500         // ... and 1 by itself every so many steps (and up to half as many more)
 #macro GODS_WRATH 80            // steps a furious god gathers its powers
-#macro GODS_CALM 300            // steps until the next one can
 #macro GODS_SMOKE 45            // Yule: steps a platform smokes...
 #macro GODS_BURN 300            // ... and then burns
 #macro GODS_ICE 480             // Frost: steps the platforms are slippery
@@ -152,14 +153,12 @@ function HissGods(_first) : HissEvent() constructor
     turn_t = 0;                 // steps since a turn began (0: it rests)
     turn_wait = GODS_TURN_EVERY;
     gods = [];                  // { state (awake, yawn, sleep, hit), t (steps left of it), shield (steps left), cast (steps since its gem began to glow),
-                                //   anger (up to GODS_ANGRY), temper (steps until it's angrier by itself) }
-    for (var _i = 0; _i < 4; _i++) array_push(gods, { state: "sleep", t: 100000, shield: 0, cast: 0, anger: 0, temper: GODS_TEMPER div 2 + irandom(GODS_TEMPER) });
-    bored = [0, 0];             // steps since a god that slept looked at this side
+                                //   up (it won't sleep again before the column turns), fury (steps until it's furious; -1: it won't be), raged (it was, this time) }
+    for (var _i = 0; _i < 4; _i++) array_push(gods, { state: (_i mod 2 == 1) ? "sleep" : "awake", t: 100000, shield: 0, cast: 0, up: false, fury: -1, raged: false });
     cast_wait = [GODS_CAST, GODS_CAST];
     magic = [];                 // what they breathe: { kind (breath, icicle, star), god, pid (whom it's for), x, y, vx, vy, age, wait, back (parried) }
-    wrath = undefined;          // the god that's gathering its powers: { god, pid (whom they're for), t }
-    wrath_wait = 0;             // steps until the next one can
-    rain = undefined;           // Frost's icicles or Night's stars, still to come: { god, pid, left, t }
+    wrath = [undefined, undefined];     // the god on each side that's gathering its powers: { god, t }
+    rain = [undefined, undefined];      // Frost's icicles or Night's stars still to come on each side: { god, left, t }
     vines = [];                 // Holly's: { pid, x, high (y of its top), t }
     ice_t = [0, 0];             // steps left of the slippery platforms on each side...
     dark_t = [0, 0];            // ... and of the dark
@@ -287,9 +286,7 @@ function HissGods(_first) : HissEvent() constructor
         if (play_t == GODS_QUAKE)
         {
             xmas_sfx("boom");
-            // All the gods wake up. They get tired one after another.
-            var _ts = array_shuffle([110, 190, 270, 350]);
-            for (var _i = 0; _i < 4; _i++) { gods[_i].state = "awake"; gods[_i].t = _ts[_i]; }
+            rouse();
         }
     };
 
@@ -339,53 +336,36 @@ function HissGods(_first) : HissEvent() constructor
         else
         {
             turn_wait--;
-            // (Not while one gathers its powers.)
-            if (!is_undefined(wrath)) turn_wait = max(turn_wait, GODS_GRIND + 1);
+            if (busy(0) || busy(1)) turn_wait = max(turn_wait, GODS_GRIND + 1);
             if (turn_wait == GODS_GRIND) sound("rattle");
             if (turn_wait <= 0) turn(turn_dir);
         }
 
-        for (var _i = 0; _i < 4; _i++)
-        {
-            var _g = gods[_i];
-            if (_g.shield > 0) _g.shield--;
-            _g.t--;
-            if (--_g.temper <= 0) { _g.temper = GODS_TEMPER + irandom(GODS_TEMPER div 2); anger(_i, 1); }
-            if (_g.state == "sleep" && _g.t == GODS_STIR) { if (_i == god_of(0) || _i == god_of(1)) sound("chat"); }
-            if (_g.t > 0 || _g.cast > 0) continue;
-            switch (_g.state)
-            {
-                case "awake":
-                    if (furious(_g)) { _g.t = 30; break; }
-                    _g.state = "yawn";
-                    _g.t = GODS_YAWN;
-                    break;
-                case "yawn": _g.state = "sleep"; _g.t = GODS_SLEEP + irandom(GODS_SLEEP_MORE); break;
-                default: _g.state = "awake"; _g.t = GODS_AWAKE + irandom(GODS_AWAKE); break;
-            }
-        }
+        for (var _i = 0; _i < 4; _i++) if (gods[_i].shield > 0) gods[_i].shield--;
         if (turn_t > 0) return;
 
         for (var _i = 0; _i < 2; _i++)
         {
-            var _g = gods[god_of(_i)];
-            // No snake waits for ever.
-            bored[_i] = asleep(_g) ? 0 : bored[_i] + 1;
-            if (bored[_i] > GODS_PATIENCE && _g.state == "awake" && _g.cast == 0 && !furious(_g)) { _g.state = "yawn"; _g.t = GODS_YAWN; }
+            var _k = god_of(_i), _g = gods[_k];
+            doze(_g, _i);
 
-            // A furious one lets loose. (Not at a snake that isn't there.)
-            if (furious(_g))
+            // Furious. (It waits for a snake that isn't there.)
+            if (_g.fury > 0) _g.fury--;
+            if (_g.fury == 0 && !_g.raged)
             {
-                _g.cast = 0;
-                if (_g.state == "awake" && is_undefined(wrath) && wrath_wait <= 0 && snakes[_i].out_t == 0)
+                _g.up = true;
+                if (_g.state != "hit") _g.state = "awake";
+                if (snakes[_i].out_t == 0)
                 {
-                    wrath = { god: god_of(_i), pid: _i, t: 0 };
+                    _g.raged = true;
+                    _g.cast = 0;
+                    wrath[_i] = { god: _k, t: 0 };
                     shake = max(shake, 24);
                     sound("growl");
                     sound("charge");
                 }
-                continue;
             }
+            if (!is_undefined(wrath[_i])) continue;
 
             // A breath of magic.
             if (_g.cast > 0)
@@ -399,17 +379,45 @@ function HissGods(_first) : HissEvent() constructor
         }
     };
 
-    static furious = function(_g) { return _g.anger >= GODS_ANGRY; };
-
-    /// God _k gets angrier by _much. Once it's furious it can't sleep.
-    static anger = function(_k, _much)
+    /// God _g, that looks at player _pid's side, falls asleep and wakes up.
+    static doze = function(_g, _pid)
     {
-        var _g = gods[_k];
-        if (furious(_g) || (!is_undefined(wrath) && wrath.god == _k)) return;
-        _g.anger = min(GODS_ANGRY, _g.anger + _much);
-        if (!furious(_g)) return;
-        sound("growl");
-        if (_g.state == "sleep" || _g.state == "yawn") { _g.state = "awake"; _g.t = GODS_AWAKE; }
+        _g.t--;
+        if (_g.state == "sleep" && _g.t == GODS_STIR) sound("chat");
+        if (_g.t > 0 || _g.cast > 0) return;
+        switch (_g.state)
+        {
+            case "awake":
+                if (_g.up) break;
+                _g.state = "yawn";
+                _g.t = GODS_YAWN;
+                break;
+            case "yawn": _g.state = "sleep"; _g.t = GODS_SLEEP + irandom(GODS_SLEEP_MORE); break;
+            case "hit": _g.state = "awake"; cast_wait[_pid] = 0; break;
+            default: _g.state = "awake"; _g.t = GODS_AWAKE + irandom(GODS_AWAKE_MORE); break;
+        }
+    };
+
+    /// True while the god on player _pid's side isn't done with the snake there: the column waits for it.
+    static busy = function(_pid)
+    {
+        var _g = gods[god_of(_pid)];
+        return (_g.up && !_g.raged) || !is_undefined(wrath[_pid]);
+    };
+
+    /// All the gods are awake, and nothing that happened to them counts any more. It's chance if one gets furious.
+    static rouse = function()
+    {
+        for (var _i = 0; _i < 4; _i++)
+        {
+            var _g = gods[_i];
+            _g.state = "awake";
+            _g.t = GODS_AWAKE + irandom(GODS_AWAKE_MORE);
+            _g.cast = 0;
+            _g.up = false;
+            _g.raged = false;
+            _g.fury = (irandom(GODS_RAGE - 1) == 0) ? irandom_range(60, GODS_TURN_EVERY - GODS_GRIND - 20) : -1;
+        }
     };
 
     /// The column turns by a quarter: _dir 1, the god in front goes to the right.
@@ -418,7 +426,7 @@ function HissGods(_first) : HissEvent() constructor
         turn_dir = _dir;
         turn_t = 1;
         turn_wait = GODS_TURN_EVERY;
-        for (var _i = 0; _i < 4; _i++) gods[_i].cast = 0;
+        rouse();
         for (var _i = 0; _i < 2; _i++) cast_wait[_i] = max(cast_wait[_i], 70);
         sound("rebound");
         sound("charge");
@@ -442,11 +450,10 @@ function HissGods(_first) : HissEvent() constructor
         drop_gem(_p.pid, _k, _gx, _gy);
     };
 
-    /// Snake _p's tongue met the shield of god _k, which doesn't like it.
+    /// Snake _p's tongue met the shield of god _k, which soon breathes its magic.
     static bounced = function(_p, _k)
     {
         cast_wait[_p.pid] = min(cast_wait[_p.pid], 20);
-        anger(_k, 1);
         show_bounced(_p, _k);
     };
 
@@ -459,15 +466,18 @@ function HissGods(_first) : HissEvent() constructor
         tell(_p, (gods[_k].state == "yawn") ? "NOT YET!" : "IT'S AWAKE!", make_colour_rgb(255, 170, 120), 50);
     };
 
-    /// Snake _p hit the gem of god _k! It's turned away.
+    /// Snake _p hit the gem of god _k! That wakes it up, and it won't forgive.
     static robbed = function(_p, _k)
     {
-        gods[_k].state = "hit";
-        gods[_k].t = GODS_AWAKE;
-        anger(_k, 2);
-        bored[_p.pid] = 0;
-        if (turn_t == 0) turn((_p.pid == 0) ? -1 : 1);
         show_robbed(_p, _k);
+        // (Online the column may have turned before the host hears of it.)
+        if (turn_t > 0 || god_of(_p.pid) != _k) return;
+        var _g = gods[_k];
+        _g.state = "hit";
+        _g.t = GODS_STUNG;
+        _g.cast = 0;
+        _g.up = true;
+        if (!_g.raged) _g.fury = GODS_GRUDGE;
     };
 
     static show_robbed = function(_p, _k)
@@ -574,29 +584,18 @@ function HissGods(_first) : HissEvent() constructor
 
     static step_wrath = function()
     {
-        if (wrath_wait > 0) wrath_wait--;
-        if (!is_undefined(wrath))
-        {
-            wrath.t++;
-            if (wrath.t < GODS_WRATH && wrath.t mod 12 == 0) shake = max(shake, 14);
-            if (wrath.t == GODS_WRATH)
-            {
-                // Then it's worn out.
-                var _g = gods[wrath.god];
-                unleash(wrath.god, wrath.pid);
-                _g.anger = 0;
-                _g.temper = GODS_TEMPER + irandom(GODS_TEMPER div 2);
-                _g.state = "yawn";
-                _g.t = GODS_YAWN;
-            }
-            if (wrath.t > GODS_WRATH + 50) { wrath = undefined; wrath_wait = GODS_CALM; }
-        }
         for (var _i = 0; _i < 2; _i++)
         {
             if (ice_t[_i] > 0) ice_t[_i]--;
             if (dark_t[_i] > 0) dark_t[_i]--;
+            var _w = wrath[_i];
+            if (is_undefined(_w)) continue;
+            _w.t++;
+            if (_w.t < GODS_WRATH && _w.t mod 12 == 0) shake = max(shake, 14);
+            if (_w.t == GODS_WRATH) unleash(_w.god, _i);
+            if (_w.t > GODS_WRATH + 50) wrath[_i] = undefined;
         }
-        step_rain();
+        for (var _i = 0; _i < 2; _i++) if (!is_undefined(rain[_i])) step_rain(_i);
         step_vines();
     };
 
@@ -610,7 +609,7 @@ function HissGods(_first) : HissEvent() constructor
         {
             case 0:
                 ice_t[_pid] = GODS_ICE;
-                rain = { god: 0, pid: _pid, left: 8, t: 20 };
+                rain[_pid] = { god: 0, left: 8, t: 20 };
                 break;
 
             case 1:
@@ -645,17 +644,17 @@ function HissGods(_first) : HissEvent() constructor
 
             case 3:
                 dark_t[_pid] = GODS_DARK;
-                rain = { god: 3, pid: _pid, left: 7, t: 50 };
+                rain[_pid] = { god: 3, left: 7, t: 50 };
                 break;
         }
     };
 
-    static step_rain = function()
+    static step_rain = function(_pid)
     {
-        if (is_undefined(rain) || --rain.t > 0) return;
-        var _p = snakes[rain.pid], _god = rain.god, _pid = rain.pid;
-        if (_p.out_t > 0) { rain.t = 10; return; }
-        rain.t = 46 + irandom(14);
+        var _p = snakes[_pid], _r = rain[_pid], _god = _r.god;
+        if (--_r.t > 0) return;
+        if (_p.out_t > 0) { _r.t = 10; return; }
+        _r.t = 46 + irandom(14);
         if (_god == 0)
         {
             var _d = clamp(from_side(_pid, _p.x + _p.vx * 24) + random_range(-60, 60), 20, GODS_NEAR);
@@ -668,7 +667,7 @@ function HissGods(_first) : HissEvent() constructor
             add_magic({ kind: "star", god: 3, pid: _pid, x: _x, y: -20, vx: lengthdir_x(5.6, _a), vy: lengthdir_y(5.6, _a), age: 0, wait: 0, back: false });
             sound("whip");
         }
-        if (--rain.left <= 0) rain = undefined;
+        if (--_r.left <= 0) rain[_pid] = undefined;
     };
 
     /// The y of the top of vine _v.
@@ -998,10 +997,10 @@ function HissGods(_first) : HissEvent() constructor
         winner = _p.pid;
         magic = [];
         vines = [];
-        rain = undefined;
-        wrath = undefined;
+        rain = [undefined, undefined];
+        wrath = [undefined, undefined];
         for (var _i = 0; _i < array_length(plats); _i++) plats[_i].fire = 0;
-        for (var _i = 0; _i < 4; _i++) { gods[_i].cast = 0; gods[_i].state = "awake"; gods[_i].anger = 0; }
+        for (var _i = 0; _i < 4; _i++) { gods[_i].cast = 0; gods[_i].state = "awake"; }
         for (var _i = 0; _i < 2; _i++) { snakes[_i].tongue_t = 0; snakes[_i].tongue_len = 0; snakes[_i].parry_t = 0; ice_t[_i] = 0; dark_t[_i] = 0; }
         tell(snakes[1 - winner], "UH-OH!", make_colour_rgb(255, 150, 130), 90);
         sound("boss_win");
@@ -1338,17 +1337,20 @@ function HissGods(_first) : HissEvent() constructor
             body_text(320, 170, "Tongue the gem of a sleeping god, and carry the diamond home to your Christmas tree!", c_white, fa_center);
         }
         else if (winner >= 0) { if (end_t > 60) xmas_rainbow_text(320, 104, "SLEEP IN HEAVENLY PIECES!", 0.8); }
-        else if (!is_undefined(wrath)) draw_wrath();
+        else if (!is_undefined(wrath[0]) || !is_undefined(wrath[1]))
+        {
+            for (var _i = 0; _i < 2; _i++) if (!is_undefined(wrath[_i])) draw_wrath(_i);
+        }
         else if (play_t > GODS_QUAKE && play_t < GODS_QUAKE + 110) hud_text(320, 60, "THE GODS ARE AWAKE!", 0.8, fa_center, make_colour_rgb(255, 210, 90), min(1, (GODS_QUAKE + 110 - play_t) / 20));
     };
 
-    /// Which god is furious, and what it's up to.
-    static draw_wrath = function()
+    /// Which god is furious on player _pid's side, and what it's up to.
+    static draw_wrath = function(_pid)
     {
         static _names = ["FROST", "HOLLY", "YULE", "NIGHT"], _songs = ["LET IT SNOW!", "DECK THE HALLS!", "CHESTNUTS ROASTING!", "SILENT NIGHT!"];
-        var _a = min(1, wrath.t / 8, (GODS_WRATH + 50 - wrath.t) / 15), _x = (wrath.pid == 0) ? 160 : 480;
-        hud_text(_x, 62, _names[wrath.god] + " IS FURIOUS!", 0.5, fa_center, make_colour_rgb(255, 130, 110), _a);
-        if (wrath.t > 26) hud_text(_x, 80, _songs[wrath.god], min(0.72, 10.4 / string_length(_songs[wrath.god])) + max(0, 34 - wrath.t) * 0.03, fa_center, xmas_god_colour(wrath.god), _a);
+        var _w = wrath[_pid], _a = min(1, _w.t / 8, (GODS_WRATH + 50 - _w.t) / 15), _x = (_pid == 0) ? 160 : 480;
+        hud_text(_x, 62, _names[_w.god] + " IS FURIOUS!", 0.5, fa_center, make_colour_rgb(255, 130, 110), _a);
+        if (_w.t > 26) hud_text(_x, 80, _songs[_w.god], min(0.72, 10.4 / string_length(_songs[_w.god])) + max(0, 34 - _w.t) * 0.03, fa_center, xmas_god_colour(_w.god), _a);
     };
 
     /// The night over the mountains, with northern lights, and the chasm.
@@ -1439,30 +1441,22 @@ function HissGods(_first) : HissEvent() constructor
         for (var _i = 0; _i < 4; _i++)
         {
             var _near = _all[_i][0], _k = _all[_i][1], _g = gods[_k], _ang = _k * 90 + _rot;
-            var _wild = furious(_g) || (!is_undefined(wrath) && wrath.god == _k && wrath.t < GODS_WRATH + 20);
+            var _w = undefined;
+            for (var _j = 0; _j < 2; _j++) if (!is_undefined(wrath[_j]) && wrath[_j].god == _k) _w = wrath[_j];
+            var _wild = !is_undefined(_w) && _w.t < GODS_WRATH + 20;
             var _eyes = _wild ? 3 : (asleep(_g) ? 0 : ((_g.state == "yawn") ? 1 : 2)), _stir = asleep(_g) && _g.t < GODS_STIR;
             var _x = _mid + dsin(_ang) * GODS_OUT + _jx + (_stir ? sin(t * 1.4) * 1.8 : 0), _y = head_y + ((_g.state == "yawn") ? sin(t * 0.12) * 2 : 0);
             if (_wild) { _x += sin(t * 1.7 + _k) * 1.5; if (t mod 9 == 0 && _near > -0.3 && !paused) puff(_x + choose(-40, 40), _y - 6, 2, make_colour_rgb(236, 226, 240), 2); }
             var _light = 178 + 77 * clamp(_near + 1, 0, 1), _col = make_colour_rgb(_light, _light, _light);
-            if (_g.state == "hit" && _g.t > GODS_AWAKE - 40 && (t div 4) mod 2 == 0) _col = make_colour_rgb(255, 130, 130);
+            if (_g.state == "hit" && (t div 4) mod 2 == 0) _col = make_colour_rgb(255, 130, 130);
             xmas_draw_god(_k, _eyes, _x, _y, _ang, 1 + 0.05 * _near, _col, asleep(_g) ? 1 + 0.018 * sin(t * 0.06 + _k) : 1);
             if (_near < -0.3) continue;
             var _way = (abs(_near) > 0.5) ? 0 : sign(dsin(_ang));
             if (asleep(_g)) draw_sleep(_k, _x + _way * 52, _y - 40, _stir);
             if (_way == 0 || turn_t > 0 || winner >= 0 || phase != "go") continue;
-            // How angry it is.
-            for (var _l = 0; _l < GODS_ANGRY; _l++)
+            if (!is_undefined(_w) && _w.t < GODS_WRATH)
             {
-                var _lx = _x + _way * 12 + (_l - (GODS_ANGRY - 1) / 2) * 15, _on = _g.anger > _l || _wild;
-                draw_set_colour(make_colour_rgb(30, 16, 40));
-                draw_circle(_lx, _y + 86, 6, false);
-                draw_set_colour(_on ? ((_wild && (t div 6) mod 2 == 0) ? make_colour_rgb(255, 210, 90) : make_colour_rgb(255, 62, 48)) : make_colour_rgb(86, 80, 120));
-                draw_circle(_lx, _y + 86, 4, false);
-            }
-            draw_set_colour(c_white);
-            if (!is_undefined(wrath) && wrath.god == _k && wrath.t < GODS_WRATH)
-            {
-                var _q = wrath.t / GODS_WRATH, _gx = gem_x((_way < 0) ? 0 : 1);
+                var _q = _w.t / GODS_WRATH, _gx = gem_x((_way < 0) ? 0 : 1);
                 gpu_set_blendmode(bm_add);
                 draw_set_alpha(0.6 + 0.4 * abs(sin(t * 0.5)));
                 draw_circle_colour(_gx, gem_y(), 20 + 90 * _q, xmas_god_colour(_k), c_black, false);

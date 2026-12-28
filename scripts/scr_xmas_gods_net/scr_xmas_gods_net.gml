@@ -6,11 +6,10 @@
 ///  - each PC runs its own side of the column: its snake, its platforms (where they come is up to that PC), the
 ///    diamonds and treats on them, the vines, and the magic that is after its snake. So for each player everything
 ///    its snake touches is right there, with nothing late. About 30 times a second it tells the other PC how it all is;
-///  - the host runs the column: how high the heads are, the turns, who sleeps, who is angry, and whose turn it is to
-///    breathe or let loose. The friend's PC follows (see read_column);
+///  - the host runs the column: how high the heads are, the turns, who sleeps, who gets furious, and whose turn it is
+///    to breathe. The friend's PC follows (see read_column);
 ///  - whether a tongue hit a god that sleeps is up to the PC of that snake: what its player saw counts. The friend's
-///    PC turns the column at once, and then waits until the host has heard of it (claims). If both hit one at the same
-///    moment both get their diamond, and the column turns the host's way;
+///    PC wakes the god at once, and then waits until the host has heard of it (claims);
 ///  - magic that is parried changes hands: from then on the other PC decides whom it hits;
 ///  - the host says who won: if both trees are full at the same moment, the one it heard of first counts.
 /// What must not get lost goes as the game's own numbered events, all { t: "xw", k: what } (see "The Hiss-mas
@@ -19,7 +18,7 @@
 /// Changing scr_xmas_gods: other numbers work online by themselves. Something new that one snake does to the other, or
 /// that is on one side of the column, needs its part here. In both cases raise NET_VERSION (scr_net) and XGODS_VERSION
 /// together, as both PCs must have the same rules.
-#macro XGODS_VERSION 9          // the oldest NET_VERSION that can play it
+#macro XGODS_VERSION 10         // the oldest NET_VERSION that can play it
 #macro XGODS_LATE 12            // the most steps the clock counts for a slow connection
 #macro XGODS_SKIP 4             // so many steps a clock here may be off before it's put right
 #macro XGODS_STATES ["awake", "yawn", "sleep", "hit"]
@@ -148,9 +147,9 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
         {
             var _g = gods[_i];
             if (_g.shield > 0) _g.shield--;
-            if (_g.t > 1) _g.t--;
             if (_g.cast > 0) _g.cast = min(_g.cast + 1, GODS_CAST_WARN);
-            if (_g.state == "sleep" && _g.t == GODS_STIR && (_i == god_of(0) || _i == god_of(1))) sound("chat");
+            if (turn_t > 0 || _g.t <= 1 || (_i != god_of(0) && _i != god_of(1))) continue;
+            if (--_g.t == GODS_STIR && _g.state == "sleep") sound("chat");
         }
     };
 
@@ -179,12 +178,13 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
             buffer_write(_b, buffer_u8, array_get_index(XGODS_STATES, _g.state));
             buffer_write(_b, buffer_u16, clamp(_g.t, 0, 65535));
             buffer_write(_b, buffer_u8, _g.cast);
-            buffer_write(_b, buffer_u8, _g.anger);
         }
-        var _w = wrath ?? { god: 255, pid: 0, t: 0 };
-        buffer_write(_b, buffer_u8, _w.god);
-        buffer_write(_b, buffer_u8, _w.pid);
-        buffer_write(_b, buffer_u8, min(_w.t, 255));
+        for (var _i = 0; _i < 2; _i++)
+        {
+            var _w = wrath[_i] ?? { god: 255, t: 0 };
+            buffer_write(_b, buffer_u8, _w.god);
+            buffer_write(_b, buffer_u8, _w.t);
+        }
     };
 
     /// The friend: how the host's column is. What's here already goes on as it is, if it's nearly the same, so nothing jerks.
@@ -212,24 +212,25 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
         }
         for (var _i = 0; _i < 4; _i++)
         {
-            var _state = XGODS_STATES[buffer_read(_b, buffer_u8)], _t = buffer_read(_b, buffer_u16), _cast = buffer_read(_b, buffer_u8), _anger = buffer_read(_b, buffer_u8), _g = gods[_i];
+            var _state = XGODS_STATES[buffer_read(_b, buffer_u8)], _t = buffer_read(_b, buffer_u16), _cast = buffer_read(_b, buffer_u8), _g = gods[_i];
             if (!_new) continue;
             if (_state != _g.state || abs(_t - _g.t) > XGODS_SKIP) _g.t = _t;
             _g.state = _state;
             if (_cast > 0 && _g.cast == 0) sound("charge");
             if (_cast == 0 || _g.cast == 0) _g.cast = _cast;
-            if (_anger >= GODS_ANGRY && _g.anger < GODS_ANGRY) sound("growl");
-            _g.anger = _anger;
         }
-        var _god = buffer_read(_b, buffer_u8), _pid = buffer_read(_b, buffer_u8), _wt = buffer_read(_b, buffer_u8);
-        if (!_new) return;
-        if (_god == 255) wrath = undefined;
-        else if (is_undefined(wrath) && _wt < GODS_WRATH + 20)
+        for (var _i = 0; _i < 2; _i++)
         {
-            wrath = { god: _god, pid: _pid, t: _wt };
-            shake = max(shake, 24);
-            sound("growl");
-            sound("charge");
+            var _god = buffer_read(_b, buffer_u8), _wt = buffer_read(_b, buffer_u8);
+            if (!_new) continue;
+            if (_god == 255) wrath[_i] = undefined;
+            else if (is_undefined(wrath[_i]) && _wt < GODS_WRATH + 20)
+            {
+                wrath[_i] = { god: _god, t: _wt };
+                shake = max(shake, 24);
+                sound("growl");
+                sound("charge");
+            }
         }
     };
 
