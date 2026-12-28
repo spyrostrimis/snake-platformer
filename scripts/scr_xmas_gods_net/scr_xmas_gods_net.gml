@@ -18,7 +18,7 @@
 /// Changing scr_xmas_gods: other numbers work online by themselves. Something new that one snake does to the other, or
 /// that is on one side of the column, needs its part here. In both cases raise NET_VERSION (scr_net) and XGODS_VERSION
 /// together, as both PCs must have the same rules.
-#macro XGODS_VERSION 12         // the oldest NET_VERSION that can play it
+#macro XGODS_VERSION 15         // the oldest NET_VERSION that can play it
 #macro XGODS_LATE 12            // the most steps the clock counts for a slow connection
 #macro XGODS_SKIP 4             // so many steps a clock here may be off before it's put right
 #macro XGODS_STATES ["awake", "yawn", "sleep", "hit"]
@@ -146,7 +146,7 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
         {
             var _g = gods[_i];
             if (_g.shield > 0) _g.shield--;
-            if (_g.cast > 0) _g.cast = min(_g.cast + 1, GODS_CAST_WARN);
+            if (_g.cast > 0) _g.cast = min(next_cast(_g), GODS_CAST_WARN);
             if (turn_t > 0 || _g.t <= 1 || (_i != god_of(0) && _i != god_of(1))) continue;
             if (--_g.t == GODS_STIR && _g.state == "sleep") sound("chat");
         }
@@ -351,6 +351,9 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
     gods_grow = grow;
     grow = function(_pid) { if (_pid == me) gods_grow(_pid); };
 
+    gods_needed = needed;
+    needed = function(_l) { return _l.pid == me && gods_needed(_l); };
+
     gods_step_plats = step_plats;
     step_plats = function()
     {
@@ -404,7 +407,7 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
             var _l = peer_find(plats, _no);
             if (is_undefined(_l))
             {
-                _l = { no: _no, pid: 1 - me, kind: _kind, d: _d, y: _y, home_d: _d, home_y: _y, half: _half, sway: _sway, pace: _pace, age: _age, life: _life, fire: _fire };
+                _l = { no: _no, pid: 1 - me, kind: _kind, d: _d, y: _y, home_d: _d, home_y: _y, half: _half, sway: _sway, pace: _pace, age: _age, life: _life, fire: _fire, held: 0 };
                 array_push(plats, _l);
             }
             if (abs(_age - _l.age) > XGODS_SKIP) _l.age = _age;
@@ -577,10 +580,11 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
     // ---------- The snakes ----------
 
     gods_falls = falls;
-    falls = function(_p)
+    falls = function(_p, _god = -1)
     {
-        send({ k: "fell", x: _p.x, s: _p.sack });
-        gods_falls(_p);
+        if (_p.pid != me) return;
+        send({ k: "fell", x: _p.x, y: _p.y, s: _p.sack, g: _god });
+        gods_falls(_p, _god);
     };
 
     gods_move = move;
@@ -592,7 +596,7 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
         if (_p.note_t > 0) _p.note_t--;
         if (_p.gone) return;
         if (_p.blink > 0) _p.blink--; else if (irandom(180) == 0) _p.blink = 8;
-        if (_p.safe_t > 0) _p.safe_t--;
+        if (_p.fresh_t > 0) _p.fresh_t--;
         if (_p.blown_t > 0) _p.blown_t--;
         if (_p.long_t > 0) _p.long_t--;
         if (_p.high_t > 0) _p.high_t--;
@@ -638,7 +642,7 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
         buffer_write(_b, buffer_u16, _p.long_t);
         buffer_write(_b, buffer_u16, _p.high_t);
         buffer_write(_b, buffer_u8, _p.blown_t);
-        buffer_write(_b, buffer_u8, _p.safe_t);
+        buffer_write(_b, buffer_u8, _p.fresh_t);
         buffer_write(_b, buffer_u8, _p.out_t);
         buffer_write(_b, buffer_u8, _p.parry_t);
         buffer_write(_b, buffer_u8, _p.parry_safe);
@@ -668,7 +672,7 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
         _p.long_t = buffer_read(_b, buffer_u16);
         _p.high_t = buffer_read(_b, buffer_u16);
         _p.blown_t = buffer_read(_b, buffer_u8);
-        _p.safe_t = buffer_read(_b, buffer_u8);
+        _p.fresh_t = buffer_read(_b, buffer_u8);
         _p.out_t = buffer_read(_b, buffer_u8);
         _p.parry_t = buffer_read(_b, buffer_u8);
         _p.parry_safe = buffer_read(_b, buffer_u8);
@@ -772,10 +776,7 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
                 break;
             case "treat": treat = _e.w; break;
             case "fell":
-                sound("die");
-                puff(_e.x, GODS_H - 6, 24, make_colour_rgb(190, 230, 255), 4);
-                for (var _i = 0; _i < array_length(_e.s); _i++) puff(_e.x, GODS_H - 10, 10, xmas_god_colour(_e.s[_i]), 5);
-                if (array_length(_e.s) > 0) xmas_sfx("glass");
+                show_death(_e.x, _e.y, _e.s, _e.g);
                 break;
             case "won": gods_won(snakes[_e.w]); break;      // (from the host)
         }
