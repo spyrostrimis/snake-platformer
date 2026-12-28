@@ -7,7 +7,7 @@
 /// picture and its room, the XROOM_... that begins it online (without one it's only for one PC). An event plays in a
 /// state of obj_game's own, with a line in its Step and one in its Draw GUI (see "xrace", the snowboard race in
 /// scr_xmas_race, "xword", the word contest in scr_xmas_word, "xsnow", the snowball duel in scr_xmas_snow,
-/// "xgods", the temple heist in scr_xmas_gods, and "xskate", the ice-skating race in scr_xmas_skate). It is a struct made from HissEvent, below. At its end it calls xmas_games_won.
+/// "xgods", the temple heist in scr_xmas_gods, and "xskate", the ice-skating races in scr_xmas_skate, with the hockey match of scr_xmas_hockey). It is a struct made from HissEvent, below. At its end it calls xmas_games_won.
 
 /// The events, in the order of their cards. One without start() isn't ready: its card is a wrapped present.
 function xmas_events()
@@ -120,9 +120,9 @@ function xmas_events()
             },
         },
         {
-            name: "ROCKIN' AROUND THE HISS-MAS TREE", kind: "Skating race", tests: "BALANCE",
-            about: "First to skate 8 rounds wins! Stay off the snow and the boards, and mind the thin ice.",
-            levels: 3,      // (the rinks)
+            name: "ROCKIN' AROUND THE HISS-MAS TREE", kind: "Skating & hockey", tests: "BALANCE",
+            about: "Two races of 8 rounds: mind the snow, the boards and the thin ice! Then a hockey match.",
+            levels: 3,      // (two rinks, and the hockey match)
             start: function(_level = 0) { xmas_skate_start(_level); },
             keys: function(_ks)
             {

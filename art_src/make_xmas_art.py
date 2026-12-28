@@ -1444,15 +1444,16 @@ def rink_band(r1, r2, fill, more=""):            # the ring between two outlines
     return f'<path fill-rule="evenodd" d="{rink_path(r1)} {rink_path(r2)}" fill="{fill}" {more}/>'
 
 
-def boards(r, front, seed, inner=False):        # the dasher boards with their railing: the half of them near the players, or the far one
+def boards(r, front, seed, inner=False, pts=None):        # the dasher boards with their railing: the half of them near the players, or the far one
     rnd = random.Random(seed)
     zoom, kick, edge, shine = RINK_LOOK
     def rink_at(*p, at=globals()["rink_at"]): x, y, z = at(*p); return x, y, z / zoom
     k = 1 if front else -1
-    pts = [(RINK_S + r * math.cos(math.radians(a)), k * r * math.sin(math.radians(a))) for a in range(0, 90, 10 if inner else 5)]
-    n = 20
-    pts += [(RINK_S - 2 * RINK_S * i / n, k * r) for i in range(n + 1)]
-    pts += [(-x, y) for x, y in reversed(pts[:-n - 1])]
+    if pts is None:
+        pts = [(RINK_S + r * math.cos(math.radians(a)), k * r * math.sin(math.radians(a))) for a in range(0, 90, 10 if inner else 5)]
+        n = 20
+        pts += [(RINK_S - 2 * RINK_S * i / n, k * r) for i in range(n + 1)]
+        pts += [(-x, y) for x, y in reversed(pts[:-n - 1])]
     bulbs = ["#ff5a6a", "#ffd84a", "#5ad88a", "#5ab8ff", "#ff8ad8"]
     def quad(p, q, h1, h2, fill, more=""):
         (x1, y1, s1), (x2, y2, s2) = rink_at(*p), rink_at(*q)
@@ -1972,21 +1973,20 @@ def bigwheel():
 save("spr_xmas_wheel_0", 260, 260, bigwheel())
 
 
-# The carousel's balloons: they look like huge Christmas balls, in four looks. The middle is at (50, 60), the radius 42; the knot is
-# at the bottom (the game draws the ribbon).
-def balloon(f):
+# The balloons of the carousel, huge Christmas balls to look at, in four looks. The ball's middle is at (50, 60), its radius 42.
+def bauble(f):
     c1, c2, c3 = (("#ff8a90", "#e2283c", "#8a0c24"), ("#8af0a8", "#1f9a4c", "#0a4a28"), ("#a0dcff", "#2f6ee0", "#142a80"), ("#f0b0ff", "#a040d8", "#4a1478"))[f]
     s = f'<radialGradient id="bb{f}" cx="0.34" cy="0.28" r="0.85"><stop offset="0" stop-color="{c1}"/><stop offset="0.5" stop-color="{c2}"/><stop offset="1" stop-color="{c3}"/></radialGradient><clipPath id="bc{f}"><circle cx="50" cy="60" r="42"/></clipPath>'
-    s += f'<path d="M50 99 L41 113 Q50 109 59 113 Z" fill="{c2}" stroke="{INK}" stroke-width="3.4" stroke-linejoin="round"/><circle cx="50" cy="60" r="42" fill="url(#bb{f})" stroke="{INK}" stroke-width="4"/><g clip-path="url(#bc{f})">'
+    s += f'<path d="M44 12 Q41 2 50 2 Q59 2 56 12" stroke="{INK}" stroke-width="6" fill="none"/><path d="M44 12 Q41 2 50 2 Q59 2 56 12" stroke="#ffd84a" stroke-width="2.8" fill="none"/><circle cx="50" cy="60" r="42" fill="url(#bb{f})" stroke="{INK}" stroke-width="4"/><g clip-path="url(#bc{f})">'
     if f == 0: s += '<path d="M2 50 Q50 70 98 50 V64 Q50 84 2 64 Z" fill="url(#gold)"/><path d="M2 44 Q50 64 98 44 M2 70 Q50 90 98 70" stroke="#fff4c8" stroke-width="2.6" fill="none"/>' + "".join(f'<circle cx="{x}" cy="{y}" r="3.4" fill="#fff"/>' for x, y in ((18, 62), (34, 67), (50, 69), (66, 67), (82, 62)))
     if f == 1: s += '<g stroke="#fff" stroke-width="4" stroke-linecap="round">' + "".join(f'<g transform="rotate({k * 60} 50 62)"><path d="M50 62 V36 M50 44 L43 38 M50 44 L57 38"/></g>' for k in range(6)) + '</g><path d="M4 92 Q50 104 96 92 V110 H4 Z" fill="#fff" opacity="0.85"/>'
     if f == 2: s += "".join(f'<path transform="translate({x} {y}) scale({k})" d="M0 -10 L2.8 -3.4 L10 -3 L4.4 1.6 L6.2 8.6 L0 4.8 L-6.2 8.6 L-4.4 1.6 L-10 -3 L-2.8 -3.4 Z" fill="#ffe26a"/>' for x, y, k in ((50, 62, 1.5), (24, 50, 0.8), (76, 50, 0.8), (30, 82, 0.8), (70, 82, 0.8), (50, 32, 0.7)))
     if f == 3: s += '<path d="M-2 40 L14 56 L30 40 L46 56 L62 40 L78 56 L94 40 L104 50 M-2 60 L14 76 L30 60 L46 76 L62 60 L78 76 L94 60 L104 70" stroke="#ffd84a" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M-2 80 L14 96 L30 80 L46 96 L62 80 L78 96 L94 80" stroke="#fff" stroke-width="3.4" fill="none"/>'
-    s += f'<path d="M14 86 Q50 116 88 80 Q80 104 50 104 Q24 104 14 86 Z" fill="#140c3c" opacity="0.25"/></g><path d="M22 46 Q26 32 38 26" stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" opacity="0.9"/><circle cx="20.6" cy="57" r="3.2" fill="#fff" opacity="0.8"/>'
+    s += f'<path d="M14 86 Q50 116 88 80 Q80 104 50 104 Q24 104 14 86 Z" fill="#140c3c" opacity="0.25"/></g><path d="M22 46 Q26 32 38 26" stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" opacity="0.9"/><circle cx="20.6" cy="57" r="3.2" fill="#fff" opacity="0.8"/><rect x="39" y="10" width="22" height="12" rx="3" fill="url(#gold)" stroke="{INK}" stroke-width="3"/><path d="M44 12 V20 M50 12 V20 M56 12 V20" stroke="#a86a10" stroke-width="1.6"/>'
     return s
 
 
-for f in range(4): save(f"spr_xmas_balloon_{f}", 100, 118, balloon(f))
+for f in range(4): save(f"spr_xmas_bauble_{f}", 100, 106, bauble(f))
 
 
 # What the carousel's penguins throw: a Christmas pudding, its middle at (50, 54) and 42 wide each way; and what's left of it on
@@ -2077,6 +2077,232 @@ def banner(f):
 
 
 for f in range(3): save(f"spr_xmas_banner_{f}", 520, 64, banner(f))
+
+
+# ---------- The hockey match: its rink is built where the winter fair's was ----------
+# Sizes as RINK_ above, on the same flat plane (hockey_ in scr_xmas_hockey: the numbers must be the same): half as long and as wide
+# as the boards go, how round their corners are, where the goal lines are, half a goal's mouth, and the crease.
+HOCKEY_X, HOCKEY_Y, HOCKEY_ROUND, HOCKEY_GOAL, HOCKEY_MOUTH, HOCKEY_CREASE = 440, 286, 140, 350, 52, 78
+HOCKEY_LOOK = (1.2, "#c81e3c", "#1c5a9c", "#8ad8ff")
+
+
+def hockey_half(k, grow=0, step=6):             # half the boards, from the right to the left: k = 1 the near half, -1 the far one
+    x, y, r = HOCKEY_X + grow, HOCKEY_Y + grow, HOCKEY_ROUND + grow
+    pts = [(x, k * (y - r) * i / 7) for i in range(7)]
+    pts += [(x - r + r * math.cos(math.radians(a)), k * (y - r + r * math.sin(math.radians(a)))) for a in range(0, 90, step)]
+    return pts + [((x - r) * (1 - 2 * i / 24), k * y) for i in range(25)] + [(-px, py) for px, py in reversed(pts)]
+
+
+def hockey_path(grow=0):
+    return "M" + " L".join("%.1f %.1f" % rink_at(*p)[:2] for p in hockey_half(1, grow) + hockey_half(-1, grow)[::-1]) + " Z"
+
+
+def flat(pts, fill, more=""):                   # a shape painted on the ice
+    return f'<polygon points="{" ".join("%.1f,%.1f" % rink_at(*p)[:2] for p in pts)}" fill="{fill}" {more}/>'
+
+
+def flat_ring(cx, cy, r, w, col, more="", a0=0, a1=360):
+    arc = lambda q: [rink_at(cx + q * math.cos(math.radians(a)), cy + q * math.sin(math.radians(a)))[:2] for a in range(a0, a1 + 1, 6)]
+    pts = arc(r + w / 2) + arc(r - w / 2)[::-1]
+    return f'<polygon points="{" ".join("%.1f,%.1f" % p for p in pts)}" fill="{col}" {more}/>'
+
+
+def hockey():
+    rnd = random.Random(15)
+    out = [f"""<radialGradient id="warm"><stop offset="0" stop-color="#ffcf70" stop-opacity="0.75"/><stop offset="0.5" stop-color="#ffb050" stop-opacity="0.28"/><stop offset="1" stop-color="#ffa040" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hockeyice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8bcf0"/><stop offset="0.35" stop-color="#bcd8f8"/><stop offset="1" stop-color="#e4f4ff"/></linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="13"/></filter>
+    <clipPath id="onhockey"><path d="{hockey_path()}"/></clipPath>""", fair()]
+    a = out.append
+    a(f'<path d="{hockey_path(26)}" fill="#a4b0ea"/><path d="{hockey_path()}" fill="url(#hockeyice)"/><g clip-path="url(#onhockey)">')
+    for x, y, w, h, c, o in ((170, 262, 80, 40, "#ffcf80", 0.5), (790, 262, 80, 40, "#ffcf80", 0.5), (480, 215, 150, 18, "#b890ff", 0.5), (130, 380, 90, 70, "#4a90ff", 0.35), (830, 380, 90, 70, "#ff6a7a", 0.35), (480, 440, 260, 30, "#ffffff", 0.7)):
+        a(f'<ellipse cx="{x}" cy="{y}" rx="{w}" ry="{h}" fill="{c}" opacity="{o}" filter="url(#soft)"/>')
+    # Under the ice: a big star of ice in the middle, the lines (the red one a candy cane), the circles, the creases.
+    for k in range(6):
+        b = lambda r, d: (r * math.cos(math.radians(k * 60 + d)), r * math.sin(math.radians(k * 60 + d)))
+        a(flat([b(0, 0), b(9, 40), b(66, 5), b(72, 0), b(66, -5), b(9, -40)], "#7ab4ec", 'opacity="0.55"'))
+        for r in (34, 50): a(flat([b(r, 0), b(r + 16, 19), b(r + 20, 14), b(r + 8, 0), b(r + 20, -14), b(r + 16, -19)], "#7ab4ec", 'opacity="0.55"'))
+    n = 26
+    for j in range(n):
+        y0, y1 = -HOCKEY_Y + 2 * HOCKEY_Y * j / n, -HOCKEY_Y + 2 * HOCKEY_Y * (j + 1) / n
+        a(flat([(-5, y0), (5, y0 + 9), (5, y1 + 9), (-5, y1)], "#e2384e" if j % 2 else "#ffffff", 'opacity="0.85"'))
+    for x in (-130, 130): a(flat([(x - 5, -HOCKEY_Y), (x + 5, -HOCKEY_Y), (x + 5, HOCKEY_Y), (x - 5, HOCKEY_Y)], "#3a72d8", 'opacity="0.75"'))
+    a(flat_ring(0, 0, 80, 4, "#3a72d8", 'opacity="0.8"') + flat_ring(0, 0, 5, 10, "#c81e3c"))
+    for x in (-240, 240):
+        for y in (-150, 150): a(flat_ring(x, y, 50, 3, "#e2384e", 'opacity="0.65"') + flat_ring(x, y, 4, 8, "#e2384e", 'opacity="0.8"'))
+    for k in (-1, 1):
+        gx = k * HOCKEY_GOAL
+        half = [(gx - k * HOCKEY_CREASE * math.cos(math.radians(d)), HOCKEY_CREASE * math.sin(math.radians(d))) for d in range(-90, 91, 6)]
+        a(flat(half, "#58b8f4", 'opacity="0.5"') + flat_ring(gx, 0, HOCKEY_CREASE, 3, "#e2384e", 'opacity="0.8"', *((90, 270) if k > 0 else (-90, 90))))
+        a(flat([(gx - 2, -HOCKEY_Y), (gx + 2, -HOCKEY_Y), (gx + 2, HOCKEY_Y), (gx - 2, HOCKEY_Y)], "#e2384e", 'opacity="0.8"'))
+    for k in range(120):        # scratches
+        x, y, d, l = rnd.uniform(-430, 430), rnd.uniform(-280, 280), rnd.uniform(0, 360), rnd.uniform(20, 90)
+        bow = rnd.uniform(-14, 14)
+        p, q, m = rink_at(x, y), rink_at(x + l * math.cos(math.radians(d)), y + l * math.sin(math.radians(d))), rink_at(x + l / 2 * math.cos(math.radians(d)) - bow * math.sin(math.radians(d)), y + l / 2 * math.sin(math.radians(d)) + bow * math.cos(math.radians(d)))
+        a(f'<path d="M{p[0]:.1f} {p[1]:.1f} Q{m[0]:.1f} {m[1]:.1f} {q[0]:.1f} {q[1]:.1f}" stroke="#fff" stroke-width="{rnd.uniform(0.6, 1.4):.1f}" fill="none" opacity="{rnd.uniform(0.3, 0.75):.2f}"/>')
+    a('</g>')
+    a(fluff([p for p in hockey_half(-1, 14)], 13, 3))
+    a(boards(0, False, 1, pts=hockey_half(-1)))
+    for gx in RINK_GATE:
+        x, y, z = rink_at(gx, -HOCKEY_Y)
+        a(f'<path d="M{x:.1f} {y + 1:.1f} V{y - 34 * z:.1f}" stroke="{INK}" stroke-width="7"/><path d="M{x:.1f} {y:.1f} V{y - 34 * z:.1f}" stroke="#fff" stroke-width="4.6"/><path d="M{x:.1f} {y:.1f} V{y - 34 * z:.1f}" stroke="#e2283c" stroke-width="4.6" stroke-dasharray="3.4 3.4"/><circle cx="{x:.1f}" cy="{y - 36 * z:.1f}" r="4" fill="#f4f8ff" stroke="{INK}" stroke-width="1.2"/>')
+    a('<radialGradient id="eve" cx="0.5" cy="0.5" r="0.72"><stop offset="0.62" stop-color="#1c1450" stop-opacity="0"/><stop offset="1" stop-color="#1c1450" stop-opacity="0.5"/></radialGradient><rect width="960" height="540" fill="url(#eve)"/>')
+    return f'<g transform="scale(1.5)">{"".join(out)}</g>'
+
+
+def hockeyrail():
+    out = [fluff(hockey_half(1, 12), 13, 9), boards(0, True, 4, pts=hockey_half(1))]
+    for gx, t, c in ((-200, "NO BITING", "#1c5a9c"), (0, "HISS-MAS HOCKEY", "#c81e3c"), (200, "FREE HUGS", "#1c6a52")):
+        x, y, z = rink_at(gx, HOCKEY_Y)
+        out.append(f'<text x="{x:.1f}" y="{y - 4.6 * z:.1f}" font-family="Arial Black, Arial" font-weight="900" font-size="9" text-anchor="middle" fill="{c}">{t}</text>')
+    return f'<g transform="scale(1.5) translate(0 -270)">{"".join(out)}</g>'
+
+
+RINK_LOOK = HOCKEY_LOOK
+save("spr_xmas_hockey_0", 1440, 810, hockey())
+save("spr_xmas_hockeyrail_0", 1440, 405, hockeyrail())
+RINK_LOOK = RINK_LOOKS[0]
+
+
+# Ded Moroz (Grandfather Frost), the goalkeepers, 200 x 270, facing right, the foot's middle at (92, 260). 0 to 2 in a blue coat,
+# 3 to 5 in a red one: on guard, casting (the staff up high), saving (the staff low along the ice).
+def dedmoroz(f):
+    pose, (c, dark, light) = f % 3, (("#2458c8", "#102a78", "#8ad8ff"), ("#d0243c", "#6a0c24", "#ffd0b0"))[f // 3]
+    fur = lambda pts, r: "".join(f'<circle cx="{x}" cy="{y}" r="{r + 2.4}" fill="{INK}"/>' for x, y in pts) + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#f6faff"/>' for x, y in pts) + "".join(f'<circle cx="{x + r * 0.2:.1f}" cy="{y + r * 0.35:.1f}" r="{r * 0.6:.1f}" fill="#dbe8fa"/>' for x, y in pts)
+    def staff(x1, y1, x2, y2):
+        d = math.degrees(math.atan2(y1 - y2, x1 - x2))
+        return (f'<path d="M{x1} {y1} L{x2} {y2}" stroke="{INK}" stroke-width="11" stroke-linecap="round"/><path d="M{x1} {y1} L{x2} {y2}" stroke="#bfeaff" stroke-width="6.6" stroke-linecap="round"/><path d="M{x1} {y1} L{x2} {y2}" stroke="#fff" stroke-width="2.4" stroke-dasharray="9 7" stroke-linecap="round"/>'
+                + f'<g transform="translate({x1} {y1}) rotate({d + 90:.0f})"><circle r="24" fill="#9ae8ff" opacity="{0.55 if pose == 1 else 0.22}"/><path d="M0 -25 L7 -9 L22 -13 L12 1 L20 14 L5 11 L0 22 L-5 11 L-20 14 L-12 1 L-22 -13 L-7 -9 Z" fill="url(#ice)" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/><path d="M0 -16 V10 M-9 -5 L9 5 M9 -5 L-9 5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>')
+    s = ""
+    if pose == 1: s += staff(150, 34, 128, 168)
+    # The coat, with its white pattern of frost.
+    s += f'<path d="M58 112 Q46 170 26 246 Q92 266 160 246 Q142 170 128 112 Z" fill="{c}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><path d="M58 116 Q48 170 30 244 Q46 250 62 252 Q58 180 74 116 Z" fill="{dark}" opacity="0.55"/>'
+    for x, k in ((52, 1), (134, -1)):
+        s += f'<g transform="translate({x} 208) scale({k} 1)" stroke="{light}" stroke-width="3.4" fill="none" stroke-linecap="round"><path d="M-8 26 Q-14 6 4 0 Q16 -2 14 10 Q10 18 4 12 M4 0 Q0 -18 12 -26 Q20 -28 20 -20 M0 -8 Q-10 -14 -6 -24"/></g><circle cx="{x}" cy="172" r="3" fill="{light}"/><circle cx="{x + 5 * k}" cy="160" r="2.2" fill="{light}"/>'
+    s += fur([(26 + i * 12.2, 247 + 7 * math.sin(math.pi * i / 11)) for i in range(12)], 8.6)
+    s += fur([(96 + math.sin(i) * 1.2, 132 + i * 12) for i in range(10)], 6.4)
+    s += f'<path d="M49 160 Q92 176 137 160" stroke="{INK}" stroke-width="13" fill="none"/><path d="M49 160 Q92 176 137 160" stroke="#ffd84a" stroke-width="8" fill="none"/><path d="M52 161 Q92 176 134 161" stroke="{c}" stroke-width="8" fill="none" stroke-dasharray="4 8"/><circle cx="94" cy="168" r="9" fill="url(#ice)" stroke="{INK}" stroke-width="3"/>'
+    if pose == 2: s += staff(180, 236, 60, 212)
+    if pose == 0: s += staff(172, 66, 164, 254)
+    def arm(x1, y1, xm, ym, x2, y2):
+        d = f"M{x1} {y1} Q{xm} {ym} {x2} {y2}"
+        dx, dy = x2 - xm, y2 - ym; l = math.hypot(dx, dy) or 1
+        return (f'<path d="{d}" stroke="{INK}" stroke-width="31" fill="none" stroke-linecap="round"/><path d="{d}" stroke="{c}" stroke-width="24" fill="none" stroke-linecap="round"/>' + fur([(x2 - dx / l * 4 + dy / l * o, y2 - dy / l * 4 - dx / l * o) for o in (-9, 0, 9)], 7)
+                + f'<circle cx="{x2 + dx / l * 9:.1f}" cy="{y2 + dy / l * 9:.1f}" r="11.5" fill="{dark}" stroke="{INK}" stroke-width="3"/><path d="M{x2 + dx / l * 9 - 5:.1f} {y2 + dy / l * 9 - 1:.1f} h10" stroke="{light}" stroke-width="2.6" stroke-linecap="round"/>')
+    s += {0: arm(56, 124, 30, 150, 44, 178) + arm(126, 124, 152, 140, 160, 146), 1: arm(56, 124, 26, 112, 18, 92) + arm(126, 122, 150, 118, 136, 100), 2: arm(56, 124, 40, 170, 74, 206) + arm(126, 124, 150, 170, 142, 214)}[pose]
+    s += fur([(48, 116), (60, 106), (40, 128), (76, 104), (112, 104), (128, 107), (138, 117), (145, 129), (94, 108)], 11)
+    # The face, the beard, the pointed hat with its two horns that meet at the top.
+    s += f'<path d="M66 62 Q34 40 54 14 Q66 0 90 -2" stroke="{INK}" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M126 62 Q158 40 138 14 Q126 0 102 -2" stroke="{INK}" stroke-width="13" fill="none" stroke-linecap="round"/>'
+    for d in ("M66 62 Q34 40 54 14 Q66 0 90 -2", "M126 62 Q158 40 138 14 Q126 0 102 -2"): s += f'<path d="{d}" stroke="{c}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="{d}" stroke="{light}" stroke-width="7" fill="none" stroke-dasharray="4 7"/>'
+    s += f'<path d="M66 62 Q76 26 96 4 Q116 26 126 62 Z" fill="{c}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><path d="M96 18 V50 M96 26 L88 20 M96 26 L104 20 M96 38 L86 31 M96 38 L106 31" stroke="{light}" stroke-width="3.2" stroke-linecap="round" fill="none"/><circle cx="96" cy="-2" r="6.4" fill="url(#ice)" stroke="{INK}" stroke-width="2.6"/>'
+    s += f'<path d="M70 66 Q68 104 98 106 Q126 104 124 66 Z" fill="#f4c4a4" stroke="{INK}" stroke-width="3"/><path d="M70 80 Q62 118 78 142 Q94 172 104 158 Q104 150 100 146 Q122 152 118 134 Q132 112 124 78 Q118 92 110 90 Q98 82 86 90 Q76 94 70 80 Z" fill="#fff" stroke="{INK}" stroke-width="3.4" stroke-linejoin="round"/><path d="M82 104 Q82 124 92 138 M98 102 Q96 122 100 136 M112 102 Q112 118 108 128" stroke="#c4d8f0" stroke-width="2.8" fill="none" stroke-linecap="round"/>'
+    s += (f'<circle cx="90" cy="76" r="4.6" fill="#8af4ff"/><circle cx="110" cy="76" r="4.6" fill="#8af4ff"/><circle cx="90" cy="76" r="2" fill="#fff"/><circle cx="110" cy="76" r="2" fill="#fff"/>' if pose == 1 else '<circle cx="91" cy="77" r="3" fill="#14285a"/><circle cx="111" cy="77" r="3" fill="#14285a"/>')
+    s += f'<path d="M82 70 Q90 65 96 71 M105 71 Q111 65 118 70" stroke="#fff" stroke-width="5.4" fill="none" stroke-linecap="round"/><ellipse cx="102" cy="86" rx="6" ry="5" fill="#f08a80" stroke="{INK}" stroke-width="2"/><path d="M84 95 Q94 88 102 93 Q110 88 120 94 Q110 100 102 96 Q94 101 84 95 Z" fill="#fff" stroke="{INK}" stroke-width="2"/>'
+    s += fur([(68, 66), (79, 62), (91, 60), (103, 60), (115, 62), (126, 66)], 7.4)
+    return f'<g transform="translate(-1 17) scale(0.96)">{s}</g>'
+
+
+for f in range(6): save(f"spr_xmas_dedmoroz_{f}", 200, 270, dedmoroz(f))
+
+
+# A Bumble: a friendly baby yeti, 200 x 190, the foot's middle at (100, 182). 0 waits, 1 waves, 2 and 3 run with open arms, 4 hugs (it
+# is drawn over the snake), 5 and 6 run with the arms up (the game puts the puck there).
+def bumble(f):
+    rnd = random.Random(4)
+    lean = 7 if f in (2, 3, 5, 6) else 0
+    def tuft(cx, cy, rx, ry, n, out, seed, fill="#f8fcff", edge=INK, w=4):
+        r2 = random.Random(seed); d = []
+        for i in range(n):
+            a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 0.62) / n
+            k = 1 + out * r2.uniform(0.7, 1.3)
+            d.append(f'{"L" if d else "M"}{cx + rx * math.cos(a0):.1f} {cy + ry * math.sin(a0):.1f} Q{cx + rx * 1.05 * math.cos((a0 + a1) / 2):.1f} {cy + ry * 1.05 * math.sin((a0 + a1) / 2):.1f} {cx + rx * k * math.cos(a1):.1f} {cy + ry * k * math.sin(a1):.1f}')
+        return f'<path d="{" ".join(d)} Z" fill="{fill}" stroke="{edge}" stroke-width="{w}" stroke-linejoin="round"/>'
+    def arm(x1, y1, xm, ym, x2, y2):
+        d = f"M{x1} {y1} Q{xm} {ym} {x2} {y2}"
+        return (f'<path d="{d}" stroke="{INK}" stroke-width="35" fill="none" stroke-linecap="round"/><path d="{d}" stroke="#eef6ff" stroke-width="27" fill="none" stroke-linecap="round"/><path d="{d}" stroke="#c4dcf6" stroke-width="27" fill="none" stroke-dasharray="3 9" opacity="0.7"/>'
+                + tuft(x2, y2, 14, 14, 9, 0.34, int(x2)) + f'<ellipse cx="{x2}" cy="{y2}" rx="7" ry="6.4" fill="#8ab4e0"/>')
+    foot = lambda x, y, r=0: f'<g transform="translate({x} {y}) rotate({r})"><ellipse rx="22" ry="11.4" fill="#e08a70" stroke="{INK}" stroke-width="4"/><circle cx="12" cy="-4" r="4.4" fill="#f4b49c"/><circle cx="2" cy="-6" r="4.4" fill="#f4b49c"/><circle cx="-8" cy="-5" r="4" fill="#f4b49c"/></g>'
+    s = {0: foot(70, 172) + foot(128, 172), 1: foot(70, 172) + foot(128, 172), 4: foot(66, 172) + foot(132, 172)}.get(f) or (foot(56, 160, 34) + foot(136, 174) if f in (2, 5) else foot(76, 174) + foot(150, 158, -30))
+    if f in (0, 1): s += arm(38, 104, 14, 122, 20, 144)
+    if f == 0: s += arm(162, 104, 186, 122, 180, 144)
+    if f in (2, 3): s += arm(40, 96, 20, 92, 20, 72 if f == 2 else 84)
+    if f in (5, 6): s += arm(44, 76, 28, 44, 48, 20)
+    body = tuft(100, 100, 74, 74, 34, 0.17, 7) + "".join(f'<path d="M{x} {y} q{dx} {dy} {dx * 0.2:.1f} {dy + 9}" stroke="#bcd6f4" stroke-width="3.4" fill="none" stroke-linecap="round"/>' for x, y, dx, dy in ((48, 126, 6, 10), (64, 146, 7, 8), (90, 156, 6, 6), (116, 154, 6, 8), (140, 138, 6, 9), (152, 114, 6, 8), (40, 98, 4, 10), (80, 40, 6, 6), (126, 44, 5, 6)))
+    body += f'<path d="M92 30 Q84 8 98 6 M104 30 Q106 8 120 10 M98 28 Q98 14 106 2" stroke="{INK}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M92 32 Q84 8 98 6 M104 32 Q106 8 120 10 M98 30 Q98 14 106 2" stroke="#f8fcff" stroke-width="4.6" fill="none" stroke-linecap="round"/>'
+    if f == 4: body += f'<path d="M62 74 Q75 60 88 74 M108 74 Q121 60 134 74" stroke="{INK}" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    else:
+        look = 4 if f in (2, 3, 5, 6) else 0
+        body += "".join(f'<circle cx="{x}" cy="70" r="17" fill="#fff" stroke="{INK}" stroke-width="4"/><circle cx="{x + look + d}" cy="72" r="7.6" fill="#8a5a24"/><circle cx="{x + look + d}" cy="72" r="4.2" fill="#111"/><circle cx="{x + look + d + 2}" cy="69" r="2" fill="#fff"/>' for x, d in ((76, 3), (120, -3)))
+    body += f'<path d="M58 {46 if f != 4 else 52} Q72 36 88 46 M108 46 Q124 36 138 {46 if f != 4 else 52}" stroke="#6a5a78" stroke-width="7" fill="none" stroke-linecap="round"/>'
+    body += f'<path d="M54 98 Q98 108 144 98 Q142 148 99 150 Q56 148 54 98 Z" fill="#6a1024" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><path d="M72 138 Q98 116 126 138 Q114 148 99 148 Q84 148 72 138 Z" fill="#f0606a"/>' + "".join(f'<path d="M{x} {y} h13 v12 q-6.5 4 -13 0 Z" fill="#fff" stroke="{INK}" stroke-width="2.4"/>' for x, y in ((62, 101), (78, 103), (108, 103), (124, 101)))
+    body += f'<ellipse cx="98" cy="90" rx="13" ry="9.6" fill="#ff8a3a" stroke="{INK}" stroke-width="3.4"/><ellipse cx="94" cy="87" rx="4" ry="2.6" fill="#ffd0a0"/><circle cx="50" cy="94" r="8" fill="#ffb0c4" opacity="0.75"/><circle cx="148" cy="94" r="8" fill="#ffb0c4" opacity="0.75"/>'
+    s += body
+    if f == 1: s += arm(160, 96, 190, 74, 180, 36)
+    if f in (2, 3): s += arm(156, 104, 170, 106, 172, 82 if f == 2 else 98)
+    if f in (5, 6): s += arm(154, 76, 172, 44, 152, 20)
+    if f == 4: s += arm(34, 114, 30, 160, 82, 156) + arm(166, 114, 170, 160, 118, 156)
+    return f'<g transform="rotate({lean} 100 170) translate(6 4) scale(0.94)">{s}</g>'
+
+
+for f in range(7): save(f"spr_xmas_bumble_{f}", 200, 190, bumble(f))
+
+
+# The referee, 52 x 56, the foot's middle at (26, 54): 0 and 1 walks, 2 the wings up.
+def referee(f):
+    up = f == 2
+    wings = "M9 24 L1 9 M31 24 L39 9" if up else "M8.6 24 L4 33 M31.4 24 L36 33"
+    feet = {0: ((13, 46), (27, 44)), 1: ((13, 44), (27, 46)), 2: ((13, 46), (27, 46))}[f]
+    s = "".join(f'<path d="M{x - 6} {y} Q{x} {y - 6} {x + 6} {y} Z" fill="#f0962a" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/>' for x, y in feet)
+    s += f'<path d="{wings}" stroke="{INK}" stroke-width="8" stroke-linecap="round"/><path d="{wings}" stroke="#fff" stroke-width="5.2" stroke-linecap="round"/><path d="{wings}" stroke="#16162a" stroke-width="5.2" stroke-dasharray="3 3"/>'
+    s += f'<clipPath id="ref{f}"><path d="M7 43 Q5 5 20 4 Q35 5 33 43 Z"/></clipPath><path d="M7 43 Q5 5 20 4 Q35 5 33 43 Z" fill="#26304e" stroke="{INK}" stroke-width="2"/><g clip-path="url(#ref{f})"><rect x="4" y="23" width="32" height="22" fill="#fff"/>' + "".join(f'<rect x="{x}" y="23" width="3" height="22" fill="#16162a"/>' for x in (7, 13, 18.5, 24, 30)) + '</g>'
+    s += '<path d="M20 17 Q18 8 13.4 9 Q9.4 11 11 17 Q14 21.4 20 21 Q26 21.4 29 17 Q30.6 11 26.6 9 Q22 8 20 17 Z" fill="#fff"/><circle cx="15.4" cy="13.6" r="1.8" fill="#111"/><circle cx="24.6" cy="13.6" r="1.8" fill="#111"/>'
+    s += f'<path d="M15.5 17.6 H24.5 L20 {24 if up else 22.4} Z" fill="#f0962a" stroke="{INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 24 Q20 34 28 24" stroke="#e2283c" stroke-width="1.6" fill="none"/><circle cx="20" cy="30" r="3.4" fill="url(#gold)" stroke="{INK}" stroke-width="1.3"/><path d="M8.6 9.6 Q9 0 20 0 Q31 0 31.4 9.6 Z" fill="#16162a" stroke="{INK}" stroke-width="1.6"/><path d="M8 9 H36" stroke="{INK}" stroke-width="4" stroke-linecap="round"/><path d="M12 5 H28" stroke="#fff" stroke-width="2"/>'
+    return f'<g transform="translate(6 7)">{s}</g>'
+
+
+for f in range(3): save(f"spr_xmas_referee_{f}", 52, 56, referee(f))
+
+
+# A helmet, drawn over a snake's head at half this size: the head's middle is at (52, 52). 0 Peto's, 1 Sockee's.
+def helmet(f):
+    c, dark = (("#e2283c", "#8a0c24"), ("#2aa552", "#0c5a30"))[f]
+    return f"""<path d="M12 58 Q4 14 48 10 Q82 10 86 36 L62 36 Q48 34 44 48 L42 70 Q24 74 12 58 Z" fill="{c}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><path d="M14 40 Q22 16 48 14 Q74 15 80 32" stroke="#fff" stroke-width="6" fill="none" opacity="0.9"/><path d="M16 60 Q26 66 40 64" stroke="{dark}" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="30" cy="50" r="7" fill="{dark}" stroke="{INK}" stroke-width="2.6"/><circle cx="30" cy="50" r="2.4" fill="#ffd84a"/>
+    <path d="M84 37 Q98 50 94 68 Q90 82 72 86 M42 70 Q54 84 72 86 M70 38 L74 85 M88 56 Q70 64 44 60 M92 72 Q72 78 52 78" stroke="{INK}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M84 37 Q98 50 94 68 Q90 82 72 86 M42 70 Q54 84 72 86 M70 38 L74 85 M88 56 Q70 64 44 60 M92 72 Q72 78 52 78" stroke="#e8eefc" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <circle cx="46" cy="9" r="7.6" fill="#fff" stroke="{INK}" stroke-width="3"/><circle cx="44" cy="7" r="2.6" fill="#dbe8fa"/>"""
+
+
+for f in range(2): save(f"spr_xmas_helmet_{f}", 104, 96, helmet(f))
+
+
+# A hockey stick that is a candy cane, along the picture: the snake holds it at (34, 36), its heel is at (128, 36). 0 red, 1 green.
+def hockeystick(f):
+    c, d = ("#e2283c", "#2aa552")[f], "M8 36 H122 Q134 36 141 27 L152 13"
+    return f'<path d="{d}" stroke="{INK}" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="{d}" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="{d}" stroke="{c}" stroke-width="9" fill="none" stroke-dasharray="8 8"/><path d="M8 33.6 H122" stroke="#fff" stroke-width="2" opacity="0.7" fill="none"/>'
+
+
+for f in range(2): save(f"spr_xmas_hockeystick_{f}", 164, 48, hockeystick(f))
+
+
+# The puck, 84 x 66, its middle at (42, 34): a candy-cane snake, curled up and hard as a peppermint. 8 pictures of its turning.
+def hisspuck(f):
+    pts = []
+    for i in range(0, 61):
+        q = i / 60; g, r = q * 2 * math.pi * 1.85, 5 + 21 * q
+        pts.append((r * math.cos(g), r * math.sin(g)))
+    d = "M" + " L".join("%.1f %.1f" % p for p in pts)
+    (hx, hy), (px, py) = pts[-1], pts[-4]
+    ang = math.degrees(math.atan2(hy - py, hx - px))
+    top = f'<circle r="29" fill="#8a0c24"/><path d="{d}" stroke="{INK}" stroke-width="13.4" fill="none" stroke-linecap="round"/><path d="{d}" stroke="#fff" stroke-width="9.6" fill="none" stroke-linecap="round"/><path d="{d}" stroke="#e2283c" stroke-width="9.6" fill="none" stroke-dasharray="7 7"/>'
+    top += f'<g transform="translate({hx:.1f} {hy:.1f}) rotate({ang:.0f})"><path d="M12 0 H19 M19 0 L23 -3 M19 0 L23 3" stroke="#ff5a8a" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="4" rx="11" ry="9" fill="#e2283c" stroke="{INK}" stroke-width="2.4"/><circle cx="7" cy="-4.4" r="3.6" fill="#fff" stroke="{INK}" stroke-width="1.2"/><circle cx="7" cy="4.4" r="3.6" fill="#fff" stroke="{INK}" stroke-width="1.2"/><circle cx="8.4" cy="-4.4" r="1.7" fill="#111"/><circle cx="8.4" cy="4.4" r="1.7" fill="#111"/></g>'
+    g = lambda y, t: f'<g transform="translate(42 {y}) scale(1 0.66) rotate({f * 45})">{t}</g>'
+    side = f'<circle r="29" fill="{INK}" stroke="{INK}" stroke-width="5"/><path d="{d}" stroke="{INK}" stroke-width="15" fill="none" stroke-linecap="round"/>'
+    return "".join(g(y, side) for y in (42, 38, 34)) + "".join(g(y, f'<circle r="28" fill="#b8142c"/><path d="{d}" stroke="#b8142c" stroke-width="10" fill="none" stroke-linecap="round"/>') for y in (40, 37)) + g(32, top)
+
+
+for f in range(8): save(f"spr_xmas_hisspuck_{f}", 84, 68, hisspuck(f))
+
+# What a snake is frozen in, 120 x 96, the foot's middle at (60, 90).
+save("spr_xmas_iceblock_0", 120, 96, f"""<path d="M10 78 L16 22 L42 8 L84 6 L108 24 L112 76 L88 90 H34 Z" fill="#9adcff" opacity="0.5"/><path d="M10 78 L16 22 L42 8 L84 6 L108 24 L112 76 L88 90 H34 Z" fill="none" stroke="#3a86c8" stroke-width="4" stroke-linejoin="round"/><path d="M16 22 L44 32 L36 88 M44 32 L82 30 L108 24 M82 30 L90 88" stroke="#e8faff" stroke-width="3" fill="none" stroke-linejoin="round" opacity="0.9"/><path d="M52 42 L70 74 M62 40 L74 60 M22 36 L20 60" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.9"/>""")
 
 
 # ---------- Rendering ----------

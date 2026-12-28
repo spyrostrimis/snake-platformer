@@ -1,9 +1,10 @@
 /// ROCKIN' AROUND THE HISS-MAS TREE: the ice-skating race of the HISS-MAS GAMES (see scr_xmas_games), for two snakes
-/// on one PC, on one screen: rounds of an ice rink, with the penguins in the stands. The rinks (xmas_skate_levels):
+/// on one PC, on one screen: rounds of an ice rink, with the penguins in the stands. The levels (xmas_skate_levels):
 ///     1: the neighbourhood's, at dusk, with the children's snowman in the middle.
 ///     2: the town's winter fair, at night: a bit bigger, with a carousel in the middle, whose penguins throw Christmas
 ///        puddings, and twice as many penguins in the stand.
-///     3: the big final, under floodlights: a full house, with banners, placards, flags and scarves for both snakes.
+///     3: no race but a hockey match, on the fair's rink: HissHockey, in scr_xmas_hockey.
+/// Parked for now (xmas_skate_parked), and not in the game: the big final, a third race under floodlights, with a full house.
 ///
 /// The snakes skate by themselves, anticlockwise, and follow the rink. Left steers to the snowman (the short way round),
 /// Right to the outside; in the bends the ice carries them outwards. Down tucks (faster, but turns less), Jump hops.
@@ -19,10 +20,10 @@
 ///     Penguins throw hot cocoa on the ice: a burst of speed.
 ///     The ice machine: later on a penguin comes in with it, and at once it gets away from him and runs amok, with him
 ///         after it. A bump into it hurts, but the ice behind it is fast.
-///     The carousel (rink 2): now and then one of its balloons, which look like huge Christmas balls, floats off over the
-///         ice. It does nothing: a snake only nudges it. Then it goes up into the sky.
-///     Christmas puddings (rink 2): now and then the carousel spins faster, and the penguins on it throw one or more. A
-///         pudding that hits a snake in the air knocks it down. One that lands leaves a puddle of custard for a while: jump
+///     The carousel (rink 2): every other round it lets go of one of its balloons, which look like huge Christmas balls. It flies
+///         out over the ice, comes down, and just before it touches it, it goes up into the sky. It does nothing: a snake only nudges it.
+///     Christmas puddings (rink 2): now and then the carousel spins faster, and one of the penguins on it throws one (there's
+///         never more than one, with its custard). A pudding that hits a snake in the air knocks it down. One that lands leaves a puddle of custard for a while: jump
 ///         over it, or it slows the snake down. The ice machine wipes it away.
 /// A snake close behind the other one is a bit faster (it's out of the wind), and so is one that is far behind.
 ///
@@ -84,60 +85,75 @@
 #macro SKATE_THIN 900           // steps thin ice waits for a snake, before it freezes over...
 #macro SKATE_OPEN 720           // ... steps a hole stays open, about...
 #macro SKATE_FREEZE 90          // ... and steps it takes to freeze over
-#macro SKATE_BALLOON 22         // a balloon of the carousel, from its middle
+#macro SKATE_BALLOON 27         // a balloon of the carousel, a huge Christmas ball, from its middle
+#macro SKATE_BAL_FLY 100        // steps it would take to come down...
+#macro SKATE_BAL_HIGH 80        // ... how high it goes on the way...
+#macro SKATE_BAL_TURN 74        // ... and from here (its middle, over the ice) it goes up again instead
 #macro SKATE_PUDDING 24         // a Christmas pudding, from its middle
 #macro SKATE_PUD_FLY 70         // steps it flies...
 #macro SKATE_PUD_HIGH 80        // ... and how high
 #macro SKATE_CUSTARD 36         // the puddle it leaves, from its middle...
 #macro SKATE_CUSTARD_STAY 420   // ... steps that lies there...
 #macro SKATE_STICKY 0.4         // ... and how much slower it makes a snake
-#macro SKATE_WIND 80            // steps the carousel spins faster, until the last pudding of a round is off
+#macro SKATE_WIND 80            // steps the carousel spins faster, until the pudding is off
 
 /// The rinks, from easy to hard. size: how big; tip: shown before the start; stand: where the penguins sit, on the screen:
 /// [from x, to x, the foot's y, rows] (as in the pictures); tree: the big tree there, [x, size]; crowd: how many penguins
-/// watch, about (-1: a full house of supporters); carousel: true if it's in the middle;
-/// puddings: steps from one round of throwing them to the next, about (0: none), and most: how many in a round, in the end; cocoa: steps from one mug to the next,
-/// about; machine: the round of the snake in front in which the ice machine comes out (0: never), and amok: steps
+/// watch, about (-1: a full house of supporters); look: the picture of the rink; carousel: true if it's in the middle; puddings:
+/// steps from the end of one to the next, about (0: none); cocoa: steps from one mug to the next, about; machine: the round of the snake in front in which the ice machine comes out (0: never), and amok: steps
 /// it runs wild; piles: snow over the boards, [where on the round, 1 for the outer boards or -1 for the inner ones]; holes: in how
-/// many places there is thin ice, or a hole, at a time.
+/// many places there is thin ice, or a hole, at a time; hockey: true for the match (then most of that doesn't matter).
 function xmas_skate_levels()
 {
     static _all =
     [
         {
-            name: "THE NEIGHBOURHOOD RINK", size: 1, laps: 8, crowd: 14, cocoa: 1080, machine: 4, amok: 840, holes: 2, carousel: false, puddings: 0, most: 0,
+            name: "THE NEIGHBOURHOOD RINK", size: 1, laps: 8, crowd: 14, cocoa: 1080, machine: 4, amok: 840, holes: 2, look: 0, carousel: false, puddings: 0, hockey: false,
             tip: "Stay between the red lines, and mind the thin ice.",
             stand: [234, 726, 186, 4], tree: [790, 0.3],
             piles: [[196, -1], [770, 1], [985, 1], [1400, 1], [1960, -1]],
         },
         {
-            name: "THE WINTER FAIR", size: 1.12, laps: 8, crowd: 28, cocoa: 960, machine: 5, amok: 720, holes: 3, carousel: true, puddings: 520, most: 3,
+            name: "THE WINTER FAIR", size: 1.12, laps: 8, crowd: 28, cocoa: 960, machine: 5, amok: 720, holes: 3, look: 1, carousel: true, puddings: 360, hockey: false,
             tip: "Watch the shadows: the carousel throws puddings!",
             stand: [234, 726, 186, 4], tree: [796, 0.3],
             piles: [[220, -1], [862, 1], [1103, 1], [1568, 1], [2195, -1]],
         },
         {
-            name: "THE BIG FINAL", size: 1.12, laps: 8, crowd: -1, cocoa: 960, machine: 3, amok: 960, holes: 4, carousel: false, puddings: 0, most: 0,
-            tip: "One cup, a full house, and very thin ice!",
-            stand: [130, 830, 186, 4], tree: undefined,
-            piles: [[220, -1], [500, 1], [790, 1], [1207, 1], [1625, 1], [1915, 1], [2195, -1]],
+            name: "HISS-MAS HOCKEY", size: 1.2, laps: 0, crowd: 28, cocoa: 0, machine: 0, amok: 0, holes: 0, look: 1, carousel: true, puddings: 0, hockey: true,
+            tip: "", stand: [234, 726, 186, 4], tree: [796, 0.3], piles: [],
         },
     ];
     return _all;
 }
 
-/// Starts a race (obj_game), from its card or for another go.
+/// The big final, a race that isn't in the game now: to bring it back, put this in xmas_skate_levels() (and one more in "levels"
+/// of its card in xmas_events()). Everything it needs is still here: its rink (look 2), and the supporters, who are at the
+/// hockey match too.
+function xmas_skate_parked()
+{
+    return
+    {
+        name: "THE BIG FINAL", size: 1.12, laps: 8, crowd: -1, cocoa: 960, machine: 3, amok: 960, holes: 4, look: 2, carousel: false, puddings: 0, hockey: false,
+        tip: "One cup, a full house, and very thin ice!",
+        stand: [130, 830, 186, 4], tree: undefined,
+        piles: [[220, -1], [500, 1], [790, 1], [1207, 1], [1625, 1], [1915, 1], [2195, -1]],
+    };
+}
+
+/// Starts a race, or the hockey match (obj_game), from its card or for another go. (A rematch in hockey starts without its intro.)
 function xmas_skate_start(_level = 0)
 {
     with (obj_game)
     {
-        xmas.skate = new HissSkate(character, _level);
+        var _rematch = xmas.skate != undefined && xmas.skate.level == _level;
+        xmas.skate = xmas_skate_levels()[_level].hockey ? new HissHockey(character, _level, !_rematch) : new HissSkate(character, _level);
         state = "xskate";
         xmas_games_music(1.1);
     }
 }
 
-/// After a race: on to the next rink, or the last one again.
+/// After a race: on to the next level, or the last one again.
 function xmas_skate_again() { xmas_skate_start(min(obj_game.xmas.skate.level + 1, array_length(xmas_skate_levels()) - 1)); }
 
 function xmas_skate_free() { obj_game.xmas.skate = undefined; }
@@ -147,7 +163,7 @@ function xmas_skate_step(_menu, _pause)
 {
     var _race = obj_game.xmas.skate;
     xmas_event_step(_race, _menu, _pause, xmas_skate_again, xmas_skate_free);
-    // After a race a rink's number starts that one, as on the cards' page.
+    // After a race a level's number starts that one, as on the cards' page.
     if (_race != obj_game.xmas.skate || _race.phase != "over" || _race.over_t <= 70) return;
     for (var _i = 0; _i < array_length(xmas_skate_levels()); _i++) if (keyboard_check_pressed(ord("1") + _i)) { obj_game.play_sfx(obj_game.sfx.select); xmas_skate_start(_i); return; }
 }
@@ -231,16 +247,17 @@ function HissSkate(_first, _level) : HissEvent() constructor
     machine = { state: "off", x: 0, y: 0, z: 0, dir: 0, pace: 0, t: 0, turn: 0, turn_t: 0, face: -1 };      // off | in | amok | leave | out | done
     man = { on: false, x: 0, y: 0, z: 0, p: SKATE_GATE, r: 0, pace: 0, slip_t: 0, face: 1, note: "", note_t: 0 };    // the penguin it gets away from
     shine = [];                 // the smooth ice behind it: { x, y, life }
-    // The carousel: how far it has turned and how fast, steps until its next balloon is off, how big the four on it are again
-    // (0 to 1), and how well it can be seen (less with a snake behind it). Its puddings: steps until the next round of them,
-    // steps left of this one (0: none), and which of the six penguins on it still hold one.
-    fair = { turn: 0, spin: 1.1, t: 200, grown: [1, 1, 1, 1], show: 1, pud_t: 300, wind: 0, hold: [] };
+    // The carousel: how far it has turned and how fast, the round in which its last balloon went, how big the four on it are again
+    // (0 to 1), and how well it can be seen (less with a snake behind it). Its puddings: steps until the next one, steps left
+    // until that is off (0: none), and which of the six penguins on it holds it (an array: none or one).
+    fair = { turn: 0, spin: 1.1, lap: 0, grown: [1, 1, 1, 1], show: 1, pud_t: 300, wind: 0, hold: [] };
     puddings = [];              // { x, y, z, from_x, from_y, from_z, to_x, to_y, fly (steps so far), age (steps as custard), flip }
-    balloons = [];              // { x, y, z, vx, vy, vz, look, age, up (true: on its way to the sky), hit_t }
+    balloons = [];              // { x, y, z, vx, vy, vz, from_x, from_y, from_z, to_x, to_y, look, age, up (true: on its way to the sky), hit_t }
     ice_t = 0;                  // steps until there's thin ice again somewhere, if some is missing
     cheer = [0, 0];             // steps the fans of Peto and of Sockee are still beside themselves
     cards = { t: 0, seats: [0, 0, 0], text: ["10", "10", "10"] };       // the judges' cards, after a fall
     seats = (rules.crowd < 0) ? xmas_skate_house(rules.stand, _first) : xmas_skate_crowd(rules.crowd, rules.stand);
+    full = rules.crowd < 0;     // true for a full house of supporters, who sing
     foot = [];                  // the supporters on foot, beside the stand...
     near = [];                  // ... and on the near side, their backs to us
     snakes = [];
@@ -1065,27 +1082,29 @@ function HissSkate(_first, _level) : HissEvent() constructor
         var _hid = false;
         for (var _i = 0; _i < 2; _i++) { var _a = at(snakes[_i].x, snakes[_i].y); if (snakes[_i].y < 0 && abs(_a[0] - 480) < 92 && _a[1] > 206) _hid = true; }
         _f.show = approach(_f.show, _hid ? 0.4 : 1, 0.06);
-        if (phase == "go" && --_f.t <= 0)
-        {
-            _f.t = irandom_range(420, 660);
-            var _i = irandom(3), _a = _i * 90 + 45 - _f.turn, _way = random(360);
-            if (_f.grown[_i] >= 1 && array_length(balloons) < 2)
-            {
-                _f.grown[_i] = 0;
-                array_push(balloons, { x: dcos(_a) * 80 * size, y: dsin(_a) * 32 * size, z: 66 * size, vx: dcos(_way) * 0.9, vy: dsin(_way) * 0.9, vz: 0, look: _i, age: 0, up: false, hit_t: 0 });
-                sound("pop");
-            }
-        }
+        // Every other round, as the snake in front begins it, a balloon flies.
+        var _lap = lap_of(snakes[leader()]);
+        if (phase == "go" && winner < 0 && _lap mod 2 == 0 && _f.lap != _lap) { _f.lap = _lap; let_fly(); }
         for (var _i = array_length(balloons) - 1; _i >= 0; _i--)
         {
-            // It floats out over the ice, low enough for a snake to nudge it, and in the end up and away.
+            // It flies out like a ball, and then up and away like a balloon.
             var _b = balloons[_i];
             _b.age++;
-            if (_b.age > 340) _b.up = true;
-            _b.vz = _b.up ? approach(_b.vz, 1.7, 0.025) : clamp((34 - _b.z) * 0.02, -0.4, 0.4);
-            _b.vx *= (point_distance(0, 0, _b.vx, _b.vy) > 1) ? 0.97 : 1;
-            _b.vy *= (point_distance(0, 0, _b.vx, _b.vy) > 1) ? 0.97 : 1;
-            _b.x += _b.vx + dsin(_b.age * 3) * 0.2;
+            if (!_b.up)
+            {
+                var _q = _b.age / SKATE_BAL_FLY, _z = lerp(_b.from_z, SKATE_BALLOON, _q) + dsin(180 * _q) * SKATE_BAL_HIGH;
+                _b.vx = (_b.to_x - _b.from_x) / SKATE_BAL_FLY;
+                _b.vy = (_b.to_y - _b.from_y) / SKATE_BAL_FLY;
+                _b.vz = _z - _b.z;
+                if (_q > 0.5 && _b.z < SKATE_BAL_TURN) _b.up = true;
+            }
+            else
+            {
+                _b.vz = approach(_b.vz, 1.9, (_b.vz < 0) ? 0.1 : 0.03);
+                _b.vx = _b.vx * 0.975 + dsin(_b.age * 3) * 0.02;
+                _b.vy *= 0.975;
+            }
+            _b.x += _b.vx;
             _b.y += _b.vy;
             _b.z += _b.vz;
             if (_b.hit_t > 0) _b.hit_t--;
@@ -1108,27 +1127,54 @@ function HissSkate(_first, _level) : HissEvent() constructor
         }
     };
 
-    /// The penguins on the carousel get their puddings out as it spins up, and throw them one after the other.
+    /// Where balloon _i of the carousel hangs, on the rink: [x, y, z].
+    static balloon_at = function(_i)
+    {
+        var _a = _i * 90 + 45 - fair.turn;
+        return [dcos(_a) * 80 * size, dsin(_a) * 32 * size, 66 * size];
+    };
+
+    /// The carousel lets go of the balloon nearest to the place on the ice that it will fly to.
+    static let_fly = function()
+    {
+        // (Over the front of the rink, where it looks as huge as it is.)
+        var _to = [0, 0], _best = -1, _near = infinity;
+        do _to = place(random(SKATE_LAP), random_range(SKATE_IN + 26, SKATE_OUT - 26)); until (_to[1] > 60 * size);
+        for (var _i = 0; _i < 4; _i++)
+        {
+            var _b = balloon_at(_i), _d = point_distance(_b[0], _b[1], _to[0], _to[1]);
+            if (fair.grown[_i] < 1 || _d >= _near) continue;
+            _best = _i;
+            _near = _d;
+        }
+        if (_best < 0) return;
+        var _from = balloon_at(_best);
+        fair.grown[_best] = 0;
+        array_push(balloons, { x: _from[0], y: _from[1], z: _from[2], vx: 0, vy: 0, vz: 0, from_x: _from[0], from_y: _from[1], from_z: _from[2], to_x: _to[0], to_y: _to[1], look: _best, age: 0, up: false, hit_t: 0 });
+        sound("pop");
+        xmas_sfx("whizz");
+    };
+
+    /// A penguin on the carousel gets its pudding out as it spins up, and throws it. (The next one only when this one, and its
+    /// custard, are gone.)
     static serve = function()
     {
         var _f = fair;
         if (phase != "go" || winner >= 0) { _f.wind = 0; _f.hold = []; return; }
         if (_f.wind <= 0)
         {
-            if (--_f.pud_t > 0) return;
-            // The longer the race, the more puddings.
-            var _n = min(rules.most, 1 + (lap_of(snakes[leader()]) - 1) div 3), _first = round((190 + _f.turn) / 60) mod 6;      // (the first is in front just before it throws)
-            for (var _i = 0; _i < _n; _i++) array_push(_f.hold, (_first + _i * 2) mod 6);
+            if (array_length(puddings) > 0 || --_f.pud_t > 0) return;
+            _f.hold = [round((190 + _f.turn) / 60) mod 6];      // (it's in front just before it throws)
             _f.wind = SKATE_WIND;
             xmas_sfx("jingle");
             return;
         }
         _f.wind--;
-        if (_f.wind <= 32 && _f.wind mod 16 == 0 && array_length(_f.hold) > 0) throw_pudding();
+        if (_f.wind <= 16 && array_length(_f.hold) > 0) throw_pudding();
         if (_f.wind <= 0) { _f.pud_t = round(rules.puddings * random_range(0.7, 1.3)); _f.hold = []; }
     };
 
-    /// One of the penguins that hold a pudding throws it. About one in three comes down where a snake will be if it just
+    /// The penguin that holds a pudding throws it. About one in three comes down where a snake will be if it just
     /// skates on.
     static throw_pudding = function()
     {
@@ -1137,21 +1183,11 @@ function HissSkate(_first, _level) : HissEvent() constructor
             var _s = snakes[irandom(1)], _aim = _s.state == "skate" && irandom(2) == 0, _r = random_range(SKATE_IN + 30, SKATE_OUT - 30);
             if (_aim) _r = clamp(spot(_s.x, _s.y).r + random_range(-14, 14), SKATE_IN + 28, SKATE_OUT - 28);
             var _to = place(_aim ? _s.p + _s.pace * SKATE_PUD_FLY * SKATE_MID / _r : random(SKATE_LAP), _r), _p = spot(_to[0], _to[1]).p, _ok = abs(ahead(_p, 0)) > 90;      // (not on the line)
-            for (var _i = 0; _i < array_length(puddings); _i++) if (point_distance(_to[0], _to[1], puddings[_i].to_x, puddings[_i].to_y) < 110) _ok = false;
             for (var _i = 0; _i < array_length(holes); _i++) if (point_distance(_to[0], _to[1], holes[_i].x, holes[_i].y) < SKATE_HOLE + 50) _ok = false;
             for (var _i = 0; _i < array_length(mugs); _i++) if (point_distance(_to[0], _to[1], mugs[_i].x, mugs[_i].y) < 60) _ok = false;
             if (!_ok) continue;
-            // The one of them that is nearest to there (their places: see draw_carousel).
-            var _best = 0, _near = infinity, _from = undefined;
-            for (var _i = 0; _i < array_length(fair.hold); _i++)
-            {
-                var _a = fair.hold[_i] * 60 - fair.turn, _x = dcos(_a) * 53 * size, _y = dsin(_a) * 20 * size, _d = point_distance(_x, _y, _to[0], _to[1]);
-                if (_d >= _near) continue;
-                _best = _i;
-                _near = _d;
-                _from = [_x, _y];
-            }
-            array_delete(fair.hold, _best, 1);
+            var _a = fair.hold[0] * 60 - fair.turn, _from = [dcos(_a) * 53 * size, dsin(_a) * 20 * size];      // (its place: see draw_carousel)
+            fair.hold = [];
             array_push(puddings, { x: _from[0], y: _from[1], z: 44 * size, from_x: _from[0], from_y: _from[1], from_z: 44 * size, to_x: _to[0], to_y: _to[1], fly: 0, age: 0, flip: choose(-1, 1) });
             sound("throw_");
             xmas_sfx("whizz");
@@ -1475,7 +1511,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
         var _ox = (shake > 0 && !paused) ? random_range(-1, 1) * shake * 0.12 : 0, _oy = (shake > 0 && !paused) ? random_range(-1, 1) * shake * 0.12 : 0;
         draw_clear(make_colour_rgb(28, 24, 76));
         matrix_set(matrix_world, matrix_multiply(matrix_build(_ox, _oy, 0, 0, 0, 0, _s, _s, 1), _m));
-        draw_sprite_ext(spr_xmas_rink, level, 0, 0, SKATE_W / sprite_get_width(spr_xmas_rink), SKATE_H / sprite_get_height(spr_xmas_rink), 0, c_white, 1);
+        draw_sprite_ext(spr_xmas_rink, rules.look, 0, 0, SKATE_W / sprite_get_width(spr_xmas_rink), SKATE_H / sprite_get_height(spr_xmas_rink), 0, c_white, 1);
         if (rules.carousel) draw_wheel(112, 124, 0.84);
         if (rules.tree != undefined) draw_sprite_ext(spr_xmas_bigtree, ((t div 30) mod 2 == 0) ? 1 : 0, rules.tree[0], 189, rules.tree[1], rules.tree[1], 0, c_white, 1);
         draw_crowd();
@@ -1496,7 +1532,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
         array_sort(_all, function(_a, _b) { return sign(_a.y - _b.y); });
         for (var _i = 0; _i < array_length(_all); _i++) { var _f = _all[_i].f; _f(_all[_i].a); }
         for (var _i = 0; _i < 2; _i++) draw_tongue(snakes[_i]);
-        draw_sprite_ext(spr_xmas_rinkrail, level, 0, 270, SKATE_W / sprite_get_width(spr_xmas_rinkrail), SKATE_W / sprite_get_width(spr_xmas_rinkrail), 0, c_white, 1);
+        draw_sprite_ext(spr_xmas_rinkrail, rules.look, 0, 270, SKATE_W / sprite_get_width(spr_xmas_rinkrail), SKATE_W / sprite_get_width(spr_xmas_rinkrail), 0, c_white, 1);
         for (var _i = 0; _i < array_length(near); _i++) draw_fan(near[_i], false);
         for (var _i = 0; _i < array_length(mugs); _i++) if (mugs[_i].fly > 0) draw_flying(mugs[_i]);
 
@@ -1539,7 +1575,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
         if (_joy) _hop = abs(dsin(t * 9 + _s.odd)) * 9;
         else if (_wave) _hop = 6;
         // (At the final the two sides sing in turns.)
-        else if (rules.crowd < 0 && (t div 150) mod 2 == _s.who) { _hop = abs(dsin(t * 6 + _s.x * 0.6)) * 4.5; _up = _s.odd < 150; }
+        else if (full && (t div 150) mod 2 == _s.who) { _hop = abs(dsin(t * 6 + _s.x * 0.6)) * 4.5; _up = _s.odd < 150; }
         var _x = _s.x, _y = _s.y - max(0, _hop), _col = merge_colour(c_white, make_colour_rgb(150, 140, 220), 0.25), _k = _s.s;
         if (_s.kid || _s.gear == "") { draw_sprite_ext(_s.kid ? spr_xmas_chick : spr_xmas_fan, _s.who * 2 + (_up ? 1 : 0), _x, _y, _k, _k, _sway, _col, 1); return; }
         if (_s.gear == "flag")
@@ -1678,7 +1714,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
     /// The middle of the rink, and the boards round it: the snowman of the neighbourhood's children, the carousel, or the podium.
     static draw_island = function()
     {
-        draw_sprite_ext(spr_xmas_rinkisland, level, 180, 185, 2 / 3, 2 / 3, 0, c_white, 1);
+        draw_sprite_ext(spr_xmas_rinkisland, rules.look, 180, 185, 2 / 3, 2 / 3, 0, c_white, 1);
         if (rules.carousel) draw_carousel(480, 304);
     };
 
@@ -1719,10 +1755,10 @@ function HissSkate(_first, _level) : HissEvent() constructor
                 var _rx = _x + dcos(_a) * 72, _ry = _top + _sn * 13, _k = _f.grown[_i], _bx = _rx + dcos(_a) * 4 + dsin(t * 3 + _i * 90) * 1.5, _by = _ry - 9 - 13 * _k;
                 draw_set_alpha(_show);
                 draw_set_colour(make_colour_rgb(255, 236, 170));
-                draw_line_width(_rx, _ry, _bx, _by + 10 * _k, 1.2);
+                draw_line_width(_rx, _ry, _bx, _by + 9 * _k, 1.2);
                 draw_set_alpha(1);
                 draw_set_colour(c_white);
-                draw_sprite_ext(spr_xmas_balloon, _i, _bx, _by, 0.23 * _k, 0.23 * _k, dsin(t * 3 + _i * 90) * 6, c_white, _show);
+                draw_sprite_ext(spr_xmas_bauble, _i, _bx, _by, 0.23 * _k, 0.23 * _k, dsin(t * 3 + _i * 90) * 6, c_white, _show);
             }
         }
     };
@@ -1747,25 +1783,14 @@ function HissSkate(_first, _level) : HissEvent() constructor
         draw_set_colour(c_white);
     };
 
-    /// A balloon that got loose, with its ribbon. Close to a snake it's half see-through.
+    /// A balloon on its way: a huge Christmas ball. It turns over as it flies out, and sways as it goes up. Close to a snake it's half
+    /// see-through.
     static draw_balloon = function(_b)
     {
-        var _a = at(_b.x, _b.y, _b.z), _f = at(_b.x, _b.y), _k = SKATE_BALLOON / 42 * _a[2], _tilt = clamp(-_b.vx * 5, -16, 16) + dsin(_b.age * 4) * 4, _see = 0.95;
-        for (var _i = 0; _i < 2; _i++) { var _p = at(snakes[_i].x, snakes[_i].y, snakes[_i].z); if (point_distance(_p[0], _p[1] - 14, _a[0], _a[1]) < 58) _see = 0.5; }
-        if (_b.z < 160) draw_shadow(_f[0], _f[1], 17 * _f[2], 0.22 * (1 - _b.z / 160));
-        draw_set_colour(make_colour_rgb(255, 236, 170));
-        draw_set_alpha(_see);
-        var _px = _a[0] + dsin(_tilt) * 46 * _k, _py = _a[1] + 46 * _k;
-        for (var _i = 1; _i <= 6; _i++)
-        {
-            var _nx = _a[0] + dsin(_tilt) * 46 * _k + dsin(_b.age * 6 - _i * 60) * _i * 0.9 - _b.vx * _i * 0.8, _ny = _a[1] + (46 + _i * 9) * _k;
-            draw_line_width(_px, _py, _nx, _ny, 1.3);
-            _px = _nx;
-            _py = _ny;
-        }
-        draw_set_alpha(1);
-        draw_set_colour(c_white);
-        draw_sprite_ext(spr_xmas_balloon, _b.look, _a[0], _a[1], _k, _k, _tilt, c_white, _see);
+        var _a = at(_b.x, _b.y, _b.z), _f = at(_b.x, _b.y), _q = min(1, _b.age / SKATE_BAL_FLY), _k = SKATE_BALLOON / 42 * _a[2] * lerp(0.4, 1, min(1, _q * 1.5)), _see = 1;
+        for (var _i = 0; _i < 2; _i++) { var _p = at(snakes[_i].x, snakes[_i].y, snakes[_i].z); if (point_distance(_p[0], _p[1] - 14, _a[0], _a[1]) < 60) _see = 0.55; }
+        if (_b.z < 200) draw_shadow(_f[0], _f[1], SKATE_BALLOON * _f[2], 0.28 * (1 - _b.z / 200));
+        draw_sprite_ext(spr_xmas_bauble, _b.look, _a[0], _a[1], _k, _k, (1 - _q) * 360 + dsin(_b.age * 4) * 7 * _q, c_white, _see);
     };
 
     /// A Christmas pudding in the air.
@@ -2080,8 +2105,8 @@ function HissSkate(_first, _level) : HissEvent() constructor
 
     static draw_over = function()
     {
-        if (!draw_results((winner == 2) ? "A DEAD HEAT!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", (level < array_length(xmas_skate_levels()) - 1) ? "NEXT RINK" : "REMATCH")) return;
-        if (over_t > 70) body_text(320, 310, "1 - " + string(array_length(xmas_skate_levels())) + ": choose a rink", make_colour_rgb(190, 210, 255), fa_center);
+        if (!draw_results((winner == 2) ? "A DEAD HEAT!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", (level < array_length(xmas_skate_levels()) - 1) ? "NEXT LEVEL" : "REMATCH")) return;
+        if (over_t > 70) body_text(320, 310, "1 - " + string(array_length(xmas_skate_levels())) + ": choose a level", make_colour_rgb(190, 210, 255), fa_center);
         for (var _i = 0; _i < 2; _i++)
         {
             var _p = snakes[_i], _won = winner == _i || winner == 2;
