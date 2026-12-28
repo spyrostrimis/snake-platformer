@@ -1417,8 +1417,8 @@ save("spr_xmas_godmagic_0", 160, 40, "".join(f'<g transform="rotate({a} 20 20)">
 # the 960 x 540 screen and a size, exactly as at() in scr_xmas_skate does (its SKATE_ numbers must be the same).
 # From the middle line outwards: the inner boards, a ring dusted with snow, a red line, the ice they race on, a red
 # line, another dusted ring, the outer boards.
-RINK_S, RINK_IN, RINK_OUT = 160, 125, 250       # half its straights; the two red lines
-RINK_WALL_IN, RINK_WALL_OUT = 80, 298           # the boards
+RINK_S, RINK_IN, RINK_OUT = 206, 149, 274       # half its straights; the two red lines
+RINK_WALL_IN, RINK_WALL_OUT = 104, 298          # the boards
 RINK_GATE = (-140, -96)                         # the gate in the boards at the back, from gx to gx
 
 
@@ -1444,7 +1444,7 @@ def boards(r, front, seed, inner=False):        # the dasher boards with their r
     rnd = random.Random(seed)
     k = 1 if front else -1
     pts = [(RINK_S + r * math.cos(math.radians(a)), k * r * math.sin(math.radians(a))) for a in range(0, 90, 10 if inner else 5)]
-    n = 16
+    n = 20
     pts += [(RINK_S - 2 * RINK_S * i / n, k * r) for i in range(n + 1)]
     pts += [(-x, y) for x, y in reversed(pts[:-n - 1])]
     bulbs = ["#ff5a6a", "#ffd84a", "#5ad88a", "#5ab8ff", "#ff8ad8"]
@@ -1588,7 +1588,7 @@ def rink():
             q = rnd.choice(rink_ring(r2 + (r1 - r2) * rnd.random(), 3)); q = (q[0] + (rnd.uniform(-2 * RINK_S, 0) * (1 if q[0] > 0 else -1) if abs(abs(q[0]) - RINK_S) < 12 else rnd.uniform(-5, 5)), q[1])
             x, y, z = rink_at(*q)
             a(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rnd.uniform(3, 11) * z:.1f}" ry="{rnd.uniform(1, 3) * z:.1f}" fill="{rnd.choice(["#ffffff", "#ffffff", "#c4d0f4"])}" opacity="{rnd.uniform(0.25, 0.7):.2f}"/>')
-    a(rink_band(RINK_OUT + 3, RINK_OUT - 3, "#e2283c", 'opacity="0.9"') + rink_band(RINK_IN + 3, RINK_IN - 3, "#e2283c", 'opacity="0.9"'))
+    a(rink_band(RINK_OUT + 1.5, RINK_OUT - 1.5, "#e2283c") + rink_band(RINK_IN + 1.5, RINK_IN - 1.5, "#e2283c"))
     a('</g>')
     # The snow round it, the far boards, and the gate's posts.
     a(fluff([p for p in rink_ring(RINK_WALL_OUT + 15, 4) if p[1] < 60] + [(x, -RINK_WALL_OUT - 13) for x in range(-RINK_S, RINK_S, 17)], 15, 3))
@@ -1604,19 +1604,22 @@ def rink():
 save("spr_xmas_rink_0", 1440, 810, rink())
 
 
-# What stands on the rink, drawn over (or under) the snakes: the middle, 240 x 160 from (360, 205), and the near boards, from y 270 down.
+# What stands on the rink, drawn over (or under) the snakes: the middle, 600 x 180 from (180, 185), and the near boards, from y 270 down.
 def rinkisland():
     out = [boards(RINK_WALL_IN, False, 2, True), f'<path d="{rink_path(RINK_WALL_IN - 4)}" fill="#8c9cd8"/><path d="{rink_path(RINK_WALL_IN - 7, 4)}" fill="#dfe7fd"/><path d="{rink_path(RINK_WALL_IN - 24, 8)}" fill="#f4f7ff"/>']
     a = out.append
     # The children's footprints, all round their snowman, and what they left there: a sledge, a shovel and a mitten.
     rnd = random.Random(12)
-    for k in range(46):
-        g = 2 * math.pi * k / 46 * 2; r = 46 + 60 * abs(math.sin(k * 0.31))
-        x, y, _ = rink_at(math.cos(g) * r * 1.35 + rnd.uniform(-3, 3), math.sin(g) * r * 0.42 + 4)
+    for k in range(64):
+        g = 2 * math.pi * k / 64 * 2; r = 50 + 88 * abs(math.sin(k * 0.31))
+        x, y, _ = rink_at(math.cos(g) * r * 1.5 + rnd.uniform(-3, 3), math.sin(g) * r * 0.42 + 4)
         a(f'<ellipse cx="{x:.1f}" cy="{y - 6:.1f}" rx="2.6" ry="1.3" fill="#a8b8ea"/>')
-    a(f'<g transform="translate(556 284)"><path d="M2 20 H50 Q60 20 58 11" stroke="{INK}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M2 20 H50 Q60 20 58 11" stroke="#e8b04a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M10 19 V11 M40 19 V11" stroke="{INK}" stroke-width="3"/><rect x="2" y="7" width="48" height="5.4" rx="2" fill="url(#red)" stroke="{INK}" stroke-width="1.5"/><path d="M57 11 Q70 14 74 24" stroke="#7a4a24" stroke-width="1.4" fill="none"/></g>')
-    a(f'<g transform="translate(424 268) scale(0.8) rotate(9 8 40)"><path d="M8 6 V34" stroke="{INK}" stroke-width="4.4"/><path d="M8 6 V34" stroke="#c88a4a" stroke-width="2.2"/><path d="M3 5 H13" stroke="{INK}" stroke-width="4" stroke-linecap="round"/><path d="M2 32 H14 V44 Q8 50 2 44 Z" fill="#5ab8ff" stroke="{INK}" stroke-width="1.5"/></g><ellipse cx="429" cy="306" rx="11" ry="4" fill="#fff"/>')
+    a(f'<g transform="translate(590 284)"><path d="M2 20 H50 Q60 20 58 11" stroke="{INK}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M2 20 H50 Q60 20 58 11" stroke="#e8b04a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M10 19 V11 M40 19 V11" stroke="{INK}" stroke-width="3"/><rect x="2" y="7" width="48" height="5.4" rx="2" fill="url(#red)" stroke="{INK}" stroke-width="1.5"/><path d="M57 11 Q70 14 74 24" stroke="#7a4a24" stroke-width="1.4" fill="none"/></g>')
+    a(f'<g transform="translate(408 268) scale(0.8) rotate(9 8 40)"><path d="M8 6 V34" stroke="{INK}" stroke-width="4.4"/><path d="M8 6 V34" stroke="#c88a4a" stroke-width="2.2"/><path d="M3 5 H13" stroke="{INK}" stroke-width="4" stroke-linecap="round"/><path d="M2 32 H14 V44 Q8 50 2 44 Z" fill="#5ab8ff" stroke="{INK}" stroke-width="1.5"/></g><ellipse cx="413" cy="306" rx="11" ry="4" fill="#fff"/>')
     a(f'<g transform="translate(446 316) rotate(-30)"><path d="M0 0 V-7 Q4 -12 8 -7 V0 Z M8 -4 Q12 -7 12 -2 L8 0" fill="#5ad88a" stroke="{INK}" stroke-width="1.2"/></g>')
+    # A snow angel, and a heap of snowballs for later.
+    a('<g transform="translate(330 306) scale(1 0.5)" fill="#b4c2f0"><circle cx="0" cy="-19" r="8"/><path d="M-6 -12 H6 L8 6 L15 26 H-15 L-8 6 Z"/><path d="M-6 -11 Q-30 -22 -29 -2 Q-22 8 -7 0 Z M6 -11 Q30 -22 29 -2 Q22 8 7 0 Z"/></g>')
+    a("".join(f'<circle cx="{x}" cy="{y}" r="5.4" fill="url(#ball)" stroke="#5a6cae" stroke-width="1.2"/>' for x, y in ((380, 324), (390, 325), (400, 324), (385, 316.6), (395, 316.6), (390, 309))))
     # Their snowman: three balls that don't quite sit on each other, a bucket for a hat, and everything a bit crooked.
     snow = 'fill="url(#ball)" stroke="#5a6cae" stroke-width="1.6"'
     a('<g transform="translate(484 312) scale(0.66) translate(-484 -312)">')
@@ -1629,10 +1632,10 @@ def rinkisland():
     # And a small one next to it, by the youngest.
     a(f'<ellipse cx="531" cy="309" rx="13" ry="3.4" fill="#a8b8ea"/><path d="M520 302 Q518 291 530 290 Q543 291 541 302 Q538 309 530 309 Q522 308 520 302 Z" {snow}/><circle cx="531" cy="284" r="7.4" {snow}/><circle cx="529" cy="283" r="1.3" fill="#1c1626"/><circle cx="534.6" cy="282" r="1.7" fill="#1c1626"/><path d="M531 285 l7 3 l-7 0 Z" fill="#e0641a"/><path d="M521 297 L512 291 M541 296 L549 299" stroke="#6a4024" stroke-width="1.8" stroke-linecap="round"/><path d="M526 277.6 Q531 270 536 277" stroke="#e2283c" stroke-width="3" fill="none"/></g>')
     a(boards(RINK_WALL_IN, True, 3, True))
-    for gx, t in ((-86, "HISS-MAS ON ICE"), (92, "THIN ICE AHEAD")):
+    for gx, t in ((-92, "HISS-MAS ON ICE"), (92, "THIN ICE AHEAD")):
         x, y, z = rink_at(gx, RINK_WALL_IN)
         a(f'<text x="{x:.1f}" y="{y - 5.2 * z:.1f}" font-family="Arial Black, Arial" font-weight="900" font-size="7.4" text-anchor="middle" fill="#2a3a7c">{t}</text>')
-    return f'<g transform="scale(1.5) translate(-240 -185)">{"".join(out)}</g>'
+    return f'<g transform="scale(1.5) translate(-180 -185)">{"".join(out)}</g>'
 
 
 def rinkrail():
@@ -1643,8 +1646,35 @@ def rinkrail():
     return f'<g transform="scale(1.5) translate(0 -270)">{"".join(out)}</g>'
 
 
-save("spr_xmas_rinkisland_0", 720, 270, rinkisland())
+save("spr_xmas_rinkisland_0", 900, 270, rinkisland())
 save("spr_xmas_rinkrail_0", 1440, 405, rinkrail())
+
+
+# Snow that has buried a piece of the railing and pours down over the boards onto the ice: over the inner boards (0), where
+# there's room for it before the red line, and over the far ones (1), where there's less. The boards' foot is at (140, 64),
+# their railing 46 higher; it's drawn at half the size.
+def railsnow(f):
+    foot = 113 if f == 0 else 81
+    rnd = random.Random(8 + f)
+    lumps = [(x, 19 - 3 * math.cos((x - 140) / 40) + rnd.uniform(-1, 1), 15, 6.5) for x in list(range(16, 76, 11)) + list(range(206, 268, 11))]     # what lies on the railing beside it
+    rows = 7 if f == 0 else 5
+    for k in range(rows):
+        q = k / (rows - 1)
+        y, w, r = 19 + (foot - 30) * q, 46 + 58 * q ** 0.8, 21 - 6 * q
+        n = round(w / 10)
+        for i in range(n + 1): lumps.append((140 - w + 2 * w * i / n + rnd.uniform(-3, 3), y + rnd.uniform(-2.5, 2.5) - (5 * (1 - abs(2 * i / n - 1)) if k == 0 else 0), r * rnd.uniform(0.9, 1.15), r * 0.68))
+    # (All their outlines first, so that they make one heap; then each one with its shaded underside.)
+    s = f'<ellipse cx="140" cy="{foot - 2}" rx="126" ry="{8 if f == 0 else 6}" fill="#3c4c9c" opacity="0.35"/>'
+    s += "".join(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{a + 2.2:.1f}" ry="{b + 2.2:.1f}" fill="#5a6cae"/>' for x, y, a, b in lumps)
+    s += "".join(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{a:.1f}" ry="{b:.1f}" fill="#b4c6f4"/><ellipse cx="{x - 0.6:.1f}" cy="{y - 2.6:.1f}" rx="{a * 0.97:.1f}" ry="{b * 0.88:.1f}" fill="{"#ffffff" if y < 46 else "#f4f8ff"}"/>' for x, y, a, b in lumps)
+    # Lumps that rolled on.
+    for x in (30, 62, 118, 171, 226, 250):
+        r = rnd.uniform(3.6, 5.6) * (1 if f == 0 else 0.7); y = foot - 5 + rnd.uniform(-2, 2)
+        s += f'<circle cx="{x}" cy="{y:.1f}" r="{r:.1f}" fill="url(#ball)" stroke="#5a6cae" stroke-width="1.4"/>'
+    return s
+
+
+for f in range(2): save(f"spr_xmas_railsnow_{f}", 280, 120, railsnow(f))
 
 
 # Where the ice is thin (0), cracks (1), and has broken: a hole into the lake (2).

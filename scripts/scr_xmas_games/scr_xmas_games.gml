@@ -129,7 +129,7 @@ function xmas_events()
                 return ["To the snowman: " + _st + act_text(_ks, "left") + "    To the outside: " + _st + act_text(_ks, "right"),
                         "Tuck (faster, turns less): " + _st + act_text(_ks, "down"),
                         "Jump, and get out of the snow or the lake: " + act_text(_ks, "jump"),
-                        "Grab the snake in front: hold " + act_text(_ks, "tongue")];
+                        "Grab the snake right in front: hold " + act_text(_ks, "tongue")];
             },
             card: function(_m, _on, _c)
             {
