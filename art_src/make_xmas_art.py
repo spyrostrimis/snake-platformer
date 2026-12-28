@@ -2082,7 +2082,7 @@ for f in range(3): save(f"spr_xmas_banner_{f}", 520, 64, banner(f))
 # ---------- The hockey match: its rink is built where the winter fair's was ----------
 # Sizes as RINK_ above, on the same flat plane (hockey_ in scr_xmas_hockey: the numbers must be the same): half as long and as wide
 # as the boards go, how round their corners are, where the goal lines are, half a goal's mouth, and the crease.
-HOCKEY_X, HOCKEY_Y, HOCKEY_ROUND, HOCKEY_GOAL, HOCKEY_MOUTH, HOCKEY_CREASE = 440, 286, 140, 350, 52, 78
+HOCKEY_X, HOCKEY_Y, HOCKEY_ROUND, HOCKEY_GOAL, HOCKEY_MOUTH, HOCKEY_CREASE = 440, 286, 140, 350, 72, 98
 HOCKEY_LOOK = (1.2, "#c81e3c", "#1c5a9c", "#8ad8ff")
 
 
@@ -2164,45 +2164,106 @@ save("spr_xmas_hockeyrail_0", 1440, 405, hockeyrail())
 RINK_LOOK = RINK_LOOKS[0]
 
 
-# Ded Moroz (Grandfather Frost), the goalkeepers, 200 x 270, facing right, the foot's middle at (92, 260). 0 to 2 in a blue coat,
-# 3 to 5 in a red one: on guard, casting (the staff up high), saving (the staff low along the ice).
-def dedmoroz(f):
-    pose, (c, dark, light) = f % 3, (("#2458c8", "#102a78", "#8ad8ff"), ("#d0243c", "#6a0c24", "#ffd0b0"))[f // 3]
-    fur = lambda pts, r: "".join(f'<circle cx="{x}" cy="{y}" r="{r + 2.4}" fill="{INK}"/>' for x, y in pts) + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#f6faff"/>' for x, y in pts) + "".join(f'<circle cx="{x + r * 0.2:.1f}" cy="{y + r * 0.35:.1f}" r="{r * 0.6:.1f}" fill="#dbe8fa"/>' for x, y in pts)
-    def staff(x1, y1, x2, y2):
-        d = math.degrees(math.atan2(y1 - y2, x1 - x2))
-        return (f'<path d="M{x1} {y1} L{x2} {y2}" stroke="{INK}" stroke-width="11" stroke-linecap="round"/><path d="M{x1} {y1} L{x2} {y2}" stroke="#bfeaff" stroke-width="6.6" stroke-linecap="round"/><path d="M{x1} {y1} L{x2} {y2}" stroke="#fff" stroke-width="2.4" stroke-dasharray="9 7" stroke-linecap="round"/>'
-                + f'<g transform="translate({x1} {y1}) rotate({d + 90:.0f})"><circle r="24" fill="#9ae8ff" opacity="{0.55 if pose == 1 else 0.22}"/><path d="M0 -25 L7 -9 L22 -13 L12 1 L20 14 L5 11 L0 22 L-5 11 L-20 14 L-12 1 L-22 -13 L-7 -9 Z" fill="url(#ice)" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/><path d="M0 -16 V10 M-9 -5 L9 5 M9 -5 L-9 5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>')
+# Krampus, the goalkeepers, 330 x 330, facing right, the foot's middle at (140, 318): shaggy fur from head to hoof, ribbed horns with their
+# tips up, a grey mane and beard, a chain at the belt with a bell and a horn on it, and a long horse's tail for a stick. 0 to 2 pale, with a blue
+# belt, 3 to 5 darker, with a red one: on guard, casting (the bell up high), saving (the tail low along the ice).
+def krampus(f):
+    pose, (fur, belt, eye) = f % 3, ((("#efe6d6", "#ddd0bc", "#c8b9a6", "#b3a59a"), "#2f6ee0", "#9fd8ff"), (("#c9b096", "#b39a80", "#99816a", "#7f6a5a"), "#d8263c", "#ffc070"))[f // 3]
+    rnd, grey = random.Random(5 + f // 3), ("#c4c4cc", "#a6a6b2", "#8a8a98", "#74747f")
+
+    def lock(x, y, l, w, a, col):               # a lock of fur from (x, y), l long, hanging down (a: turned, in degrees), a bit wavy
+        b = rnd.uniform(-0.22, 0.22) * l
+        d = f"M{-w / 2:.1f} 0 Q{-w / 2 + b:.1f} {l * 0.55:.1f} {b * 0.3:.1f} {l:.1f} Q{w / 2 + b:.1f} {l * 0.5:.1f} {w / 2:.1f} 0 Q0 {-w * 0.5:.1f} {-w / 2:.1f} 0 Z"
+        t = f'transform="translate({x:.1f} {y:.1f}) rotate({a:.0f})"'
+        return f'<path d="{d}" {t} stroke="{INK}" stroke-width="7" stroke-linejoin="round" fill="{INK}"/>', f'<path d="{d}" {t} fill="{col}" stroke="{INK}" stroke-opacity="0.3" stroke-width="1.1"/>'
+
+    def pelt(rows, cols, l=30, w=11):           # rows: (y, from x, to x, turn at the left, turn at the right), from the top down
+        under, over = "", ""
+        for i, (y, x0, x1, a0, a1) in reversed(list(enumerate(rows))):
+            n = max(2, round((x1 - x0) / (w * 0.72)))
+            for j in range(n + 1):
+                q = j / n
+                c = cols[min(3, max(0, int(rnd.gauss(0.9 + 1.5 * i / len(rows), 0.9))))]
+                u, o = lock(x0 + (x1 - x0) * q + rnd.uniform(-2, 2), y + rnd.uniform(-4, 4), l * rnd.uniform(0.85, 1.25), w * rnd.uniform(0.9, 1.2), a0 + (a1 - a0) * q + rnd.uniform(-7, 7), c)
+                under += u; over += o
+        return under + over
+
+    def along(pts, cols, r, l=26, w=10, n=9):   # fur round a bent limb: pts are its corners (a curve), r half as thick
+        (x0, y0), (xm, ym), (x1, y1) = pts
+        rows = []
+        for i in range(n):
+            q = i / (n - 1)
+            x, y = (1 - q) ** 2 * x0 + 2 * q * (1 - q) * xm + q * q * x1, (1 - q) ** 2 * y0 + 2 * q * (1 - q) * ym + q * q * y1
+            rows.append((y, x - r, x + r, 9, -9))
+        core = f'<path d="M{x0} {y0} Q{xm} {ym} {x1} {y1}" stroke="{INK}" stroke-width="{r * 2 + 16}" fill="none" stroke-linecap="round"/><path d="M{x0} {y0} Q{xm} {ym} {x1} {y1}" stroke="{cols[2]}" stroke-width="{r * 2 + 8}" fill="none" stroke-linecap="round"/>'
+        rows.sort(key=lambda p: p[0])
+        return core + pelt(rows, cols, l, w)
+
+    def tail(d, w0, w1):                        # the horse's tail along points d: strands that get wider, then thin out
+        s, m = "", len(d)
+        for k in range(17):
+            o = (k - 8) / 8
+            p = [(x + o * (w0 + (w1 - w0) * math.sin(math.pi * min(1, i / (m - 1) * 0.8 + 0.1))) * nx + rnd.uniform(-1.4, 1.4), y + o * (w0 + (w1 - w0) * math.sin(math.pi * min(1, i / (m - 1) * 0.8 + 0.1))) * ny) for i, (x, y, nx, ny) in enumerate(d)]
+            path = "M" + " L".join("%.1f %.1f" % q for q in p[:m - rnd.randint(0, 4)])
+            s = f'<path d="{path}" stroke="{INK}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' + s + f'<path d="{path}" stroke="{("#fff4dc", "#f0dcb8", "#e2c89e")[k % 3]}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+        return s
+
+    def curve(p0, p1, p2, p3, n=14):
+        out = []
+        for i in range(n):
+            q = i / (n - 1); r = 1 - q
+            x, y = (r ** 3 * a + 3 * r * r * q * b + 3 * r * q * q * c + q ** 3 * e for a, b, c, e in zip(p0, p1, p2, p3))
+            dx, dy = (3 * (r * r * (b - a) + 2 * r * q * (c - b) + q * q * (e - c)) for a, b, c, e in zip(p0, p1, p2, p3))
+            h = math.hypot(dx, dy) or 1
+            out.append((x, y, -dy / h, dx / h))
+        return out
+
+    hand = lambda x, y: f'<ellipse cx="{x}" cy="{y}" rx="13" ry="12" fill="#5a4038" stroke="{INK}" stroke-width="4"/><path d="M{x - 6} {y - 4} v8 M{x} {y - 6} v10 M{x + 6} {y - 4} v8" stroke="{INK}" stroke-width="2.2" stroke-linecap="round"/>'
+    bell = lambda x, y, k, r=0: f'<g transform="translate({x} {y}) rotate({r}) scale({k})"><circle cx="0" cy="20" r="6" fill="#6a4a20" stroke="{INK}" stroke-width="3"/><path d="M-17 18 Q-13 -6 -8 -12 H8 Q13 -6 17 18 Z" fill="url(#gold)" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><path d="M-9 11 Q-7 -2 -4 -7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8"/><path d="M-6 -12 Q0 -24 6 -12" stroke="{INK}" stroke-width="4" fill="none"/></g>'
+    chain = lambda pts: "".join(f'<circle cx="{x}" cy="{y}" r="4.4" fill="none" stroke="{INK}" stroke-width="5"/><circle cx="{x}" cy="{y}" r="4.4" fill="none" stroke="#b8bcc8" stroke-width="2.2"/>' for x, y in pts)
     s = ""
-    if pose == 1: s += staff(150, 34, 128, 168)
-    # The coat, with its white pattern of frost.
-    s += f'<path d="M58 112 Q46 170 26 246 Q92 266 160 246 Q142 170 128 112 Z" fill="{c}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><path d="M58 116 Q48 170 30 244 Q46 250 62 252 Q58 180 74 116 Z" fill="{dark}" opacity="0.55"/>'
-    for x, k in ((52, 1), (134, -1)):
-        s += f'<g transform="translate({x} 208) scale({k} 1)" stroke="{light}" stroke-width="3.4" fill="none" stroke-linecap="round"><path d="M-8 26 Q-14 6 4 0 Q16 -2 14 10 Q10 18 4 12 M4 0 Q0 -18 12 -26 Q20 -28 20 -20 M0 -8 Q-10 -14 -6 -24"/></g><circle cx="{x}" cy="172" r="3" fill="{light}"/><circle cx="{x + 5 * k}" cy="160" r="2.2" fill="{light}"/>'
-    s += fur([(26 + i * 12.2, 247 + 7 * math.sin(math.pi * i / 11)) for i in range(12)], 8.6)
-    s += fur([(96 + math.sin(i) * 1.2, 132 + i * 12) for i in range(10)], 6.4)
-    s += f'<path d="M49 160 Q92 176 137 160" stroke="{INK}" stroke-width="13" fill="none"/><path d="M49 160 Q92 176 137 160" stroke="#ffd84a" stroke-width="8" fill="none"/><path d="M52 161 Q92 176 134 161" stroke="{c}" stroke-width="8" fill="none" stroke-dasharray="4 8"/><circle cx="94" cy="168" r="9" fill="url(#ice)" stroke="{INK}" stroke-width="3"/>'
-    if pose == 2: s += staff(180, 236, 60, 212)
-    if pose == 0: s += staff(172, 66, 164, 254)
-    def arm(x1, y1, xm, ym, x2, y2):
-        d = f"M{x1} {y1} Q{xm} {ym} {x2} {y2}"
-        dx, dy = x2 - xm, y2 - ym; l = math.hypot(dx, dy) or 1
-        return (f'<path d="{d}" stroke="{INK}" stroke-width="31" fill="none" stroke-linecap="round"/><path d="{d}" stroke="{c}" stroke-width="24" fill="none" stroke-linecap="round"/>' + fur([(x2 - dx / l * 4 + dy / l * o, y2 - dy / l * 4 - dx / l * o) for o in (-9, 0, 9)], 7)
-                + f'<circle cx="{x2 + dx / l * 9:.1f}" cy="{y2 + dy / l * 9:.1f}" r="11.5" fill="{dark}" stroke="{INK}" stroke-width="3"/><path d="M{x2 + dx / l * 9 - 5:.1f} {y2 + dy / l * 9 - 1:.1f} h10" stroke="{light}" stroke-width="2.6" stroke-linecap="round"/>')
-    s += {0: arm(56, 124, 30, 150, 44, 178) + arm(126, 124, 152, 140, 160, 146), 1: arm(56, 124, 26, 112, 18, 92) + arm(126, 122, 150, 118, 136, 100), 2: arm(56, 124, 40, 170, 74, 206) + arm(126, 124, 150, 170, 142, 214)}[pose]
-    s += fur([(48, 116), (60, 106), (40, 128), (76, 104), (112, 104), (128, 107), (138, 117), (145, 129), (94, 108)], 11)
-    # The face, the beard, the pointed hat with its two horns that meet at the top.
-    s += f'<path d="M66 62 Q34 40 54 14 Q66 0 90 -2" stroke="{INK}" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M126 62 Q158 40 138 14 Q126 0 102 -2" stroke="{INK}" stroke-width="13" fill="none" stroke-linecap="round"/>'
-    for d in ("M66 62 Q34 40 54 14 Q66 0 90 -2", "M126 62 Q158 40 138 14 Q126 0 102 -2"): s += f'<path d="{d}" stroke="{c}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="{d}" stroke="{light}" stroke-width="7" fill="none" stroke-dasharray="4 7"/>'
-    s += f'<path d="M66 62 Q76 26 96 4 Q116 26 126 62 Z" fill="{c}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><path d="M96 18 V50 M96 26 L88 20 M96 26 L104 20 M96 38 L86 31 M96 38 L106 31" stroke="{light}" stroke-width="3.2" stroke-linecap="round" fill="none"/><circle cx="96" cy="-2" r="6.4" fill="url(#ice)" stroke="{INK}" stroke-width="2.6"/>'
-    s += f'<path d="M70 66 Q68 104 98 106 Q126 104 124 66 Z" fill="#f4c4a4" stroke="{INK}" stroke-width="3"/><path d="M70 80 Q62 118 78 142 Q94 172 104 158 Q104 150 100 146 Q122 152 118 134 Q132 112 124 78 Q118 92 110 90 Q98 82 86 90 Q76 94 70 80 Z" fill="#fff" stroke="{INK}" stroke-width="3.4" stroke-linejoin="round"/><path d="M82 104 Q82 124 92 138 M98 102 Q96 122 100 136 M112 102 Q112 118 108 128" stroke="#c4d8f0" stroke-width="2.8" fill="none" stroke-linecap="round"/>'
-    s += (f'<circle cx="90" cy="76" r="4.6" fill="#8af4ff"/><circle cx="110" cy="76" r="4.6" fill="#8af4ff"/><circle cx="90" cy="76" r="2" fill="#fff"/><circle cx="110" cy="76" r="2" fill="#fff"/>' if pose == 1 else '<circle cx="91" cy="77" r="3" fill="#14285a"/><circle cx="111" cy="77" r="3" fill="#14285a"/>')
-    s += f'<path d="M82 70 Q90 65 96 71 M105 71 Q111 65 118 70" stroke="#fff" stroke-width="5.4" fill="none" stroke-linecap="round"/><ellipse cx="102" cy="86" rx="6" ry="5" fill="#f08a80" stroke="{INK}" stroke-width="2"/><path d="M84 95 Q94 88 102 93 Q110 88 120 94 Q110 100 102 96 Q94 101 84 95 Z" fill="#fff" stroke="{INK}" stroke-width="2"/>'
-    s += fur([(68, 66), (79, 62), (91, 60), (103, 60), (115, 62), (126, 66)], 7.4)
-    return f'<g transform="translate(-1 17) scale(0.96)">{s}</g>'
+    # The arm behind, with the tail in its hand.
+    if pose == 0: s += tail(curve((52, 222), (36, 250), (30, 280), (6, 306)), 4, 13) + along(((84, 118), (48, 150), (54, 206)), fur, 17) + hand(53, 226)
+    if pose == 1: s += tail(curve((38, 214), (20, 240), (20, 276), (2, 296)), 4, 13) + along(((84, 118), (38, 140), (40, 198)), fur, 17) + hand(39, 218)
+    # The legs: hooves, and fur wider at the bottom.
+    for x, k in ((104, -1), (176, 1)):
+        x += (k * 8 if pose == 2 else 0)
+        s += f'<path d="M{x - 19} 319 Q{x - 17} 296 {x} 296 Q{x + 17} 296 {x + 21} 319 Z" fill="#3a2a30" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><path d="M{x} 298 V318" stroke="#000" stroke-width="3" opacity="0.6"/>'
+        s += f'<path d="M{x - 22} 190 L{x - 26} 292 H{x + 26} L{x + 22} 190 Z" fill="{fur[3]}" stroke="{INK}" stroke-width="5"/>' + pelt([(188 + i * 13, x - 22 - i * 0.7, x + 22 + i * 0.7, 6, -6) for i in range(8)], fur[1:] + fur[3:], 30, 11)
+    # The body, a cape of fur on its shoulders, and the belt with the chain.
+    s += f'<path d="M84 104 Q60 150 82 208 H200 Q222 150 198 104 Z" fill="{fur[2]}" stroke="{INK}" stroke-width="5"/>' + pelt([(112 + i * 13, 82 - 8 * math.sin(i / 7 * 3), 200 + 8 * math.sin(i / 7 * 3), 12, -12) for i in range(7)], fur, 32, 12)
+    s += f'<path d="M76 200 Q140 216 206 200" stroke="{INK}" stroke-width="19" fill="none" stroke-linecap="round"/><path d="M76 200 Q140 216 206 200" stroke="{belt}" stroke-width="12" fill="none" stroke-linecap="round"/><rect x="128" y="195" width="28" height="24" rx="5" fill="url(#gold)" stroke="{INK}" stroke-width="4"/><rect x="136" y="202" width="12" height="10" fill="{belt}" stroke="{INK}" stroke-width="2.4"/>'
+    s += chain([(186, 212), (192, 219), (197, 227), (199, 236)] + ([(108, 214), (105, 223), (106, 232)])) + f'<path d="M98 238 L116 236 Q118 258 98 274 Q104 254 98 238 Z" fill="#8a6a4c" stroke="{INK}" stroke-width="3.6" stroke-linejoin="round"/><path d="M101 246 Q108 248 115 245 M103 254 Q108 257 113 253" stroke="{INK}" stroke-width="2" fill="none"/>'
+    if pose != 1: s += bell(199, 252, 0.8, -8)
+    # The arm in front.
+    if pose == 0: s += along(((196, 118), (232, 146), (226, 194)), fur, 17) + hand(226, 214)
+    if pose == 1: s += along(((196, 122), (262, 146), (274, 100)), fur, 16, 24)
+    # (Saving: both hands on the tail, which sweeps over the ice before it.)
+    if pose == 2: s += tail(curve((204, 222), (240, 250), (276, 296), (322, 304)), 4, 14) + along(((86, 128), (58, 196), (150, 214)), fur, 15) + hand(174, 214) + along(((196, 128), (240, 166), (212, 198)), fur, 16) + hand(206, 220)
+    # The mane, the horns, the ears, the face and the beard.
+    hx = 150 if pose != 2 else 158
+    s += pelt([(34 + i * 13, hx - 34 - i * 4.5, hx + 34 + i * 4.5, 26, -26) for i in range(7)], grey, 32, 12)
+    for k in (-1, 1):
+        g = f'transform="translate({hx} 0) scale({k} 1)"'
+        horn = "M14 48 Q16 14 42 10 Q62 9 74 24 Q84 34 98 25 Q90 44 72 40 Q56 34 46 32 Q36 34 36 54 Z"
+        s += f'<g {g}><path d="{horn}" fill="#5a4a48" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/><path d="M17 42 Q26 36 36 44 M18 33 Q28 27 37 35 M23 24 Q32 21 40 31 M31 16 Q38 18 45 30 M42 12 Q46 18 52 31 M54 12 Q55 20 60 34" stroke="{INK}" stroke-width="2.8" fill="none" opacity="0.75"/><path d="M22 28 Q30 14 46 14 M66 22 Q80 34 90 31" stroke="#a89890" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8"/>'
+        s += f'<path d="M30 72 Q40 52 58 50 Q56 74 34 88 Z" fill="#c98a68" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><path d="M36 74 Q42 62 51 57" stroke="#8a4c3c" stroke-width="4" fill="none" stroke-linecap="round"/></g>'
+    s += f'<path d="M{hx - 32} 62 Q{hx - 30} 46 {hx} 44 Q{hx + 30} 46 {hx + 33} 62 Q{hx + 36} 92 {hx + 20} 112 H{hx - 20} Q{hx - 36} 92 {hx - 32} 62 Z" fill="#dc9c78" stroke="{INK}" stroke-width="4"/>'
+    s += pelt([(38, hx - 24, hx + 24, 50, -50)], grey, 17, 11)
+    s += f'<path d="M{hx - 12} 58 Q{hx} 53 {hx + 14} 58 M{hx - 8} 64 Q{hx + 1} 60 {hx + 10} 64" stroke="#8a4c3c" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+    for d in (-14, 18):
+        glow = f'<circle cx="{hx + d}" cy="78" r="13" fill="{eye}" opacity="0.6"/>' if pose == 1 else ""
+        s += glow + f'<ellipse cx="{hx + d}" cy="78" rx="10" ry="8.4" fill="{eye if pose == 1 else "#fff"}" stroke="{INK}" stroke-width="3"/><circle cx="{hx + d + 3}" cy="79" r="4.2" fill="{"#fff" if pose == 1 else "#3a7a6a"}"/><circle cx="{hx + d + 3}" cy="79" r="2" fill="#111"/>'
+    s += f'<path d="M{hx - 29} 66 Q{hx - 14} 62 {hx - 2} 74 M{hx + 33} 66 Q{hx + 18} 62 {hx + 6} 74" stroke="{INK}" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M{hx - 29} 66 Q{hx - 14} 62 {hx - 2} 74 M{hx + 33} 66 Q{hx + 18} 62 {hx + 6} 74" stroke="{grey[1]}" stroke-width="5.6" fill="none" stroke-linecap="round"/>'
+    s += pelt([(102 + i * 9, hx - 25 + i * 5, hx + 27 - i * 5, 16, -16) for i in range(4)], grey, 27, 10)
+    s += f'<ellipse cx="{hx + 2}" cy="108" rx="11" ry="{9 if pose else 6}" fill="#5a1020" stroke="{INK}" stroke-width="3.4"/><path d="M{hx - 6} 104 L{hx - 3} 110 L{hx} 103 M{hx + 4} 103 L{hx + 7} 110 L{hx + 10} 104" fill="#fff" stroke="{INK}" stroke-width="1.2"/>'
+    s += pelt([(95, hx - 24, hx - 3, 48, 22), (95, hx + 7, hx + 28, -22, -48)], grey[:2] * 2, 18, 9)
+    s += f'<path d="M{hx} 78 Q{hx + 16} 92 {hx + 12} 97 Q{hx + 2} 103 {hx - 8} 97 Q{hx - 10} 90 {hx} 78 Z" fill="#c87c5c" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
+    if pose == 1: s += bell(284, 38, 1.4, 20) + hand(277, 68)
+    return s
 
 
-for f in range(6): save(f"spr_xmas_dedmoroz_{f}", 200, 270, dedmoroz(f))
+for f in range(6): save(f"spr_xmas_krampus_{f}", 330, 330, krampus(f))
 
 
 # A Bumble: a friendly baby yeti, 200 x 190, the foot's middle at (100, 182). 0 waits, 1 waves, 2 and 3 run with open arms, 4 hugs (it

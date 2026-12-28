@@ -45,6 +45,8 @@
 #macro SKATE_GATE (2 * SKATE_S + pi * SKATE_MID + 118 * size)   // where on the round the gate is
 #macro SKATE_MID (212 * size)   // a round is measured here...
 #macro SKATE_LAP (4 * SKATE_S + 2 * pi * SKATE_MID)     // ... and so long (about 2156 at size 1; 20 is 1 m, so 108 m)
+#macro SKATE_LINE (-68 * size) // the start line of the outer lane, before the finish line...
+#macro SKATE_STAGGER (100 * size)       // ... and how much farther back the inner lane's is, as its way round the bends is shorter
 #macro SKATE_ROOM 8             // a snake this near to the boards hits them
 #macro SKATE_SIZE 1.15          // the snakes' size
 #macro SKATE_BASE 4.3           // speed...
@@ -262,10 +264,10 @@ function HissSkate(_first, _level) : HissEvent() constructor
     foot = [];                  // the supporters on foot, beside the stand...
     near = [];                  // ... and on the near side, their backs to us
     snakes = [];
-    var _in = irandom(1);       // who starts on the inside; the other one a bit ahead
+    inside = irandom(1);        // who starts in the inner lane; the other one starts ahead of it (see SKATE_STAGGER)
     for (var _i = 0; _i < 2; _i++)
     {
-        var _x = (_i == _in) ? -62 : -34, _y = ((_i == _in) ? 188 : 242) * size;
+        var _x = SKATE_LINE - 24 - ((_i == inside) ? SKATE_STAGGER : 0), _y = ((_i == inside) ? 181 : 243) * size;
         var _p =
         {
             pid: _i, who: (_i == 0) ? _first : 1 - _first,
@@ -281,7 +283,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
             rail_t: 0,                              // above 0: it is, or just was, at the boards
             safe_t: 0, boost_t: 0, buffer: 0, blink: 0, cold_t: 0,
             from_x: 0, from_y: 0, to_x: 0, to_y: 0,
-            lick_t: 0, lick_a: 0, lick_far: SKATE_REACH, lick_cd: 0, tired_t: 0,     // the tongue: steps it is out, which way, how far, steps until the next time, and after a grab
+            lick_t: 0, lick_a: 0, lick_far: SKATE_REACH, lick_cd: 0, tired_t: 180 + SKATE_TIRED,     // the tongue: steps it is out, which way, how far, steps until the next time, and after a grab (or the start: else the one behind would have the other one at once)
             tip_x: 0, tip_y: 0,
             tow_t: 0, tears: 0,                     // steps it has held the other one; how often that one tapped Jump
             tow_a: 0, tow_r: 0, tow_side: 1,        // where that one was as it was caught: how far ahead, how far out; the side it swings round
@@ -1646,9 +1648,41 @@ function HissSkate(_first, _level) : HissEvent() constructor
         }
     };
 
+    /// The start, as on a running track: a line across each lane, the inner lane's farther back, a line between the lanes, and
+    /// their numbers.
+    static draw_start = function()
+    {
+        var _flat = function(_x1, _y1, _x2, _y2)
+        {
+            var _a = at(_x1, _y1), _b = at(_x2, _y1), _c = at(_x2, _y2), _d = at(_x1, _y2);
+            draw_triangle(_a[0], _a[1], _b[0], _b[1], _c[0], _c[1], false);
+            draw_triangle(_a[0], _a[1], _c[0], _c[1], _d[0], _d[1], false);
+        };
+        draw_set_colour(c_white);
+        draw_set_alpha(0.85);
+        _flat(-SKATE_S, SKATE_MID - 1.6, -28 * size, SKATE_MID + 1.6);
+        // (The numbers' strokes: from the left, from the top, to the right, to the bottom.)
+        static _strokes = [
+            [[8, 0, 14, 40], [3, 4, 8, 10], [2, 34, 20, 40]],
+            [[0, 0, 22, 6], [16, 6, 22, 17], [0, 17, 22, 23], [0, 23, 6, 34], [0, 34, 22, 40]]];
+        for (var _i = 0; _i < 2; _i++)
+        {
+            var _x = SKATE_LINE - ((_i == 0) ? SKATE_STAGGER : 0), _r1 = (_i == 0) ? SKATE_IN : SKATE_MID, _r2 = (_i == 0) ? SKATE_MID : SKATE_OUT;
+            _flat(_x - 2.5, _r1, _x + 2.5, _r2);
+            var _nx = _x + 14 * size, _ny = (_r1 + _r2) / 2 - 20 * size;
+            for (var _n = 0; _n < array_length(_strokes[_i]); _n++)
+            {
+                var _s = _strokes[_i][_n];
+                _flat(_nx + _s[0] * size, _ny + _s[1] * size, _nx + _s[2] * size, _ny + _s[3] * size);
+            }
+        }
+        draw_set_alpha(1);
+    };
+
     /// The smooth ice behind the machine, and the scratches.
     static draw_ice = function()
     {
+        draw_start();
         for (var _i = 0; _i < array_length(shine); _i++)
         {
             var _s = shine[_i], _a = at(_s.x, _s.y), _k = min(1, _s.life / 120);

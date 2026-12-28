@@ -8,8 +8,8 @@
 ///         puck: hits it if it's there, or knocks it off the other snake's stick.
 ///     Dash: a short sprint, that knocks the other snake over.
 ///     The puck: a candy-cane snake, curled up and hard as a peppermint.
-///     The goalkeepers: Ded Moroz (Grandfather Frost), a blue one and a red one, with an ice staff for a stick. Now and then one
-///         raises a quick wall of frost in the way of a shot, or freezes his crease and the rival in it.
+///     The goalkeepers: two Krampuses, taller than their goals, one with a blue belt and one with a red one, and a horse's tail
+///         for a stick. Now and then one rings his bell and raises a quick wall of frost in the way of a shot, or freezes his crease and the rival in it.
 ///     The Bumbles: friendly baby yetis, who stand about. A snake that comes near gets a hug: it loses the puck, and is held for a
 ///         bit. A puck that comes near they grab, run about with, and kick away.
 /// Before the first match there's an intro (move_intro and draw_intro): the crowd fills the fair's stand, balloons lift the
@@ -24,10 +24,10 @@
 #macro HOCKEY_Y (286 * size)            // ... half its width...
 #macro HOCKEY_ROUND (140 * size)        // ... and how round its corners are
 #macro HOCKEY_GOAL (350 * size)         // how far from the middle the goal lines are
-#macro HOCKEY_MOUTH (52 * size)         // half a goal's width...
-#macro HOCKEY_DEEP 38                   // ... how deep it is...
-#macro HOCKEY_HIGH 58                   // ... and how high
-#macro HOCKEY_CREASE (78 * size)        // the goalkeeper's half circle
+#macro HOCKEY_MOUTH (72 * size)         // half a goal's width...
+#macro HOCKEY_DEEP 46                   // ... how deep it is...
+#macro HOCKEY_HIGH 76                   // ... and how high
+#macro HOCKEY_CREASE (98 * size)        // the goalkeeper's half circle
 #macro HOCKEY_TIME 10800                // steps of play: 3 minutes
 #macro HOCKEY_WIN 3                     // goals that win
 #macro HOCKEY_SPEED 4.7                 // a snake's speed...
@@ -40,15 +40,16 @@
 #macro HOCKEY_CHARGE 42                 // steps to the hardest shot...
 #macro HOCKEY_SOFT 7.5                  // ... the speed of the softest...
 #macro HOCKEY_HARD 13.5                 // ... and of the hardest
-#macro HOCKEY_KEEP 18                   // a goalkeeper stops what comes this near...
+#macro HOCKEY_KEEP 25                   // a goalkeeper stops what comes this near...
 #macro HOCKEY_KEEP_V 1.35               // ... and is so fast
 #macro HOCKEY_WALL 28                   // half a frost wall's width...
-#macro HOCKEY_WALL_X (112 * size)       // ... how far before the goal line it is...
+#macro HOCKEY_WALL_X (124 * size)       // ... how far before the goal line it is...
 #macro HOCKEY_WALL_T 80                 // ... steps it stands...
 #macro HOCKEY_WALL_CD 480               // ... and steps until his next one, at least
 #macro HOCKEY_FREEZE 80                 // steps a snake is frozen...
 #macro HOCKEY_FREEZE_CD 540             // ... and steps until he can do that again
-#macro HOCKEY_NEAR 88                   // a Bumble notices a snake or the puck this near...
+#macro HOCKEY_SMALL 0.32                // a Bumble's size
+#macro HOCKEY_NEAR 74                   // a Bumble notices a snake or the puck this near...
 #macro HOCKEY_BUMBLE 4.6                // ... runs so fast...
 #macro HOCKEY_HUG 85                    // ... and hugs for so many steps
 #macro HOCKEY_INTRO 1240                // steps of the intro
@@ -492,7 +493,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             for (var _i = 0; _i < 2; _i++) { var _g = keepers[_i]; if (_g.pid != _p.pid && point_distance(_g.x, _g.y, _u.x, _u.y) < 30 && _g.save_t <= 0) { save(_g, true); _p.no_t = 40; _p.charge = 0; return; } }
             return;
         }
-        if (_u.state == "bumble") { var _m = bumbles[_u.who]; _u.x = _m.x; _u.y = _m.y + 1; _u.z = 84; _u.spin = 6; return; }
+        if (_u.state == "bumble") { var _m = bumbles[_u.who]; _u.x = _m.x; _u.y = _m.y + 1; _u.z = HOCKEY_SMALL * 178; _u.spin = 6; return; }
         if (_u.state == "keeper")
         {
             var _g = keepers[_u.who];
@@ -831,7 +832,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
                 _tx = _p.x;
                 _ty = _p.y;
                 _v = HOCKEY_BUMBLE;
-                if (point_distance(_b.x, _b.y, _p.x, _p.y) > 30) break;
+                if (point_distance(_b.x, _b.y, _p.x, _p.y) > 26) break;
                 var _w = random(360);
                 lose(_p, dcos(_w) * 4, dsin(_w) * 4, HOCKEY_HUG);
                 _p.hug_t = HOCKEY_HUG;
@@ -847,7 +848,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
                 chime("kiss");
                 break;
             case "hug":
-                if (_b.t mod 12 == 0) spray(_b.x + random_range(-20, 20), _b.y, 2, make_colour_rgb(255, 110, 150), 1.6, 70);
+                if (_b.t mod 12 == 0) spray(_b.x + random_range(-20, 20), _b.y, 2, make_colour_rgb(255, 110, 150), 1.6, 48);
                 if (snakes[_b.p].hug_t <= 0) { _b.state = "home"; _b.cd = 330; }
                 break;
             case "home":
@@ -859,8 +860,8 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         var _far = max(0.01, point_distance(_b.x, _b.y, _tx, _ty));
         _v = min(_v, _far);
         var _o = { x: _b.x + (_tx - _b.x) / _far * _v, y: _b.y + (_ty - _b.y) / _far * _v, vx: 0, vy: 0 };
-        keep_in(_o, 26, 0);
-        off_goals(_o, 24);
+        keep_in(_o, 20, 0);
+        off_goals(_o, 17);
         _b.x = _o.x;
         _b.y = _o.y;
         if (abs(_tx - _b.x) > 6) _b.face = (_tx > _b.x) ? 1 : -1;
@@ -924,7 +925,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             _g.show = part(_on + 24, _on + 50);
             if (_g.cast_t > 0) _g.cast_t--;
             if (t > _on && t < _on + 50) { var _a = t * 25; spray(_g.x + dcos(_a) * 34, _g.y + dsin(_a) * 20, 3, make_colour_rgb(190, 236, 255), 2, (t - _on) * 2); }
-            if (t == _on + 40) { _g.cast_t = 60; shake = 6; if (_i == 1) chime("hoho"); }
+            if (t == _on + 40) { _g.cast_t = 60; shake = 6; chime("howl"); }
         }
         // The Bumbles tumble in through the gate.
         if (t == 845) { place_bumbles(false); chime("got_ball"); }
@@ -1071,7 +1072,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         static _all =
         [
             [20, 150, "MEANWHILE, AT THE WINTER FAIR..."], [170, 320, "THE WHOLE TOWN IS COMING!"], [345, 470, "UP, UP AND AWAY!"], [500, 640, "MAKE WAY FOR THE NEW ICE!"],
-            [775, 850, "IN GOAL: DED MOROZ... AND DED MOROZ!"], [870, 960, "THE BUMBLES! THEY LOVE HUGS!"], [985, 1110, "PETO AND SOCKEE!"], [1125, 1240, "THE REFEREE HAS THE PUCK!"],
+            [775, 850, "IN GOAL: KRAMPUS... AND KRAMPUS!"], [870, 960, "THE BUMBLES! THEY LOVE HUGS!"], [985, 1110, "PETO AND SOCKEE!"], [1125, 1240, "THE REFEREE HAS THE PUCK!"],
         ];
         for (var _i = 0; _i < array_length(_all); _i++)
         {
@@ -1297,27 +1298,28 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
     {
         var _a = at(_g.x, _g.y), _s = _a[2] * 0.42, _pose = (_g.cast_t > 0) ? 1 : ((_g.save_t > 0) ? 2 : 0), _bob = (_pose == 0) ? dsin(t * 4 + _g.pid * 90) * 1.5 : 0;
         draw_set_alpha(_g.show);
-        draw_shadow(_a[0], _a[1], 34 * _a[2], 0.32 * _g.show);
+        draw_shadow(_a[0], _a[1], 40 * _a[2], 0.32 * _g.show);
         if (_g.cast_t > 0)
         {
-            var _c = at(_g.x, _g.y, 100);
+            // (From his bell.)
+            var _c = at(_g.x, _g.y, 112);
             gpu_set_blendmode(bm_add);
-            draw_circle_colour(_c[0] - _g.k * 24 * _a[2], _c[1], (30 + 8 * dsin(t * 30)) * _a[2], make_colour_rgb(90, 190, 255), c_black, false);
+            draw_circle_colour(_c[0] - _g.k * 60 * _a[2], _c[1], (30 + 8 * dsin(t * 30)) * _a[2], make_colour_rgb(90, 190, 255), c_black, false);
             gpu_set_blendmode(bm_normal);
         }
-        draw_sprite_ext(spr_xmas_dedmoroz, _g.pid * 3 + _pose, _a[0], _a[1] + 4 * _a[2], -_g.k * _s, _s * (1 + _bob * 0.006), (_pose == 2) ? _g.k * 5 : 0, c_white, _g.show);
+        draw_sprite_ext(spr_xmas_krampus, _g.pid * 3 + _pose, _a[0], _a[1] + 4 * _a[2], -_g.k * _s, _s * (1 + _bob * 0.006), (_pose == 2) ? _g.k * 5 : 0, c_white, _g.show);
         draw_set_alpha(1);
     };
 
     static draw_bumble = function(_b)
     {
-        var _a = at(_b.x, _b.y, _b.z), _f = at(_b.x, _b.y), _s = _a[2] * 0.47, _run = _b.state == "chase" || _b.state == "fetch" || _b.state == "home", _pose = 0, _hop = 0;
+        var _a = at(_b.x, _b.y, _b.z), _f = at(_b.x, _b.y), _s = _a[2] * HOCKEY_SMALL, _run = _b.state == "chase" || _b.state == "fetch" || _b.state == "home", _pose = 0, _hop = 0;
         if (_b.state == "hug") _pose = 4;
         else if (_b.state == "carry") { _pose = 5 + (t div 6) mod 2; _hop = abs(dsin(t * 15)) * 6; }
         else if (_run) { _pose = 2 + (t div 6) mod 2; _hop = abs(dsin(t * 15)) * 6; }
         else if ((t + _b.odd * 3) mod 260 < 90 || cheer[0] > 0 || cheer[1] > 0) _pose = 1;
         var _squash = (_pose == 4) ? 1 + 0.05 * dsin(t * 14) : 1 + 0.02 * dsin(t * 4 + _b.odd);
-        draw_shadow(_f[0], _f[1], 38 * _f[2], 0.3);
+        draw_shadow(_f[0], _f[1], 26 * _f[2], 0.3);
         // (He rolls about his middle.)
         var _x = _a[0], _y = _a[1] + 5 * _a[2] - _hop * _a[2];
         if (_b.roll != 0) { _x += lengthdir_x(80 * _s, _b.roll - 90); _y += -80 * _s + lengthdir_y(80 * _s, _b.roll - 90); }
@@ -1325,7 +1327,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         if (_b.state == "carry") draw_puck(puck);
         if (_b.state != "chase") return;
         // A heart: he's coming!
-        var _hx = _a[0], _hy = _a[1] - (96 + 4 * dsin(t * 14)) * _a[2], _r = 5.4 * _a[2];
+        var _hx = _a[0], _hy = _a[1] - (69 + 4 * dsin(t * 14)) * _a[2], _r = 4.6 * _a[2];
         draw_set_colour(make_colour_rgb(255, 80, 130));
         draw_circle(_hx - _r * 0.8, _hy, _r, false);
         draw_circle(_hx + _r * 0.8, _hy, _r, false);
@@ -1448,7 +1450,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         {
             var _p = snakes[_i], _n = keepers[_i].saves;
             draw_result(_i, _p.who, winner == _i, winner != 2, string(_p.goals) + ((_p.goals == 1) ? " GOAL" : " GOALS"));
-            body_text(210 + _i * 220, 250, string(_p.shots) + ((_p.shots == 1) ? " shot, " : " shots, ") + string(_n) + ((_n == 1) ? " save" : " saves") + " by Ded Moroz", make_colour_rgb(190, 210, 255), fa_center);
+            body_text(210 + _i * 220, 250, string(_p.shots) + ((_p.shots == 1) ? " shot, " : " shots, ") + string(_n) + ((_n == 1) ? " save" : " saves") + " by Krampus", make_colour_rgb(190, 210, 255), fa_center);
         }
     };
 
