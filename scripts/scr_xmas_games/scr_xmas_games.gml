@@ -121,19 +121,19 @@ function xmas_events()
         },
         {
             name: "ROCKIN' AROUND THE HISS-MAS TREE", kind: "Skating race", tests: "BALANCE",
-            about: "First round the tree 8 times wins! Bump your rival into the snow, or pull them back with your tongue.",
+            about: "First round the snowman 8 times wins! Stay off the snow and the boards, and mind the thin ice.",
             start: function() { xmas_skate_start(); },
             keys: function(_ks)
             {
                 var _st = set_uses_pad(_ks) ? "Stick / " : "";
-                return ["To the tree: " + _st + act_text(_ks, "left") + "    To the outside: " + _st + act_text(_ks, "right"),
+                return ["To the snowman: " + _st + act_text(_ks, "left") + "    To the outside: " + _st + act_text(_ks, "right"),
                         "Tuck (faster, turns less): " + _st + act_text(_ks, "down"),
-                        "Jump, and get out of the snow: " + act_text(_ks, "jump"),
+                        "Jump, and get out of the snow or the lake: " + act_text(_ks, "jump"),
                         "Grab the snake in front: hold " + act_text(_ks, "tongue")];
             },
             card: function(_m, _on, _c)
             {
-                // The rink, and the snakes on their way round the tree.
+                // The rink, and the snakes on their way round the snowman.
                 var _first = xmas_first_snake(), _t = _on ? obj_game.frame * 2.4 : 40;
                 draw_set_colour(merge_colour(c_black, make_colour_rgb(134, 176, 236), _on ? 1 : 0.65));
                 draw_ellipse(_m - 52, 146, _m + 52, 194, false);
@@ -149,7 +149,7 @@ function xmas_events()
                         var _s = _near ? 0.8 : 0.62;
                         draw_sprite_ext(obj_game.xmas.snakes[(_k == 0) ? _first : 1 - _first].head, _on ? 2 : 0, _m + dcos(_a) * 38, 166 - dsin(_a) * 15, _near ? _s : -_s, _s, 0, _c, 1);
                     }
-                    if (_pass == 0) draw_sprite_ext(spr_xmas_bigtree, (_on && (obj_game.frame div 30) mod 2 == 0) ? 1 : 0, _m, 172, 0.19, 0.19, 0, _c, 1);
+                    if (_pass == 0) draw_sprite_ext(spr_xmas_snowman, 0, _m, 174, 0.6, 0.6, 0, _c, 1);
                 }
             },
         },

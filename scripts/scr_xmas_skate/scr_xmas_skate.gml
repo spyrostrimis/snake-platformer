@@ -1,61 +1,83 @@
 /// ROCKIN' AROUND THE HISS-MAS TREE: the ice-skating race of the HISS-MAS GAMES (see scr_xmas_games), for two snakes
-/// on one PC, on one screen: rounds of the neighbourhood's ice rink at dusk, with the big tree in the middle and the
-/// penguins in the stands.
+/// on one PC, on one screen: rounds of the neighbourhood's ice rink at dusk, with the children's snowman in the middle
+/// and the penguins in the stands.
 ///
-/// The snakes skate by themselves, anticlockwise, and follow the rink. Left steers to the tree (the short way round),
+/// The snakes skate by themselves, anticlockwise, and follow the rink. Left steers to the snowman (the short way round),
 /// Right to the outside; in the bends the ice carries them outwards. Down tucks (faster, but turns less), Jump hops.
-///     Bump: steering into the other snake sends it sliding. Slid over the edge it lands in the snow, headfirst. Nobody
-///         leaves the ice without a bump: at the edge a snake only scrapes along, which slows it.
-///     Tongue: catches the snake in front and pulls it back, behind the one that holds Tongue, and drags it along. Both
-///         are slower meanwhile. Jump dodges it, and tapping Jump tears loose.
-///     Penguins throw presents on the ice (jump over them) and hot cocoa (a burst of speed).
-///     The ice machine comes out for a round later on: a bump into it hurts, but the ice behind it is fast.
+///     The edges: beyond a red line the ice is dusted with snow, which slows a snake a lot, and then come the boards: a
+///         snake that hits them falls. On the lines, here and there, lies a pile of snow: into it it goes, headfirst.
+///     Thin ice: in two round places it cracks as the first snake goes over it, and breaks behind that one. From then on
+///         it is a hole into the lake: go round it, or jump.
+///     Bump: steering into the other snake sends it sliding, into whatever is there.
+///     Tongue: it shoots out, winds round the tail of the snake in front, swings that one round behind, drags it along
+///         tail first, and lets it go. Both are slower meanwhile. A jump dodges it, and tapping Jump tears loose.
+///     Penguins throw hot cocoa on the ice (a burst of speed) and, very rarely, a present (jump over it).
+///     The ice machine: later on a penguin comes in with it, and at once it gets away from him and runs amok, with him
+///         after it. A bump into it hurts, but the ice behind it is fast.
 /// A snake close behind the other one is a bit faster (it's out of the wind), and so is one that is far behind.
 ///
 /// The whole race is one struct, obj_game.xmas.skate (HissSkate), played while obj_game's state is "xskate". Like the
-/// others, nothing of it is in a room. The rink lies flat: a place on it is (x, y), the tree at (0, 0), y growing
+/// others, nothing of it is in a room. The rink lies flat: a place on it is (x, y), the snowman at (0, 0), y growing
 /// towards the players, and z is the height over the ice. at() makes that a point of the screen, in units of 960 x 540.
-/// The picture spr_xmas_rink is drawn with the same numbers (rink_at in art_src/make_xmas_art.py): change both together.
+/// The pictures spr_xmas_rink, spr_xmas_rinkisland and spr_xmas_rinkrail are drawn with the same numbers (rink_at and the
+/// RINK_ numbers in art_src/make_xmas_art.py): change both together.
 #macro SKATE_W 960
 #macro SKATE_H 540
 #macro SKATE_S 160              // the rink's straights go from -this to this; a half circle at each end
-#macro SKATE_IN 95              // the ice begins this far from the middle line (the island's edge)...
-#macro SKATE_OUT 290            // ... and ends here
+#macro SKATE_WALL_IN 80         // how far from the middle line the inner boards are...
+#macro SKATE_IN 125             // ... the inner red line...
+#macro SKATE_OUT 250            // ... the outer red line...
+#macro SKATE_WALL_OUT 298       // ... and the outer boards
+#macro SKATE_GATE 1035          // where on the round the gate is
 #macro SKATE_MID 190            // a round is measured here...
 #macro SKATE_LAP (4 * SKATE_S + 2 * pi * SKATE_MID)     // ... and so long (about 1834; 20 is 1 m, so 92 m)
-#macro SKATE_ROOM 13            // a snake gets this near to the edges
+#macro SKATE_ROOM 13            // a snake this near to the boards hits them
 #macro SKATE_SIZE 1.15          // the snakes' size
 #macro SKATE_BASE 4.3           // speed...
 #macro SKATE_TUCK 5.0           // ... tucked...
 #macro SKATE_BOOST 6.2          // ... and with cocoa
 #macro SKATE_COCOA 100          // steps of it
 #macro SKATE_FAST 1.13          // the ice behind the machine makes a snake faster by this...
+#macro SKATE_DUST 0.45          // ... the dusted ice beyond the lines slower by this...
 #macro SKATE_DRAFT 1.06         // ... skating close behind the other one by this...
 #macro SKATE_CHASE 0.08         // ... and being far behind by up to this much
-#macro SKATE_TURN 2.1           // degrees a steering snake turns in a step...
-#macro SKATE_FOLLOW 1.15        // ... and one that only follows the rink
-#macro SKATE_ANGLE 48           // how far from the rink's way Left and Right steer
-#macro SKATE_GRIP 0.085         // how fast the way it slides follows the way it looks
+#macro SKATE_TURN 2.6           // degrees a steering snake turns in a step...
+#macro SKATE_FOLLOW 2.2         // ... and one that only follows the rink
+#macro SKATE_ANGLE 34           // how far from the rink's way Left and Right steer
+#macro SKATE_GRIP 0.12          // how fast the way it slides follows the way it looks
 #macro SKATE_JUMP 3.5           // the jump...
 #macro SKATE_FALL 0.17          // ... and the pull down
 #macro SKATE_TOUCH 32           // two snakes this near bump...
 #macro SKATE_HARD 0.9           // ... if they meet at least this fast (else they only push)
-#macro SKATE_STUCK 80           // steps a snake is stuck in the snow...
+#macro SKATE_STUCK 80           // steps a snake is stuck in a pile of snow...
+#macro SKATE_COLD 95            // ... in the lake...
+#macro SKATE_DOWN 46            // ... or lies on the ice, after the boards...
 #macro SKATE_TAP 8              // ... less so many for each tap of Jump
+#macro SKATE_PILE 27            // this near to the middle of a pile a snake is in it...
+#macro SKATE_HOLE 27            // ... and so wide is a hole, from its middle
 #macro SKATE_SAFE 80            // steps nothing can bump it afterwards
 #macro SKATE_REACH 200          // how far the tongue gets...
 #macro SKATE_LICK 11            // ... in so many steps
-#macro SKATE_TOW 150            // steps it can hold the other snake at most
+#macro SKATE_WRAP 14            // ... so many more to wind round the tail...
+#macro SKATE_SWING 34           // ... and to swing the other snake round behind
+#macro SKATE_TOW 125            // steps it can hold the other snake at most, with those
+#macro SKATE_KNOT 3             // the part of the body it holds
 #macro SKATE_TEAR 7             // taps of Jump that tear loose
-#macro SKATE_MACHINE 1.35       // the ice machine's speed
+#macro SKATE_MACHINE 4.7        // the ice machine's speed, on its own
 
-/// The rinks, from easy to hard. laps; presents: how many lie about at most; every: steps from one throw to the next;
-/// machine: the round of the snake in front in which the ice machine comes out (0: never).
+/// The rinks, from easy to hard. crowd: how many families of penguins watch; cocoa, present: steps from one throw to the
+/// next, about; machine: the round of the snake in front in which the ice machine comes out (0: never), and amok: steps
+/// it runs wild; piles: heaps of snow, [where on the round, 1 on the outer line or -1 on the inner one]; holes: thin
+/// ice, [where on the round, how far from the middle line].
 function xmas_skate_levels()
 {
     static _all =
     [
-        { name: "THE NEIGHBOURHOOD RINK", laps: 8, presents: 4, every: 170, machine: 4 },
+        {
+            name: "THE NEIGHBOURHOOD RINK", laps: 8, crowd: 4, cocoa: 540, present: 1700, machine: 4, amok: 840,
+            piles: [[130, -1], [560, 1], [830, -1], [1210, 1], [1440, -1]],
+            holes: [[400, 205], [1640, 168]],
+        },
     ];
     return _all;
 }
@@ -81,6 +103,38 @@ function xmas_skate_step(_menu, _pause) { xmas_event_step(obj_game.xmas.skate, _
 /// Draws the race over the whole screen (obj_game's Draw GUI, 640 x 360).
 function xmas_skate_draw() { obj_game.xmas.skate.draw(); }
 
+/// The penguins in the stands, _n families of them, here and there: { x, y, s (size), who (their snake), kid, odd }.
+function xmas_skate_crowd(_n)
+{
+    var _all = [], _taken = [[], [], [], []], _part = 462 / _n;
+    for (var _f = 0; _f < _n; _f++)
+    {
+        // One or two grown-ups, and the small ones between them and beside them.
+        var _who = irandom(1), _kin = [false], _wide = 0;
+        repeat (irandom_range(1, 3)) array_push(_kin, true);
+        if (irandom(2) > 0) array_push(_kin, false);
+        for (var _i = 0; _i < array_length(_kin); _i++) _wide += _kin[_i] ? 21 : 31;
+        for (var _try = 0; _try < 40; _try++)
+        {
+            // (Each family about its own part of the stands, so that they're scattered; anywhere if that is full.)
+            var _row = irandom(3), _low = 436 + _row * 5, _high = 898 - _row * 5 - _wide, _ok = true;
+            var _x = (_try < 20) ? clamp(436 + _part * (_f + random(1)) - _wide / 2, _low, _high) : random_range(_low, _high);
+            for (var _i = 0; _i < array_length(_taken[_row]); _i++) if (_x < _taken[_row][_i][1] + 26 && _x + _wide > _taken[_row][_i][0] - 26) _ok = false;
+            if (!_ok) continue;
+            array_push(_taken[_row], [_x, _x + _wide]);
+            for (var _i = 0; _i < array_length(_kin); _i++)
+            {
+                var _w = _kin[_i] ? 21 : 31;
+                array_push(_all, { x: _x + _w / 2, y: 175 - _row * 23, s: (_kin[_i] ? random_range(0.56, 0.7) : 0.86) - _row * 0.03, who: _who, kid: _kin[_i], odd: irandom(359) });
+                _x += _w;
+            }
+            break;
+        }
+    }
+    array_sort(_all, function(_a, _b) { return _a.y - _b.y; });
+    return _all;
+}
+
 /// A race. _first: player 1's snake (0 Peto, 1 Sockee); _level: which rink.
 function HissSkate(_first, _level) : HissEvent() constructor
 {
@@ -93,26 +147,19 @@ function HissSkate(_first, _level) : HissEvent() constructor
     shake = 0;
     marks = [];                 // scratches in the ice, on the screen: { x1, y1, x2, y2, life }
     things = [];                // on the ice, or on their way there: { kind ("present", "cocoa"), x, y, fly (steps left), from (seat), age, look }
-    throw_t = 200;              // steps until the next one is thrown
-    machine = { on: false, done: false, p: 0, r: 420, x: 0, y: 0, ang: 0, far: 0, face: -1 };
-    shine = [];                 // the smooth ice behind it: { x, y, ang, life }
+    cocoa_t = 260;              // steps until the next mug is thrown...
+    present_t = round(rules.present * random_range(0.5, 1.2));      // ... and the next present
+    machine = { state: "off", x: 0, y: 0, z: 0, dir: 0, pace: 0, t: 0, turn: 0, turn_t: 0, face: -1 };      // off | in | amok | leave | out | done
+    man = { on: false, x: 0, y: 0, z: 0, p: SKATE_GATE, r: 0, pace: 0, slip_t: 0, face: 1, note: "", note_t: 0 };    // the penguin it gets away from
+    shine = [];                 // the smooth ice behind it: { x, y, life }
     cheer = [0, 0];             // steps the fans of Peto and of Sockee are still beside themselves
-    cards = { t: 0, seats: [0, 0, 0], text: ["10", "10", "10"] };       // the judges' cards, after a fall into the snow
-    tree_seen = 1;              // the tree is pale while a snake is behind it
-    seats = [];                 // the penguins: { x, y, s, who (their snake), odd }
-    for (var _k = 3; _k >= 0; _k--)
-    {
-        for (var _i = 0; _i < 14 - (_k mod 2); _i++)
-        {
-            if (random(1) < 0.07) continue;
-            array_push(seats, { x: 442 + (_k mod 2) * 17 + _i * 34.5 + random_range(-3, 3), y: 175 - _k * 23, s: 0.86 - _k * 0.04, who: irandom(1), odd: irandom(359) });
-        }
-    }
+    cards = { t: 0, seats: [0, 0, 0], text: ["10", "10", "10"] };       // the judges' cards, after a fall
+    seats = xmas_skate_crowd(rules.crowd);
     snakes = [];
     var _in = irandom(1);       // who starts on the inside; the other one a bit ahead
     for (var _i = 0; _i < 2; _i++)
     {
-        var _x = (_i == _in) ? -62 : -34, _y = (_i == _in) ? 150 : 222;
+        var _x = (_i == _in) ? -62 : -34, _y = (_i == _in) ? 164 : 218;
         var _p =
         {
             pid: _i, who: (_i == 0) ? _first : 1 - _first,
@@ -120,16 +167,18 @@ function HissSkate(_first, _level) : HissEvent() constructor
             h: 0,                                   // the way it looks: 0 right, 90 to the players, 180 left, 270 away
             pace: 0,                                // the speed it skates at
             p: SKATE_LAP + _x, dist: _x,            // where on the round it is, and how far it has got in all
-            state: "skate",                         // skate | out (in the snow)
-            tuck: false, steer: 0, face: 1, scrape: 0, draft: 0, fast: 0,
-            knock_t: 0, flung: false,               // steps without control; by a bump, so that it can leave the ice
+            state: "skate",                         // skate | held (dragged by the other one's tongue) | out
+            how: "", out_t: 0, fly: 0, stuck: 0, hop: 0,    // out: "snow", "water" or "down", for how long, and steps it flies, sticks, and hops back
+            tuck: false, steer: 0, face: 1, draft: 0, fast: false, dust: false,
+            knock_t: 0,                             // steps without control
             spin: 0,                                // its head turns round while it slides
-            safe_t: 0, boost_t: 0, buffer: 0, blink: 0,
-            out_t: 0, side: 1, from_x: 0, from_y: 0, to_x: 0, to_y: 0,
-            lick_t: 0, lick_a: 0, lick_cd: 0,       // the tongue: steps it is out, which way, steps until the next time
+            safe_t: 0, boost_t: 0, buffer: 0, blink: 0, cold_t: 0,
+            from_x: 0, from_y: 0, to_x: 0, to_y: 0,
+            lick_t: 0, lick_a: 0, lick_far: SKATE_REACH, lick_cd: 0,    // the tongue: steps it is out, which way, how far, steps until the next time
             tip_x: 0, tip_y: 0,
             tow_t: 0, tears: 0,                     // steps it has held the other one; how often that one tapped Jump
-            falls: 0,                               // how often it landed in the snow
+            tow_a: 0, tow_r: 0, tow_side: 1,        // where that one was as it was caught: how far ahead, how far out; the side it swings round
+            falls: 0,                               // how often it fell, any way
             segs: [], old_x: _x, old_y: _y,
             note: "", note_t: 0, note_col: c_white,
         };
@@ -203,6 +252,9 @@ function HissSkate(_first, _level) : HissEvent() constructor
     /// The player in front.
     static leader = function() { return (snakes[0].dist >= snakes[1].dist) ? 0 : 1; };
 
+    /// True beyond the red lines, _r from the middle line.
+    static dusty = function(_r) { return _r < SKATE_IN || _r > SKATE_OUT; };
+
     static lap_of = function(_p) { return clamp(floor(_p.dist / SKATE_LAP) + 1, 1, rules.laps); };
 
     // ---------- Playing ----------
@@ -231,17 +283,13 @@ function HissSkate(_first, _level) : HissEvent() constructor
         if (phase == "go" && winner < 0)
         {
             meet();
+            move_ice();
             move_machine();
             move_things();
             check_laps();
         }
         else if (winner >= 0) { move_machine(); step_end(); }
         for (var _i = 0; _i < 2; _i++) body(snakes[_i]);
-        // The tree goes pale in front of a snake.
-        var _hidden = false;
-        for (var _i = 0; _i < 2; _i++) if (snakes[_i].y < -40 && abs(snakes[_i].x) < 130) _hidden = true;
-        if (machine.on && machine.y < -40 && abs(machine.x) < 130) _hidden = true;
-        tree_seen = approach(tree_seen, _hidden ? 0.4 : 1, 0.06);
         move_bits();
     };
 
@@ -253,12 +301,14 @@ function HissSkate(_first, _level) : HissEvent() constructor
         if (_p.blink > 0) _p.blink--; else if (irandom(180) == 0) _p.blink = 8;
         if (_p.safe_t > 0 && _p.state == "skate") _p.safe_t--;
         if (_p.lick_cd > 0) _p.lick_cd--;
+        if (_p.cold_t > 0 && _p.state == "skate") _p.cold_t--;
         if (phase != "go") return;
         if (_p.state == "out") { move_out(_p, _in); return; }
+        if (_p.state == "held") { hauled(_p, _in); return; }
 
         var _o = snakes[1 - _p.pid], _free = _p.knock_t <= 0 && winner < 0, _ground = _p.z <= 0;
         var _sp = spot(_p.x, _p.y), _held = _o.tow_t > 0;
-        if (_p.knock_t > 0 && --_p.knock_t == 0) { _p.flung = false; _p.spin = 0; _p.pace = min(_p.pace, 2.4); }
+        if (_p.knock_t > 0 && --_p.knock_t == 0) { _p.spin = 0; _p.pace = min(_p.pace, 2.4); }
         if (_p.boost_t > 0) _p.boost_t--;
         _p.steer = _free ? _in.right - _in.left : 0;
         _p.tuck = _free && _ground && _in.down;
@@ -272,15 +322,23 @@ function HissSkate(_first, _level) : HissEvent() constructor
         var _wind = _gap > 0 && _o.state == "skate" && _far < 170 && _far > 40 && abs(angle_difference(darctan2(_o.y - _p.y, _o.x - _p.x), _p.h)) < 24;
         _p.draft = clamp(_p.draft + (_wind ? 0.05 : -0.05), 0, 1);
         _max *= lerp(1, SKATE_DRAFT, _p.draft) * (1 + SKATE_CHASE * clamp((_gap - 150) / 750, 0, 1));
-        if (_p.tow_t > 0) _max = SKATE_BASE * 0.8;
-        if (_held) _max = SKATE_BASE * ((ahead(_o.p, _p.p) > -50) ? 0.25 : 0.8);
+        if (_p.tow_t > 0) _max = SKATE_BASE * 0.72;
+        if (_held) _max = SKATE_BASE * 0.6;
+        var _was = _p.dust;
+        _p.dust = _ground && dusty(_sp.r);
+        if (_p.dust)
+        {
+            _max *= SKATE_DUST;
+            if (!_was) xmas_sfx("scrape");
+            if (t mod 3 == 0) spray(_p.x, _p.y, 2, c_white, 1.8);
+        }
         if (winner >= 0) _max = 0;
-        if (_free || winner >= 0) _p.pace = approach(_p.pace, _max, (_p.pace < _max) ? ((_p.boost_t > 0) ? 0.14 : 0.045) : (_held ? 0.12 : 0.03));
+        if (_free || winner >= 0) _p.pace = approach(_p.pace, _max, (_p.pace < _max) ? ((_p.boost_t > 0) ? 0.14 : 0.045) : ((_held || _p.dust) ? 0.1 : 0.03));
 
         // It turns the way the rink goes, or away from that as it steers; what it slides follows.
         if (_p.knock_t <= 0)
         {
-            var _rate = ((_p.steer != 0) ? SKATE_TURN : SKATE_FOLLOW) * (_p.tuck ? 0.6 : 1) * (_ground ? 1 : 0.4) * (_held ? 0.6 : 1);
+            var _rate = ((_p.steer != 0) ? SKATE_TURN : SKATE_FOLLOW) * (_p.tuck ? 0.6 : 1) * (_ground ? 1 : 0.4);
             _p.h += clamp(angle_difference(_sp.ang + _p.steer * SKATE_ANGLE, _p.h), -_rate, _rate);
             var _grip = _ground ? SKATE_GRIP : 0.012;
             _p.vx = lerp(_p.vx, dcos(_p.h) * _p.pace, _grip);
@@ -288,23 +346,16 @@ function HissSkate(_first, _level) : HissEvent() constructor
         }
         else
         {
-            _p.vx *= 0.955;
-            _p.vy *= 0.955;
+            _p.vx *= _p.dust ? 0.93 : 0.955;
+            _p.vy *= _p.dust ? 0.93 : 0.955;
             _p.spin += 17 * _p.face;
             if (_ground && t mod 2 == 0) spray(_p.x, _p.y, 1);
         }
-        if (_held && ahead(_o.p, _p.p) <= -50) dragged(_p, _o);
 
         // Jumping.
         if (_free && _in.jump_pressed)
         {
-            if (_held)
-            {
-                // (Held by a tongue it tears at it instead.)
-                spray(_p.x, _p.y, 4, make_colour_rgb(255, 150, 180), 2, 10);
-                sound("whip");
-                if (++_o.tears >= SKATE_TEAR) { tell(_p, "FREE!", make_colour_rgb(160, 255, 140)); let_go(_o); sound("snap"); }
-            }
+            if (_held) tear(_p);
             else _p.buffer = 6;
         }
         else if (_p.buffer > 0) _p.buffer--;
@@ -324,13 +375,11 @@ function HissSkate(_first, _level) : HissEvent() constructor
         }
         _p.x += _p.vx;
         _p.y += _p.vy;
-        edges(_p);
         if (abs(_p.vx) > 0.6) _p.face = sign(_p.vx);
 
         // How far it has got.
-        var _now = spot(_p.x, _p.y).p;
-        _p.dist += ahead(_p.p, _now);
-        _p.p = _now;
+        track(_p);
+        if (dangers(_p)) return;
 
         // Its skates scratch the ice, and throw it up in a sharp turn.
         if (t mod 5 == 0)
@@ -346,27 +395,78 @@ function HissSkate(_first, _level) : HissEvent() constructor
         if (winner < 0) tongue(_p, _in, _free);
     };
 
-    /// Snake _p at the edges of the ice: it scrapes along them, but a bump throws it over.
-    static edges = function(_p)
+    /// Notes how far snake _p has got.
+    static track = function(_p)
     {
-        var _sp = spot(_p.x, _p.y), _low = SKATE_IN + SKATE_ROOM, _high = SKATE_OUT - SKATE_ROOM;
-        if (_p.scrape > 0) _p.scrape--;
-        if (_sp.r >= _low && _sp.r <= _high) return;
-        var _side = (_sp.r > _high) ? 1 : -1;
-        var _nx = -dsin(_sp.ang), _ny = dcos(_sp.ang);          // (outwards)
-        var _out = (_p.vx * _nx + _p.vy * _ny) * _side;
-        if (_p.flung && _out > 1.2) { go_out(_p, _side); return; }
-        var _q = place(_sp.p, (_side > 0) ? _high : _low);
-        _p.x = _q[0];
-        _p.y = _q[1];
-        if (_out <= 0) return;
-        _p.vx -= _nx * _out * _side;
-        _p.vy -= _ny * _out * _side;
-        if (_p.z > 0) return;
-        _p.pace = max(2.2, _p.pace * 0.982);
-        if (_p.scrape == 0) xmas_sfx("scrape");
-        _p.scrape = 14;
-        if (t mod 2 == 0) spray(_p.x + _nx * 12 * _side, _p.y + _ny * 12 * _side, 2);
+        var _now = spot(_p.x, _p.y).p;
+        _p.dist += ahead(_p.p, _now);
+        _p.p = _now;
+    };
+
+    /// What snake _p runs into: the boards, a pile of snow, a hole. True if that is the end of its skating for now.
+    static dangers = function(_p)
+    {
+        var _sp = spot(_p.x, _p.y), _low = SKATE_WALL_IN + SKATE_ROOM, _high = SKATE_WALL_OUT - SKATE_ROOM;
+        if (_sp.r < _low || _sp.r > _high)
+        {
+            var _q = place(_sp.p, clamp(_sp.r, _low, _high));
+            _p.x = _q[0];
+            _p.y = _q[1];
+            if (winner >= 0) { _p.vx = 0; _p.vy = 0; return false; }
+            // Down it goes, a bit back from them.
+            _q = place(_sp.p + 16, (_sp.r > _high) ? _high - 14 : _low + 14);
+            go_out(_p, "down", _q[0], _q[1]);
+            return true;
+        }
+        if (winner >= 0) return false;
+        for (var _i = 0; _i < array_length(piles); _i++)
+        {
+            var _h = piles[_i];
+            if (_p.z > 16 || point_distance(_p.x, _p.y, _h.x, _h.y) > SKATE_PILE) continue;
+            go_out(_p, "snow", _h.x, _h.y);
+            return true;
+        }
+        for (var _i = 0; _i < array_length(holes); _i++)
+        {
+            var _h = holes[_i];
+            if (_h.look < 2 || _p.z > 3 || point_distance(_p.x, _p.y, _h.x, _h.y) > SKATE_HOLE) continue;
+            go_out(_p, "water", _h.x, _h.y);
+            return true;
+        }
+        return false;
+    };
+
+    /// The thin ice: it cracks under the first snake, and breaks as soon as that one's tail is off it.
+    static move_ice = function()
+    {
+        for (var _i = 0; _i < array_length(holes); _i++)
+        {
+            var _h = holes[_i];
+            if (_h.look == 2) continue;
+            if (_h.look == 0)
+            {
+                for (var _k = 0; _k < 2; _k++)
+                {
+                    var _p = snakes[_k];
+                    if (_p.state == "out" || _p.z > 3 || point_distance(_p.x, _p.y, _h.x, _h.y) > SKATE_HOLE + 4) continue;
+                    _h.look = 1;
+                    _h.who = _k;
+                    xmas_sfx("glass");
+                    spray(_h.x, _h.y, 10, make_colour_rgb(214, 240, 255), 2);
+                    break;
+                }
+                continue;
+            }
+            var _s = snakes[_h.who], _on = _s.state != "out" && point_distance(_s.x, _s.y, _h.x, _h.y) < SKATE_HOLE + 12;
+            for (var _k = 0; _k < array_length(_s.segs); _k++) if (_s.state != "out" && point_distance(_s.segs[_k][0], _s.segs[_k][1], _h.x, _h.y) < SKATE_HOLE + 6) _on = true;
+            if (_on) continue;
+            _h.look = 2;
+            shake = 7;
+            sound("smash");
+            sound("splash");
+            spray(_h.x, _h.y, 26, make_colour_rgb(190, 232, 255), 4);
+            spray(_h.x, _h.y, 14, make_colour_rgb(70, 120, 210), 3.4);
+        }
     };
 
     // ---------- Bumping, and landing in the snow ----------
@@ -410,13 +510,13 @@ function HissSkate(_first, _level) : HissEvent() constructor
         puff(_m[0], _m[1], 16, make_colour_rgb(255, 236, 150), 4);
         if (!_back && abs(_pa - _pb) < 0.45)
         {
-            fling(_a, -_dx, -_dy, 2.4 + _hard, 26);
-            fling(_b, _dx, _dy, 2.4 + _hard, 26);
+            fling(_a, -_dx, -_dy, 2 + _hard, 24);
+            fling(_b, _dx, _dy, 2 + _hard, 24);
             tell(_a, "CLASH!", make_colour_rgb(255, 230, 120), 45);
             return;
         }
         var _hit = (_back || _pa > _pb) ? _a : _b, _way = (_hit == _a) ? 1 : -1, _o = snakes[1 - _hit.pid];
-        fling(_o, _dx * _way, _dy * _way, min(9, 3.6 + _hard * 1.5), 30 + _hard * 5);
+        fling(_o, _dx * _way, _dy * _way, min(8, 3 + _hard * 1.4), 28 + _hard * 5);
         _hit.vx -= _dx * _way * _hard * 0.6;
         _hit.vy -= _dy * _way * _hard * 0.6;
         _hit.pace *= 0.92;
@@ -426,104 +526,141 @@ function HissSkate(_first, _level) : HissEvent() constructor
         tell(_o, choose("WHOA!", "HEY!", "WAAAH!"), make_colour_rgb(255, 170, 120), 45);
     };
 
-    /// Snake _p slides away towards (_dx, _dy), without control, for _time steps. _flung: over the edge too.
-    static fling = function(_p, _dx, _dy, _force, _time, _flung = true)
+    /// Snake _p slides away towards (_dx, _dy), without control, for _time steps.
+    static fling = function(_p, _dx, _dy, _force, _time)
     {
         let_go(snakes[0]);
         let_go(snakes[1]);
         _p.vx = _p.vx * 0.55 + _dx * _force;
         _p.vy = _p.vy * 0.55 + _dy * _force;
         _p.knock_t = round(_time);
-        _p.flung = _flung;
         _p.boost_t = 0;
         _p.lick_t = 0;
         _p.pace *= 0.6;
         _p.spin = 0;
     };
 
-    /// Snake _p flies off the ice, to the outside (_side 1) or onto the island (-1), and into the snow.
-    static go_out = function(_p, _side)
+    /// Snake _p is out for a while, at (_x, _y): headfirst in the "snow", in the "water", or "down" on the ice.
+    static go_out = function(_p, _how, _x, _y)
     {
         let_go(snakes[0]);
         let_go(snakes[1]);
-        var _to = place(_p.p + 30, (_side > 0) ? SKATE_OUT + 30 : SKATE_IN - 36);
         _p.state = "out";
+        _p.how = _how;
         _p.out_t = 0;
-        _p.side = _side;
+        _p.fly = (_how == "water") ? 10 : ((_how == "snow") ? 18 : 14);
+        _p.stuck = (_how == "water") ? SKATE_COLD : ((_how == "snow") ? SKATE_STUCK : SKATE_DOWN);
+        _p.hop = (_how == "down") ? 1 : 20;
         _p.from_x = _p.x;
         _p.from_y = _p.y;
-        _p.to_x = _to[0];
-        _p.to_y = _to[1];
+        _p.to_x = _x;
+        _p.to_y = _y;
+        _p.z = 0;
+        _p.vz = 0;
         _p.knock_t = 0;
-        _p.flung = false;
         _p.boost_t = 0;
         _p.lick_t = 0;
         _p.falls++;
-        sound("whip");
+        if (_how == "down")
+        {
+            shake = 9;
+            sound("bonk");
+            sound("clank");
+            spray(_p.x, _p.y, 14, make_colour_rgb(255, 236, 150), 3.4, 12);
+        }
+        else sound("whip");
     };
 
-    /// One step of a snake that is out: it flies into the snow, sticks in it, and hops back onto the ice.
+    /// One step of a snake that is out: it flies there, sticks, and hops back onto the ice.
     static move_out = function(_p, _in)
     {
-        var _fly = 18, _hop = 20, _was = _p.out_t;
         _p.out_t++;
-        if (_p.out_t <= _fly)
+        if (_p.out_t <= _p.fly)
         {
-            var _q = _p.out_t / _fly;
-            _p.x = lerp(_p.from_x, _p.to_x, _q);
-            _p.y = lerp(_p.from_y, _p.to_y, _q);
-            _p.z = dsin(180 * _q) * 34;
+            var _k = _p.out_t / _p.fly;
+            _p.x = lerp(_p.from_x, _p.to_x, _k);
+            _p.y = lerp(_p.from_y, _p.to_y, _k);
+            _p.z = dsin(180 * _k) * ((_p.how == "snow") ? 34 : 13);
             _p.spin += 22 * _p.face;
-            if (_p.out_t < _fly) return;
+            if (_p.out_t < _p.fly) return;
             _p.z = 0;
             _p.spin = 0;
-            shake = 10;
-            sound("splash");
-            sound("squelch");
-            spray(_p.x, _p.y, 34, c_white, 4.4);
-            tell(_p, "HEADFIRST!", make_colour_rgb(255, 170, 120), 70);
-            // The other one's fans go wild, and the judges like it.
-            var _who = snakes[1 - _p.pid].who, _n = array_length(seats);
-            cheer[_who] = 130;
-            cards.t = 130;
-            for (var _k = 0; _k < 3; _k++) { cards.seats[_k] = _n - 11 + _k * 4; cards.text[_k] = choose("10", "10", "9.9", "9.5"); }
-            xmas_sfx("jingle");
+            track(_p);
+            landed(_p);
             return;
         }
-        if (winner >= 0) return;            // (the race is over: it stays in there)
-        if (_p.out_t < _fly + SKATE_STUCK)
+        if (winner >= 0 && _p.how != "down") return;            // (the race is over: it stays in there)
+        if (_p.out_t < _p.fly + _p.stuck)
         {
-            if (_in.jump_pressed) { _p.out_t = min(_p.out_t + SKATE_TAP, _fly + SKATE_STUCK - 1); spray(_p.x, _p.y, 5, c_white, 2.4); sound("rattle"); }
+            if (_p.how == "water" && t mod 9 == 0) spray(_p.x, _p.y, 2, make_colour_rgb(190, 232, 255), 1.6);
+            if (_in.jump_pressed)
+            {
+                _p.out_t = min(_p.out_t + SKATE_TAP, _p.fly + _p.stuck - 1);
+                spray(_p.x, _p.y, 5, (_p.how == "water") ? make_colour_rgb(150, 210, 255) : c_white, 2.4);
+                sound((_p.how == "water") ? "splash" : "rattle");
+            }
             return;
         }
-        if (_p.out_t >= _fly + SKATE_STUCK && _was < _fly + SKATE_STUCK)
+        if (_p.out_t == _p.fly + _p.stuck)
         {
-            var _to = place(_p.p + 36, (_p.side > 0) ? SKATE_OUT - 34 : SKATE_IN + 34);
+            // Back to the ice between the lines; from the floor it only gets up.
+            var _r = spot(_p.x, _p.y).r, _to = place(_p.p + ((_p.how == "water") ? 66 : 40), (_p.how == "water") ? SKATE_MID : clamp(_r, SKATE_IN + 36, SKATE_OUT - 36));
             _p.from_x = _p.x;
             _p.from_y = _p.y;
-            _p.to_x = _to[0];
-            _p.to_y = _to[1];
             _p.h = _to[2];
-            sound("pop");
-            spray(_p.x, _p.y, 16, c_white, 3);
+            if (_p.how != "down")
+            {
+                _p.to_x = _to[0];
+                _p.to_y = _to[1];
+                sound("pop");
+                spray(_p.x, _p.y, 16, (_p.how == "water") ? make_colour_rgb(150, 210, 255) : c_white, 3);
+            }
         }
-        var _q = min(1, (_p.out_t - _fly - SKATE_STUCK) / _hop);
+        var _q = min(1, (_p.out_t - _p.fly - _p.stuck) / _p.hop);
         _p.x = lerp(_p.from_x, _p.to_x, _q);
         _p.y = lerp(_p.from_y, _p.to_y, _q);
-        _p.z = dsin(180 * _q) * 30;
+        _p.z = (_p.how == "down") ? 0 : dsin(180 * _q) * 30;
         if (_q < 1) return;
         _p.z = 0;
         _p.vz = 0;
         _p.state = "skate";
         _p.safe_t = SKATE_SAFE;
-        _p.pace = 2.6;
-        _p.vx = dcos(_p.h) * 2.6;
-        _p.vy = dsin(_p.h) * 2.6;
+        if (_p.how == "water") _p.cold_t = 150;
+        _p.pace = (_p.how == "down") ? 1.4 : 2.6;
+        _p.vx = dcos(_p.h) * _p.pace;
+        _p.vy = dsin(_p.h) * _p.pace;
         _p.old_x = _p.x;
         _p.old_y = _p.y;
-        var _now = spot(_p.x, _p.y).p;
-        _p.dist += ahead(_p.p, _now);
-        _p.p = _now;
+        track(_p);
+    };
+
+    /// Snake _p has landed where it was thrown.
+    static landed = function(_p)
+    {
+        var _col = make_colour_rgb(255, 170, 120);
+        if (_p.how == "down") { tell(_p, choose("OUCH!", "SPLAT!", "BONK!"), _col, 45); sound("squelch"); return; }
+        shake = 10;
+        sound("splash");
+        if (_p.how == "water")
+        {
+            spray(_p.x, _p.y, 30, make_colour_rgb(150, 210, 255), 4.6);
+            tell(_p, "BRRRRR!", make_colour_rgb(160, 220, 255), 70);
+        }
+        else
+        {
+            sound("squelch");
+            spray(_p.x, _p.y, 34, c_white, 4.4);
+            tell(_p, "HEADFIRST!", _col, 70);
+        }
+        if (winner >= 0) return;
+        // The other one's fans go wild, and the judges like it.
+        cheer[snakes[1 - _p.pid].who] = 130;
+        var _big = [];
+        for (var _k = 0; _k < array_length(seats); _k++) if (!seats[_k].kid) array_push(_big, _k);
+        _big = array_shuffle(_big);
+        cards.t = 130;
+        for (var _k = 0; _k < 3; _k++) { cards.seats[_k] = _big[_k mod array_length(_big)]; cards.text[_k] = choose("10", "10", "9.9", "9.5"); }
+        xmas_sfx("jingle");
     };
 
     // ---------- The tongue ----------
@@ -533,12 +670,27 @@ function HissSkate(_first, _level) : HissEvent() constructor
         var _o = snakes[1 - _p.pid];
         if (_p.tow_t > 0)
         {
+            var _g = _o.segs[SKATE_KNOT];
             _p.tow_t++;
-            _p.tip_x = _o.x;
-            _p.tip_y = _o.y;
-            var _d = point_distance(_p.x, _p.y, _o.x, _o.y);
-            if (t mod 6 == 0) spray(_o.x, _o.y, 2, make_colour_rgb(214, 236, 255), 1.8);
-            if (!_free || _o.state != "skate" || _o.knock_t > 0 || _d > SKATE_REACH + 90 || (!_in.tongue_held && _p.tow_t > 10) || _p.tow_t > SKATE_TOW) let_go(_p);
+            _p.tip_x = lerp(_p.tip_x, _g[0], 0.5);
+            _p.tip_y = lerp(_p.tip_y, _g[1], 0.5);
+            if (!_free || _o.state == "out" || _o.knock_t > 0 || point_distance(_p.x, _p.y, _g[0], _g[1]) > SKATE_REACH + 110) { let_go(_p); return; }
+            if (_p.tow_t == SKATE_WRAP)
+            {
+                // Wound round it: now it pulls. The other snake swings round on the side where it is, or where there's more room.
+                var _a = spot(_p.x, _p.y), _b = spot(_g[0], _g[1]);
+                _p.tow_a = ahead(_a.p, _b.p);
+                _p.tow_r = _b.r - _a.r;
+                _p.tow_side = (abs(_p.tow_r) > 14) ? sign(_p.tow_r) : ((_a.r < SKATE_MID) ? 1 : -1);
+                _o.state = "held";
+                _o.boost_t = 0;
+                _o.lick_t = 0;
+                _o.z = 0;
+                _o.vz = 0;
+                sound("whip");
+            }
+            // Behind it, it's dragged along until Tongue is let go, or the tongue is tired.
+            if (_p.tow_t > SKATE_WRAP + SKATE_SWING + 14 && (!_in.tongue_held || _p.tow_t > SKATE_TOW)) let_go(_p);
             return;
         }
         if (_p.lick_t == 0)
@@ -547,12 +699,13 @@ function HissSkate(_first, _level) : HissEvent() constructor
             // It aims by itself at the other snake, if that is about in front.
             _p.lick_t = 1;
             _p.lick_a = _p.h;
-            var _to = darctan2(_o.y - _p.y, _o.x - _p.x);
-            if (_o.state == "skate" && point_distance(_p.x, _p.y, _o.x, _o.y) < SKATE_REACH + 40 && abs(angle_difference(_to, _p.h)) < 55) _p.lick_a = _to;
+            _p.lick_far = SKATE_REACH;
+            var _g = _o.segs[SKATE_KNOT], _to = darctan2(_g[1] - _p.y, _g[0] - _p.x);
+            if (_o.state == "skate" && point_distance(_p.x, _p.y, _g[0], _g[1]) < SKATE_REACH + 40 && abs(angle_difference(_to, _p.h)) < 55) _p.lick_a = _to;
             sound("tongue");
         }
         _p.lick_t++;
-        var _far = SKATE_REACH * ((_p.lick_t <= SKATE_LICK) ? _p.lick_t / SKATE_LICK : max(0, 1 - (_p.lick_t - SKATE_LICK) / 7));
+        var _far = _p.lick_far * ((_p.lick_t <= SKATE_LICK) ? _p.lick_t / SKATE_LICK : max(0, 1 - (_p.lick_t - SKATE_LICK) / 7));
         _p.tip_x = _p.x + dcos(_p.lick_a) * _far;
         _p.tip_y = _p.y + dsin(_p.lick_a) * _far;
         if (_p.lick_t > SKATE_LICK + 7) { _p.lick_t = 0; _p.lick_cd = 70; return; }
@@ -567,7 +720,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
         if (_p.lick_t > SKATE_LICK || _o.state != "skate" || _o.safe_t > 0 || _o.z > 13) return;
         var _hit = point_distance(_p.tip_x, _p.tip_y, _o.x, _o.y) < 26;
         for (var _k = 0; _k < 5; _k += 2) if (point_distance(_p.tip_x, _p.tip_y, _o.segs[_k][0], _o.segs[_k][1]) < 22) _hit = true;
-        if (!_hit) return;
+        if (!_hit || ahead(_p.p, spot(_o.segs[SKATE_KNOT][0], _o.segs[SKATE_KNOT][1]).p) < 0) return;
         _p.lick_t = 0;
         _p.tow_t = 1;
         _p.tears = 0;
@@ -576,40 +729,92 @@ function HissSkate(_first, _level) : HissEvent() constructor
         sound("slurp");
         sound("squelch");
         cheer[_p.who] = max(cheer[_p.who], 60);
-        tell(_p, "GOTCHA!", make_colour_rgb(255, 150, 190), 50);
-        tell(_o, "MY TAIL!", make_colour_rgb(255, 170, 120), 50);
+        _p.note_t = 0;              // (nothing may hide it)
+        tell(_o, "MY TAIL!", make_colour_rgb(255, 170, 120), 45);
     };
 
-    /// Snake _p lets the other one go (if it holds it).
+    /// Snake _p lets the other one go (if it holds it), and its tongue goes back in.
     static let_go = function(_p)
     {
         if (_p.tow_t <= 0) return;
+        var _o = snakes[1 - _p.pid];
         _p.tow_t = 0;
         _p.lick_cd = 220;
-        snakes[1 - _p.pid].safe_t = max(snakes[1 - _p.pid].safe_t, 20);
+        _p.lick_t = SKATE_LICK;
+        _p.lick_a = darctan2(_p.tip_y - _p.y, _p.tip_x - _p.x);
+        _p.lick_far = point_distance(_p.x, _p.y, _p.tip_x, _p.tip_y);
         sound("snap");
+        _o.safe_t = max(_o.safe_t, 50);
+        if (_o.state != "held") return;
+        // It slides on, turning round to where it wants to go.
+        _o.state = "skate";
+        _o.h = spot(_o.x, _o.y).ang;
+        _o.vx = _p.vx * 0.8;
+        _o.vy = _p.vy * 0.8;
+        _o.pace = 2.2;
+        _o.knock_t = 16;
+        _o.old_x = _o.x;
+        _o.old_y = _o.y;
     };
 
-    /// Snake _p hangs behind snake _o on its tongue, and swings from side to side as it steers.
-    static dragged = function(_p, _o)
+    /// Snake _p, held by a tongue, tears at it.
+    static tear = function(_p)
     {
-        var _bx = _o.x - dcos(_o.h) * 74 - dsin(_o.h) * _p.steer * 46, _by = _o.y - dsin(_o.h) * 74 + dcos(_o.h) * _p.steer * 46;
-        _p.vx = lerp(_p.vx, _o.vx + (_bx - _p.x) * 0.06, 0.2);
-        _p.vy = lerp(_p.vy, _o.vy + (_by - _p.y) * 0.06, 0.2);
+        var _o = snakes[1 - _p.pid];
+        spray(_p.segs[SKATE_KNOT][0], _p.segs[SKATE_KNOT][1], 4, make_colour_rgb(255, 150, 180), 2, 10);
+        sound("whip");
+        if (++_o.tears < SKATE_TEAR) return;
+        tell(_p, "FREE!", make_colour_rgb(160, 255, 140));
+        let_go(_o);
+    };
+
+    /// One step of snake _p on the other one's tongue: pulled by its tail, past that one and round behind it, and along.
+    /// Its head comes last.
+    static hauled = function(_p, _in)
+    {
+        var _o = snakes[1 - _p.pid], _n = _o.tow_t - SKATE_WRAP, _q = clamp(_n / SKATE_SWING, 0, 1), _at = spot(_o.x, _o.y);
+        _q = _q * _q * (3 - 2 * _q);
+        var _a = lerp(_o.tow_a, -92, _q), _r = _at.r + lerp(_o.tow_r, 10 * dsin(_n * 5), _q) + _o.tow_side * 34 * dsin(180 * _q);
+        var _to = place(_at.p + _a, clamp(_r, SKATE_WALL_IN + 22, SKATE_WALL_OUT - 22)), _s = _p.segs, _k = _s[SKATE_KNOT];
+        _k[@ 0] = _to[0];
+        _k[@ 1] = _to[1];
+        for (var _i = SKATE_KNOT - 1; _i >= 0; _i--) rope(_s[_i], _s[_i + 1][0], _s[_i + 1][1]);
+        for (var _i = SKATE_KNOT + 1; _i < array_length(_s); _i++) rope(_s[_i], _s[_i - 1][0], _s[_i - 1][1]);
+        var _head = [_p.x, _p.y, 0];
+        rope(_head, _s[0][0], _s[0][1]);
+        _p.vx = _head[0] - _p.x;
+        _p.vy = _head[1] - _p.y;
+        _p.x = _head[0];
+        _p.y = _head[1];
+        _p.z = 0;
+        _p.h = darctan2(_p.y - _s[0][1], _p.x - _s[0][0]);
+        if (abs(_p.x - _s[0][0]) > 3) _p.face = sign(_p.x - _s[0][0]);
+        if (t mod 3 == 0) spray(_p.x, _p.y, 2, make_colour_rgb(214, 236, 255), 1.8);
+        track(_p);
+        // (Dragged over a hole it falls in, and a pile stops it.)
+        if (_n > SKATE_SWING && dangers(_p)) return;
+        if (_in.jump_pressed) tear(_p);
+    };
+
+    /// The part _s of a body, on a rope 13 long from (_x, _y).
+    static rope = function(_s, _x, _y)
+    {
+        var _d = point_distance(_x, _y, _s[0], _s[1]);
+        if (_d > 13)
+        {
+            _s[@ 0] = _x + (_s[0] - _x) / _d * 13;
+            _s[@ 1] = _y + (_s[1] - _y) / _d * 13;
+        }
+        _s[@ 2] *= 0.6;
     };
 
     // ---------- Things on the ice, and the ice machine ----------
 
     static move_things = function()
     {
-        // The penguins throw something: cocoa now and then, else a present.
-        if (--throw_t <= 0)
-        {
-            throw_t = round(rules.every * random_range(0.7, 1.3));
-            var _n = 0, _mugs = 0;
-            for (var _i = 0; _i < array_length(things); _i++) if (things[_i].kind == "cocoa") _mugs++; else _n++;
-            if (_mugs == 0 && irandom(2) == 0) toss("cocoa"); else if (_n < rules.presents) toss("present");
-        }
+        // The penguins throw something: a mug now and then, a present very rarely.
+        if (--cocoa_t <= 0) { cocoa_t = round(rules.cocoa * random_range(0.7, 1.3)); toss("cocoa"); }
+        if (--present_t <= 0) { present_t = round(rules.present * random_range(0.7, 1.3)); toss("present"); }
         for (var _i = array_length(things) - 1; _i >= 0; _i--)
         {
             var _h = things[_i];
@@ -621,7 +826,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
             _h.age++;
             if (_h.age > 1500) { spray(_h.x, _h.y, 8); array_delete(things, _i, 1); continue; }
             // Under the machine's wheels.
-            if (machine.on && point_distance(_h.x, _h.y, machine.x, machine.y) < 50) { burst(_h); array_delete(things, _i, 1); continue; }
+            if (wild() && point_distance(_h.x, _h.y, machine.x, machine.y) < 32) { burst(_h); array_delete(things, _i, 1); continue; }
             for (var _k = 0; _k < 2; _k++)
             {
                 var _p = snakes[_k];
@@ -634,7 +839,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
                     if (_p.safe_t <= 0)
                     {
                         sound("bonk");
-                        fling(_p, 0, 0, 0, 34, false);
+                        fling(_p, 0, 0, 0, 34);
                         _p.pace = 1.4;
                         tell(_p, choose("OOPS!", "UNWRAPPED!", "FRAGILE!"), make_colour_rgb(255, 170, 120), 50);
                     }
@@ -651,13 +856,14 @@ function HissSkate(_first, _level) : HissEvent() constructor
         repeat (12)
         {
             var _last = snakes[1 - leader()];
-            var _p = (_kind == "cocoa") ? _last.p + random_range(420, 900) : random(SKATE_LAP), _r = random_range(SKATE_IN + 34, SKATE_OUT - 34);
+            var _p = (_kind == "cocoa") ? _last.p + random_range(420, 900) : random(SKATE_LAP), _r = random_range(SKATE_IN + 24, SKATE_OUT - 24);
             var _to = place(_p, _r), _ok = true;
             _p = spot(_to[0], _to[1]).p;
             if (abs(ahead(_p, 0)) < 130) continue;          // (not on the line)
             for (var _i = 0; _i < 2; _i++) { var _far = ahead(snakes[_i].p, _p); if (_far > -60 && _far < 400) _ok = false; }
             for (var _i = 0; _i < array_length(things); _i++) if (point_distance(_to[0], _to[1], things[_i].x, things[_i].y) < 110) _ok = false;
-            if (machine.on && point_distance(_to[0], _to[1], machine.x, machine.y) < 130) _ok = false;
+            for (var _i = 0; _i < array_length(piles); _i++) if (point_distance(_to[0], _to[1], piles[_i].x, piles[_i].y) < 80) _ok = false;
+            for (var _i = 0; _i < array_length(holes); _i++) if (point_distance(_to[0], _to[1], holes[_i].x, holes[_i].y) < 110) _ok = false;
             if (!_ok) continue;
             array_push(things, { kind: _kind, x: _to[0], y: _to[1], fly: 75, from: irandom(array_length(seats) - 1), age: 0, look: irandom(3) });
             sound("throw_");
@@ -688,56 +894,165 @@ function HissSkate(_first, _level) : HissEvent() constructor
         return false;
     };
 
-    /// The ice machine comes in from the right, goes round once, and out again on the left.
+    /// True while the ice machine is on the ice on its own.
+    static wild = function() { return machine.state == "amok" || machine.state == "leave" || machine.state == "out"; };
+
+    /// How high something leaps over a hole or a pile near (_x, _y).
+    static leap = function(_x, _y)
+    {
+        var _z = 0;
+        for (var _i = 0; _i < array_length(holes); _i++) _z = max(_z, 24 * dsin(90 * clamp(1 - (point_distance(_x, _y, holes[_i].x, holes[_i].y) - 14) / 44, 0, 1)));
+        for (var _i = 0; _i < array_length(piles); _i++) _z = max(_z, 30 * dsin(90 * clamp(1 - (point_distance(_x, _y, piles[_i].x, piles[_i].y) - 14) / 44, 0, 1)));
+        return _z;
+    };
+
+    /// The ice machine: pushed in through the gate it tears itself away, runs amok, and in the end finds the gate again.
     static move_machine = function()
     {
         var _m = machine;
-        if (!_m.on)
+        move_man();
+        if (_m.state == "off")
         {
-            if (_m.done || rules.machine == 0 || winner >= 0 || lap_of(snakes[leader()]) < rules.machine) return;
-            _m.on = true;
-            _m.p = SKATE_S + pi * SKATE_MID * 0.3;
-            _m.r = 420;
-            _m.far = 0;
-            xmas_sfx("hoho");
+            if (rules.machine == 0 || winner >= 0 || lap_of(snakes[leader()]) < rules.machine) return;
+            _m.state = "in";
+            _m.t = 0;
+            man.on = true;
+            xmas_sfx("jingle");
         }
-        _m.p += SKATE_MACHINE;
-        _m.far += SKATE_MACHINE;
-        var _leave = _m.far > SKATE_LAP * 1.35;
-        _m.r = _leave ? _m.r + 1.1 : approach(_m.r, SKATE_MID + 5 + 52 * dsin(_m.far * 0.32), 1.1);
-        var _q = place(_m.p, _m.r), _dx = _q[0] - _m.x;
-        _m.x = _q[0];
-        _m.y = _q[1];
-        _m.ang = _q[2];
-        if (abs(_dx) > 0.35 && abs(_dx) < 20) _m.face = sign(_dx);
-        if (_leave && _m.r > 430) { _m.on = false; _m.done = true; return; }
-        if (_m.r > SKATE_OUT + 10) return;
-        if (t mod 9 == 0) array_push(shine, { x: _m.x - dcos(_m.ang) * 44, y: _m.y - dsin(_m.ang) * 44, ang: _m.ang, life: 840 });
+        if (_m.state == "done") return;
+        _m.t++;
+        var _gate = place(SKATE_GATE, 0), _ox = _m.x;
+        if (_m.state == "in")
+        {
+            _m.x = _gate[0];
+            _m.y = -(SKATE_WALL_OUT + 52) + _m.t * 1.5;
+            _m.dir = 90;
+            _m.face = 1;
+            if (_m.y < -(SKATE_OUT - 18)) return;
+            // Off it goes.
+            _m.state = "amok";
+            _m.t = 0;
+            _m.dir = choose(40, 140);
+            _m.pace = 2;
+            man.note = "HEY! COME BACK!";
+            man.note_t = 100;
+            xmas_sfx("whizz");
+            sound("rattle");
+            return;
+        }
+        _m.pace = approach(_m.pace, SKATE_MACHINE, 0.12);
+        var _sp = spot(_m.x, _m.y);
+        if (_m.state == "amok")
+        {
+            // It swerves this way and that.
+            if (--_m.turn_t <= 0) { _m.turn_t = irandom_range(18, 60); _m.turn = random_range(-3.4, 3.4); }
+            _m.dir += _m.turn + dsin(_m.t * 11) * 1.6;
+            if (_m.t > rules.amok) _m.state = "leave";
+        }
+        else if (_m.state == "leave")
+        {
+            var _way = ahead(_sp.p, SKATE_GATE), _to = place(_sp.p + sign(_way) * 60, SKATE_MID);
+            if (abs(_way) < 24) { _m.state = "out"; }
+            else _m.dir += clamp(angle_difference(darctan2(_to[1] - _m.y, _to[0] - _m.x), _m.dir), -5, 5);
+        }
+        else
+        {
+            _m.dir += clamp(angle_difference(darctan2(-(SKATE_WALL_OUT + 90) - _m.y, _gate[0] - _m.x), _m.dir), -14, 14);
+            if (_m.y < -(SKATE_WALL_OUT + 45)) { _m.state = "done"; return; }
+        }
+        _m.x += dcos(_m.dir) * _m.pace;
+        _m.y += dsin(_m.dir) * _m.pace;
+        _m.z = (_m.state == "amok") ? 0 : leap(_m.x, _m.y);
+        if (abs(_m.x - _ox) > 0.7) _m.face = sign(_m.x - _ox);
+        if (_m.state == "amok")
+        {
+            // Off the boards, the piles and the holes it bounces.
+            _sp = spot(_m.x, _m.y);
+            var _low = SKATE_WALL_IN + 20, _high = SKATE_WALL_OUT - 20;
+            if (_sp.r < _low || _sp.r > _high)
+            {
+                var _q = place(_sp.p, clamp(_sp.r, _low, _high)), _side = (_sp.r > _high) ? -1 : 1;
+                _m.x = _q[0];
+                _m.y = _q[1];
+                rebound(-dsin(_sp.ang) * _side, dcos(_sp.ang) * _side);
+            }
+            for (var _k = 0; _k < 2; _k++)
+            {
+                var _all = (_k == 0) ? piles : holes;
+                for (var _i = 0; _i < array_length(_all); _i++)
+                {
+                    var _h = _all[_i], _d = point_distance(_h.x, _h.y, _m.x, _m.y);
+                    if (_d < 44 && _d > 0) rebound((_m.x - _h.x) / _d, (_m.y - _h.y) / _d);
+                }
+            }
+        }
+        _sp = spot(_m.x, _m.y);
+        if (t mod 5 == 0 && !dusty(_sp.r) && _m.z < 4) array_push(shine, { x: _m.x, y: _m.y, life: 420 });
+        if (t mod 4 == 0) spray(_m.x - dcos(_m.dir) * 20, _m.y - dsin(_m.dir) * 20, 1, choose(c_white, make_colour_rgb(150, 150, 180)), 1.8, 16);
         // It rubs out the scratches.
         var _a = at(_m.x, _m.y);
-        for (var _i = array_length(marks) - 1; _i >= 0; _i--) if (point_distance(marks[_i].x2, marks[_i].y2, _a[0], _a[1]) < 32) array_delete(marks, _i, 1);
+        for (var _i = array_length(marks) - 1; _i >= 0; _i--) if (point_distance(marks[_i].x2, marks[_i].y2, _a[0], _a[1]) < 20) array_delete(marks, _i, 1);
         if (winner >= 0) return;
         for (var _i = 0; _i < 2; _i++)
         {
-            var _p = snakes[_i];
-            if (_p.state != "skate" || _p.knock_t > 0 || _p.z > 40) continue;
-            for (var _k = -1; _k <= 1; _k++)
-            {
-                var _cx = _m.x + dcos(_m.ang) * _k * 34, _cy = _m.y + dsin(_m.ang) * _k * 34, _d = point_distance(_cx, _cy, _p.x, _p.y);
-                if (_d > 36) continue;
-                _dx = (_p.x - _cx) / max(1, _d);
-                var _dy = (_p.y - _cy) / max(1, _d);
-                _p.x = _cx + _dx * 37;
-                _p.y = _cy + _dy * 37;
-                fling(_p, _dx, _dy, 3.4, 34, _p.safe_t <= 0);
-                sound("clank");
-                sound("bonk");
-                shake = 8;
-                spray(_p.x, _p.y, 14, make_colour_rgb(255, 236, 150), 3, 10);
-                tell(_p, "HONK HONK!", make_colour_rgb(255, 170, 120), 50);
-                break;
-            }
+            var _p = snakes[_i], _d = point_distance(_m.x, _m.y, _p.x, _p.y);
+            if (_p.state == "out" || _p.knock_t > 0 || _p.safe_t > 0 || abs(_p.z - _m.z) > 20 || _d > 32) continue;
+            var _dx = (_d < 0.1) ? 0 : (_p.x - _m.x) / _d, _dy = (_d < 0.1) ? 1 : (_p.y - _m.y) / _d;
+            fling(_p, _dx, _dy, 3.6, 34);
+            _p.safe_t = 70;
+            if (_m.state == "amok") rebound(-_dx, -_dy);
+            sound("bonk");
+            shake = 8;
+            spray(_p.x, _p.y, 14, make_colour_rgb(255, 236, 150), 3, 10);
+            tell(_p, choose("RUNAWAY!", "MY SCALES!", "WHO LET THAT IN?!"), make_colour_rgb(255, 170, 120), 50);
         }
+    };
+
+    /// The ice machine bounces off something; away from that is (_nx, _ny).
+    static rebound = function(_nx, _ny)
+    {
+        var _m = machine, _vx = dcos(_m.dir), _vy = dsin(_m.dir), _in = _vx * _nx + _vy * _ny;
+        if (_in >= 0) return;
+        _m.dir = darctan2(_vy - 2 * _in * _ny, _vx - 2 * _in * _nx) + random_range(-14, 14);
+        _m.turn = 0;
+        _m.turn_t = 14;
+        sound("clank");
+        spray(_m.x, _m.y, 7, make_colour_rgb(255, 230, 120), 2.8, 10);
+    };
+
+    /// The penguin after his machine. He runs round the rink (p along it, r from the middle line), leaps over what's in
+    /// the way, and now and then lands on his belly.
+    static move_man = function()
+    {
+        var _u = man, _m = machine;
+        if (!_u.on) return;
+        if (_u.note_t > 0) _u.note_t--;
+        var _ox = _u.x;
+        if (_m.state == "in" || _m.state == "off")
+        {
+            _u.x = _m.x - 5;
+            _u.y = _m.y - 26;
+            _u.p = SKATE_GATE;
+            _u.r = -_u.y;
+            _u.face = 1;
+            return;
+        }
+        var _home = _m.state == "out" || _m.state == "done", _sp = _home ? undefined : spot(_m.x, _m.y);
+        var _far = ahead(_u.p, _home ? SKATE_GATE : _sp.p), _want = clamp(_far * 0.12, -3.7, 3.7);
+        if (_u.slip_t > 0) { _u.slip_t--; _want = _u.pace * 0.8; }
+        else if (irandom(190) == 0 && abs(_u.pace) > 2) { _u.slip_t = 46; sound("whip"); }
+        _u.pace = lerp(_u.pace, _want, 0.06);
+        _u.p += _u.pace;
+        var _to = _home ? ((abs(_far) < 26) ? SKATE_WALL_OUT + 60 : 190) : clamp(_sp.r, SKATE_WALL_IN + 22, SKATE_WALL_OUT - 22);
+        _u.r = approach(_u.r, _to, 1.6);
+        if (_u.r > SKATE_WALL_OUT + 40 && _home) { _u.on = false; return; }
+        var _q = place(_u.p, _u.r);
+        _u.p = ((_u.p mod SKATE_LAP) + SKATE_LAP) mod SKATE_LAP;
+        _u.x = _q[0];
+        _u.y = _q[1];
+        _u.z = leap(_u.x, _u.y);
+        if (abs(_u.x - _ox) > 0.4) _u.face = sign(_u.x - _ox);
+        if (_u.note_t <= 0 && irandom(150) == 0) { _u.note = choose("STOP!", "BAD MACHINE!", "HEEL!", "SORRY! SORRY!", "WAIT FOR ME!"); _u.note_t = 60; }
     };
 
     // ---------- Rounds, and the end ----------
@@ -778,11 +1093,13 @@ function HissSkate(_first, _level) : HissEvent() constructor
         end_t++;
         if (winner < 2)
         {
+            // Into the snow beside the inner boards, where everybody can see it.
             var _l = snakes[1 - winner];
-            if (end_t == 20 && _l.state == "skate")
+            if (end_t >= 20 && _l.state == "skate" && end_t < 150)
             {
-                var _sp = spot(_l.x, _l.y);
-                fling(_l, -dsin(_sp.ang), dcos(_sp.ang), 11, 200);
+                var _to = place(_l.p + 50, SKATE_IN - 14);
+                go_out(_l, "snow", _to[0], _to[1]);
+                _l.falls--;
                 tell(_l, "NOOO!", make_colour_rgb(255, 170, 120), 60);
             }
         }
@@ -803,6 +1120,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
     /// The body follows like a rope.
     static body = function(_p)
     {
+        if (_p.state == "held") return;          // (pulled the other way round: see hauled)
         var _px = _p.x, _py = _p.y, _pz = _p.z;
         for (var _i = 0; _i < array_length(_p.segs); _i++)
         {
@@ -828,19 +1146,24 @@ function HissSkate(_first, _level) : HissEvent() constructor
         draw_clear(make_colour_rgb(28, 24, 76));
         matrix_set(matrix_world, matrix_multiply(matrix_build(_ox, _oy, 0, 0, 0, 0, _s, _s, 1), _m));
         draw_sprite_ext(spr_xmas_rink, 0, 0, 0, SKATE_W / sprite_get_width(spr_xmas_rink), SKATE_H / sprite_get_height(spr_xmas_rink), 0, c_white, 1);
+        draw_sprite_ext(spr_xmas_bigtree, ((t div 30) mod 2 == 0) ? 1 : 0, 356, 187, 0.35, 0.35, 0, c_white, 1);
         draw_crowd();
+        draw_strings();
+        draw_gate();
         draw_ice();
-        for (var _i = 0; _i < 2; _i++) if (snakes[_i].state == "skate") draw_mirror(snakes[_i]);
+        for (var _i = 0; _i < 2; _i++) if (snakes[_i].state != "out" && !dusty(spot(snakes[_i].x, snakes[_i].y).r)) draw_mirror(snakes[_i]);       // (the snow mirrors nothing)
 
         // Everything that stands on the rink, from far to near.
         var _all = [{ y: 0, f: draw_island, a: undefined }];
         for (var _i = 0; _i < 2; _i++) array_push(_all, { y: snakes[_i].y, f: draw_skater, a: snakes[_i] });
         for (var _i = 0; _i < array_length(things); _i++) if (things[_i].fly <= 0) array_push(_all, { y: things[_i].y, f: draw_thing, a: things[_i] });
-        if (machine.on) array_push(_all, { y: machine.y, f: draw_machine, a: machine });
+        for (var _i = 0; _i < array_length(piles); _i++) array_push(_all, { y: piles[_i].y + 2, f: draw_pile, a: piles[_i] });
+        if (machine.state != "off" && machine.state != "done") array_push(_all, { y: machine.y, f: draw_machine, a: machine });
+        if (man.on) array_push(_all, { y: man.y, f: draw_man, a: man });
         array_sort(_all, function(_a, _b) { return sign(_a.y - _b.y); });
         for (var _i = 0; _i < array_length(_all); _i++) { var _f = _all[_i].f; _f(_all[_i].a); }
         for (var _i = 0; _i < 2; _i++) draw_tongue(snakes[_i]);
-        draw_strings();
+        draw_sprite_ext(spr_xmas_rinkrail, 0, 0, 270, SKATE_W / sprite_get_width(spr_xmas_rinkrail), SKATE_W / sprite_get_width(spr_xmas_rinkrail), 0, c_white, 1);
         for (var _i = 0; _i < array_length(things); _i++) if (things[_i].fly > 0) draw_flying(things[_i]);
 
         for (var _i = 0; _i < array_length(bits); _i++)
@@ -869,7 +1192,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
             draw_set_colour(c_white);
             draw_ready();
             hud_text(320, 122, "ROCKIN' AROUND THE HISS-MAS TREE", 0.48, fa_center, make_colour_rgb(160, 255, 200));
-            body_text(320, 226, string(rules.laps) + " laps! Bump your rival into the snow, or pull them back by the tail.", c_white, fa_center);
+            body_text(320, 226, string(rules.laps) + " laps! Stay between the red lines, and mind the thin ice.", c_white, fa_center);
         }
         else if (winner >= 0 && end_t > 30) xmas_rainbow_text(320, 96, (winner == 2) ? "A DEAD HEAT!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", 1.1);
     };
@@ -882,7 +1205,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
         {
             var _s = seats[_i], _joy = cheer[_s.who] > 0, _wave = _by && abs(_at[0] - _s.x) < 62;
             var _hop = _joy ? abs(dsin(t * 9 + _s.odd)) * 9 : (_wave ? 6 * dcos((_at[0] - _s.x) / 62 * 90) : dsin(t * 2 + _s.odd) * 0.8);
-            draw_sprite_ext(spr_xmas_fan, _s.who * 2 + ((_joy || _wave) ? 1 : 0), _s.x, _s.y - max(0, _hop), _s.s, _s.s, _joy ? dsin(t * 7 + _s.odd) * 6 : 0, merge_colour(c_white, make_colour_rgb(150, 140, 220), 0.25), 1);
+            draw_sprite_ext(_s.kid ? spr_xmas_chick : spr_xmas_fan, _s.who * 2 + ((_joy || _wave) ? 1 : 0), _s.x, _s.y - max(0, _hop), _s.s, _s.s, _joy ? dsin(t * 7 + _s.odd) * 6 : 0, merge_colour(c_white, make_colour_rgb(150, 140, 220), 0.25), 1);
         }
         xmas_lights(436, 82, 552, 80, 5, 9, 2.6);
         xmas_lights(552, 80, 668, 80, 5, 9, 2.6);
@@ -910,7 +1233,7 @@ function HissSkate(_first, _level) : HissEvent() constructor
             var _s = shine[_i], _a = at(_s.x, _s.y), _k = min(1, _s.life / 120);
             draw_set_alpha(0.2 * _k);
             draw_set_colour(make_colour_rgb(196, 246, 255));
-            draw_ellipse(_a[0] - 34 * _a[2], _a[1] - 17 * _a[2], _a[0] + 34 * _a[2], _a[1] + 17 * _a[2], false);
+            draw_ellipse(_a[0] - 26 * _a[2], _a[1] - 14 * _a[2], _a[0] + 26 * _a[2], _a[1] + 14 * _a[2], false);
             if ((_i + t div 8) mod 9 == 0)
             {
                 draw_set_alpha(0.8 * _k);
@@ -928,6 +1251,12 @@ function HissSkate(_first, _level) : HissEvent() constructor
             draw_line_width(_k.x1, _k.y1, _k.x2, _k.y2, 1.2);
         }
         draw_set_alpha(1);
+        // The thin ice, and what's left of it.
+        for (var _i = 0; _i < array_length(holes); _i++)
+        {
+            var _h = holes[_i], _a = at(_h.x, _h.y), _s = _a[2], _j = (_h.look == 1 && !paused) ? random_range(-1, 1) : 0;
+            draw_sprite_ext(spr_xmas_icehole, _h.look, _a[0] + _j, _a[1], 0.44 * _s, 0.43 * _s * _s, 0, c_white, 1);
+        }
         // Where something is about to land.
         for (var _i = 0; _i < array_length(things); _i++)
         {
@@ -942,28 +1271,46 @@ function HissSkate(_first, _level) : HissEvent() constructor
         draw_set_colour(c_white);
     };
 
-    /// The big tree on its island, with presents and a snowman.
-    static draw_island = function()
+    /// The middle of the rink: the snowman of the neighbourhood's children, and the boards round it.
+    static draw_island = function() { draw_sprite_ext(spr_xmas_rinkisland, 0, 240, 185, 2 / 3, 2 / 3, 0, c_white, 1); };
+
+    /// The gate in the far boards. It's open while the ice machine is about.
+    static draw_gate = function()
     {
-        var _a = at(0, 0);
-        draw_sprite_ext(spr_xmas_snowman, 0, _a[0] - 122, _a[1] + 4, 0.66, 0.72, sin(t * 0.03) * 2, c_white, 1);
-        draw_sprite_ext(spr_xmas_bigtree, ((t div 30) mod 2 == 0) ? 1 : 0, _a[0], _a[1] + 6, 0.5, 0.52, 0, c_white, tree_seen);
-        draw_sprite_ext(spr_xmas_gifts, 0, _a[0] + 58, _a[1] - 12, 0.8, 0.8, 0, c_white, 1);
-        draw_sprite_ext(spr_xmas_present, 0, _a[0] - 52, _a[1] + 14, 0.34, 0.34, 0, c_white, 1);
+        if (machine.state != "off" && (machine.state != "done" || man.on)) return;
+        var _a = at(-140, -SKATE_WALL_OUT), _b = at(-96, -SKATE_WALL_OUT), _s = _a[2];
+        draw_set_colour(make_colour_rgb(42, 26, 48));
+        draw_rectangle(_a[0] + 3, _a[1] - 19 * _s, _b[0] - 3, _a[1] - 2 * _s, false);
+        for (var _i = 0; _i < 6; _i++)
+        {
+            draw_set_colour((_i mod 2 == 0) ? make_colour_rgb(42, 165, 82) : c_white);
+            draw_rectangle(lerp(_a[0] + 4, _b[0] - 4, _i / 6), _a[1] - 18 * _s, lerp(_a[0] + 4, _b[0] - 4, (_i + 1) / 6), _a[1] - 3 * _s, false);
+        }
+        draw_set_colour(c_white);
     };
 
-    /// Strings of lights from the tree's top to the lamps round the rink.
+    /// Strings of lights: from lamp to lamp round the rink, up to the top of the neighbourhood's tree, and to the stands.
     static draw_strings = function()
     {
-        static _posts = [[-330, -290], [-470, -120], [330, -290], [470, -120]];       // (on the rink)
-        var _a = at(0, 0);
+        static _posts = [[-470, -120], [-330, -290], [330, -290], [470, -120]];       // (on the rink)
+        var _p = [];
         for (var _i = 0; _i < 4; _i++)
         {
-            var _p = at(_posts[_i][0], _posts[_i][1]);
-            draw_sprite_ext(spr_xmas_lamp, 0, _p[0], _p[1], 0.72, 0.72, 0, c_white, 1);
-            draw_set_alpha(1);
-            xmas_lights(_a[0], _a[1] - 172, _p[0], _p[1] - 60, 7 + (_i mod 2) * 3, 17, 2.4);
+            _p[_i] = at(_posts[_i][0], _posts[_i][1]);
+            draw_sprite_ext(spr_xmas_lamp, 0, _p[_i][0], _p[_i][1], 0.72, 0.72, 0, c_white, 1);
         }
+        draw_set_alpha(1);
+        xmas_lights(_p[0][0], _p[0][1] - 60, _p[1][0], _p[1][1] - 60, 6, 13, 2.4);
+        xmas_lights(_p[1][0], _p[1][1] - 60, 356, 58, 8, 13, 2.4);
+        xmas_lights(356, 58, 438, 82, 6, 9, 2.4);
+        xmas_lights(_p[2][0], _p[2][1] - 60, _p[3][0], _p[3][1] - 60, 6, 13, 2.4);
+    };
+
+    static draw_pile = function(_h)
+    {
+        var _a = at(_h.x, _h.y), _s = _a[2];
+        draw_shadow(_a[0], _a[1] + 7 * _s, 38 * _s, 0.25);
+        draw_sprite_ext(spr_xmas_heap, 0, _a[0], _a[1] + 13 * _s, 0.4 * _s * _h.flip, 0.36 * _s, 0, c_white, 1);
     };
 
     static draw_thing = function(_h)
@@ -1000,9 +1347,18 @@ function HissSkate(_first, _level) : HissEvent() constructor
 
     static draw_machine = function(_m)
     {
-        var _a = at(_m.x, _m.y), _s = _a[2];
-        draw_shadow(_a[0], _a[1] + 4 * _s, 74 * _s);
-        draw_sprite_ext(spr_xmas_icemachine, 0, _a[0], _a[1] + (18 + sin(t * 0.6) * 0.8) * _s, _m.face * 0.98 * _s, 0.98 * _s, 0, c_white, 1);
+        var _a = at(_m.x, _m.y, _m.z), _f = at(_m.x, _m.y), _s = _a[2], _mad = wild();
+        draw_shadow(_f[0], _f[1] + 4 * _s, 30 * _s);
+        draw_sprite_ext(spr_xmas_icemachine, 0, _a[0], _a[1] + (9 - (_mad ? abs(dsin(t * 34)) * 3 : 0)) * _s, _m.face * 0.46 * _s, 0.46 * _s, _mad ? dsin(t * 27) * 7 : 0, c_white, 1);
+    };
+
+    /// The penguin that lost it.
+    static draw_man = function(_u)
+    {
+        var _a = at(_u.x, _u.y, _u.z), _f = at(_u.x, _u.y), _s = _a[2];
+        draw_shadow(_f[0], _f[1] + 4 * _s, 15 * _s);
+        draw_sprite_ext(spr_xmas_penguin, (_u.slip_t > 0) ? 2 : (t div 5) mod 2, _a[0], _a[1] - 13 * _s, _u.face * 0.95 * _s, 0.95 * _s, 0, c_white, 1);
+        if (_u.note_t > 0) hud_text(_a[0], _a[1] - 54 * _s, _u.note, 0.42, fa_center, make_colour_rgb(255, 236, 170), min(1, _u.note_t / 12));
     };
 
     static draw_shadow = function(_x, _y, _r, _alpha = 0.3)
@@ -1027,10 +1383,12 @@ function HissSkate(_first, _level) : HissEvent() constructor
         draw_sprite_ext(_sn.head, 0, _a[0], _a[1] + 28 * _a[2], _p.face * _s, -_s, 0, c_white, 0.18);
     };
 
-    /// Snake _p on its skates (or in the snow).
+    /// Snake _p on its skates (or in the snow, or in the lake).
     static draw_skater = function(_p)
     {
-        if (_p.state == "out" && _p.out_t >= 18 && (_p.out_t < 18 + SKATE_STUCK || winner >= 0)) { draw_stuck(_p); return; }
+        var _out = _p.state == "out" && _p.out_t >= _p.fly && (_p.out_t < _p.fly + _p.stuck || (winner >= 0 && _p.how != "down"));
+        if (_out && _p.how == "snow") { draw_stuck(_p); return; }
+        if (_out && _p.how == "water") { draw_sunk(_p); return; }
         var _sn = obj_game.xmas.snakes[_p.who], _n = array_length(_p.segs), _won = winner == _p.pid && end_t > 24;
         var _alpha = (_p.safe_t > 0 && _p.safe_t < 900 && (t div 4) mod 2 == 0 && winner < 0) ? 0.55 : 1;
         var _go = (phase == "go") ? min(1, _p.pace / 3) : 0, _low = _p.tuck ? 5 : 0, _w = t * 0.16;
@@ -1053,13 +1411,13 @@ function HissSkate(_first, _level) : HissEvent() constructor
             var _f = at(_x, _y);
             draw_shadow(_f[0], _f[1] + 11 * _f[2], ((_k == 0) ? 17 : 12) * _f[2], 0.2);
         }
-        var _far = (abs(angle_difference(_p.h, -90)) < 70);     // (it goes away from the players: then its head is behind its body)
+        var _far = !_out && (abs(angle_difference(_p.h, -90)) < 70);     // (it goes away from the players: then its head is behind its body)
         if (_far && !_won) draw_head(_p, _sn, _px[0], _py[0], _ps[0], _low, _alpha, _won, _go, _w);
         for (var _k = _n; _k >= 1; _k--)
         {
             var _tail = _k == _n, _s = (1 - _k / (_n + 2) * 0.45 + (_tail ? 0.2 : 0)) * _ps[_k] * SKATE_SIZE;
             if (_k == 4) draw_sprite_ext(spr_xmas_skate, 0, _px[_k] - dsin(t * 9) * 3 * _go * _ps[_k], _py[_k] + 3 * _ps[_k], _p.face * _ps[_k], _ps[_k], 0, c_white, _alpha);
-            draw_sprite_ext(_tail ? _sn.tail : _sn.body, 0, _px[_k], _py[_k] + (sin(_w + _k * 1.1) * 1.6 * _go + _low * 0.5) * _ps[_k], _s, _s * (_p.tuck ? 0.86 : 1), 0, c_white, _alpha);
+            draw_sprite_ext(_tail ? _sn.tail : _sn.body, 0, _px[_k], _py[_k] + (sin(_w + _k * 1.1) * 1.6 * _go + _low * 0.5) * _ps[_k], _s, _s * (_p.tuck ? 0.86 : 1), 0, chill(_p), _alpha);
         }
         if (!_far || _won) draw_head(_p, _sn, _px[0], _py[0], _ps[0], _low, _alpha, _won, _go, _w);
         if (_p.draft > 0.4 || _p.boost_t > 0)
@@ -1074,19 +1432,33 @@ function HissSkate(_first, _level) : HissEvent() constructor
             }
             draw_set_alpha(1);
         }
-        if (_p.note_t <= 0 && winner < 0) hud_text(_px[0], _py[0] - 50 * _ps[0], label(_p.pid), 0.4, fa_center, _sn.colour);
+        if (_out)
+        {
+            // It sees stars.
+            for (var _k = 0; _k < 5; _k++)
+            {
+                draw_set_colour(make_colour_rgb(255, 226, 90));
+                draw_circle(_px[0] + dcos(t * 7 + _k * 72) * 19 * _ps[0], _py[0] + (dsin(t * 7 + _k * 72) * 6 - 20) * _ps[0], 2.6 * _ps[0], false);
+            }
+            draw_set_colour(c_white);
+        }
+        if (_p.note_t <= 0 && winner < 0 && _p.state != "held") hud_text(_px[0], _py[0] - 50 * _ps[0], label(_p.pid), 0.4, fa_center, _sn.colour);
     };
+
+    /// Snake _p's colour: blue with cold after the lake.
+    static chill = function(_p) { return merge_colour(c_white, make_colour_rgb(110, 180, 255), min(0.75, _p.cold_t / 120)); };
 
     static draw_head = function(_p, _sn, _x, _y, _s, _low, _alpha, _won, _go, _w)
     {
         var _f = (_p.blink > 0) ? 1 : 0;
         if (_won || _p.boost_t > 0 || _p.lick_t > 0 || _p.tow_t > 0) _f = 2;
-        if (_p.knock_t > 0 || _p.state == "out" || snakes[1 - _p.pid].tow_t > 0) _f = 3;
+        if (_p.knock_t > 0 || _p.state != "skate" || snakes[1 - _p.pid].tow_t > 0) _f = 3;
         var _wide = _won ? dcos(end_t * 13) : _p.face, _turn = _p.spin;
         if (abs(_wide) < 0.15) _wide = 0.15;
-        if (_turn == 0 && !_won) _turn = -dsin(_p.h) * 26 * _p.face + sin(_w) * 3 * _go - (_p.tuck ? 8 * _p.face : 0);
+        if (_p.state == "out" && _p.how == "down" && _p.out_t >= _p.fly) { _turn = -78 * _p.face; _y += 7 * _s; }
+        else if (_turn == 0 && !_won) _turn = -dsin(_p.h) * 26 * _p.face + sin(_w) * 3 * _go - (_p.tuck ? 8 * _p.face : 0);
         draw_sprite_ext(spr_xmas_skate, 0, _x + dsin(t * 9) * 4 * _go * _s, _y + 5 * _s, _wide * 1.1 * _s, 1.1 * _s, 0, c_white, _alpha);
-        draw_sprite_ext(_sn.head, _f, _x, _y + (_low - 5 + sin(_w) * 1.2 * _go) * _s, _wide * _s * SKATE_SIZE, _s * SKATE_SIZE * (_p.tuck ? 0.9 : 1), _turn, c_white, _alpha);
+        draw_sprite_ext(_sn.head, _f, _x, _y + (_low - 5 + sin(_w) * 1.2 * _go) * _s, _wide * _s * SKATE_SIZE, _s * SKATE_SIZE * (_p.tuck ? 0.9 : 1), _turn, chill(_p), _alpha);
     };
 
     /// Snake _p headfirst in the snow: only its tail looks out, and its hat has come off.
@@ -1098,32 +1470,89 @@ function HissSkate(_first, _level) : HissEvent() constructor
             var _sway = sin(t * 0.45 + _k * 0.6) * (_k * 2.2) * _s, _z = (1.1 - _k * 0.09) * _s;
             draw_sprite_ext((_k == 4) ? _sn.tail : _sn.body, 0, _x + _sway, _y - (12 + _k * 9.5) * _s, _z, _z, 0, c_white, 1);
         }
-        draw_sprite_ext(spr_xmas_heap, 0, _x, _y + 5 * _s, 0.42 * _s, 0.36 * _s, 0, c_white, 1);
+        draw_sprite_ext(spr_xmas_heap, 0, _x, _y + 5 * _s, 0.42 * _s, 0.28 * _s, 0, c_white, 1);
         draw_sprite_ext(spr_xmas_hat, _p.who, _x + 34 * _s, _y - 2 * _s, 0.8 * _s, 0.8 * _s, -14, c_white, 1);
-        if (winner < 0 && _p.note_t <= 0 && (t div 10) mod 2 == 0) hud_text(_x, _y - 86 * _s, xmas_first_key(control_set(_p.pid, 2), "jump") + "!", 0.5, fa_center, _sn.colour);
+        draw_tap(_p, _x, _y - 86 * _s);
     };
 
-    /// The tongue: a pink ribbon, over the ice to its tip or to the snake it holds.
+    /// Snake _p in the lake: only its head looks out of the hole, blue and shivering, and its hat floats beside it.
+    static draw_sunk = function(_p)
+    {
+        var _sn = obj_game.xmas.snakes[_p.who], _a = at(_p.x, _p.y), _s = _a[2], _x = _a[0] + dsin(t * 47) * 1.3 * _s, _y = _a[1], _bob = dsin(t * 5) * 2;
+        draw_sprite_ext(_sn.head, 3, _x, _y + (_bob - 9) * _s, _p.face * _s, _s, 0, merge_colour(c_white, make_colour_rgb(110, 180, 255), 0.6), 1);
+        draw_set_colour(make_colour_rgb(20, 52, 118));
+        draw_ellipse(_x - 21 * _s, _y + 1 * _s, _x + 21 * _s, _y + 15 * _s * _s, false);
+        draw_set_colour(make_colour_rgb(150, 204, 250));
+        for (var _k = 0; _k < 2; _k++)
+        {
+            var _r = 15 + ((t * 0.3 + _k * 6) mod 12);
+            draw_set_alpha(1 - (_r - 15) / 12);
+            draw_ellipse(_x - _r * _s, _y + (6 - _r * 0.4) * _s, _x + _r * _s, _y + (6 + _r * 0.4) * _s, true);
+        }
+        draw_set_alpha(1);
+        draw_set_colour(c_white);
+        draw_tap(_p, _x, _y - 62 * _s);
+    };
+
+    /// Snake _p's Jump key, blinking: tap it to get out.
+    static draw_tap = function(_p, _x, _y)
+    {
+        if (winner < 0 && _p.note_t <= 0 && (t div 10) mod 2 == 0) hud_text(_x, _y, xmas_first_key(control_set(_p.pid, 2), "jump") + "!", 0.5, fa_center, obj_game.xmas.snakes[_p.who].colour);
+    };
+
+    /// The tongue: a pink ribbon over the ice, to its tip or to the snake it holds, and in rings round that one's body.
     static draw_tongue = function(_p)
     {
         if (_p.lick_t <= 0 && _p.tow_t <= 0) return;
-        var _a = at(_p.x + dcos(_p.h) * 12, _p.y + dsin(_p.h) * 12, _p.z + 4), _b = at(_p.tip_x, _p.tip_y, 6), _w = (_a[2] + _b[2]) / 2;
+        var _o = snakes[1 - _p.pid], _a = at(_p.x, _p.y + 1, _p.z), _b = at(_p.tip_x, _p.tip_y, 4), _w = (_a[2] + _b[2]) / 2;
+        _a[0] += _p.face * 15 * _a[2];          // (out of its mouth)
+        // (Swinging the other one round it bows out to that side.)
+        var _q0 = clamp((_p.tow_t - SKATE_WRAP) / SKATE_SWING, 0, 1), _bow = (_p.tow_t > 0) ? sin(t * 0.9) * 2 - 20 * dsin(90 * _q0) : 0;
+        static _dark = make_colour_rgb(140, 10, 40), _pink = make_colour_rgb(255, 90, 130);
         for (var _l = 0; _l < 2; _l++)
         {
-            draw_set_colour((_l == 0) ? make_colour_rgb(140, 10, 40) : make_colour_rgb(255, 90, 130));
+            draw_set_colour((_l == 0) ? _dark : _pink);
             var _ox = _a[0], _oy = _a[1];
-            for (var _k = 1; _k <= 8; _k++)
+            for (var _k = 1; _k <= 12; _k++)
             {
-                var _q = _k / 8, _x = lerp(_a[0], _b[0], _q), _y = lerp(_a[1], _b[1], _q) + dsin(180 * _q) * ((_p.tow_t > 0) ? sin(t * 0.9) * 3 : 0);
-                draw_line_width(_ox, _oy - _l, _x, _y - _l, (5.4 - _l * 2.2) * _w);
+                var _q = _k / 12, _x = lerp(_a[0], _b[0], _q), _y = lerp(_a[1], _b[1], _q) + dsin(180 * _q) * _bow * _w;
+                draw_line_width(_ox, _oy, _x, _y, (6.4 - _l * 2.6) * _w);
+                draw_circle(_x, _y, (3.2 - _l * 1.3) * _w, false);
                 _ox = _x;
                 _oy = _y;
             }
-            draw_circle(_b[0], _b[1] - _l, (5.4 - _l * 1.6) * _w, false);
+            if (_p.tow_t <= 0) draw_circle(_b[0], _b[1], (6 - _l * 1.6) * _w, false);
+        }
+        if (_p.tow_t > 0)
+        {
+            // Three rings, one after the other, across the body where it holds it.
+            var _s = _o.segs, _c1 = at(_s[SKATE_KNOT - 1][0], _s[SKATE_KNOT - 1][1], 0), _c2 = at(_s[SKATE_KNOT][0], _s[SKATE_KNOT][1], 0), _z = _c2[2];
+            var _d = max(1, point_distance(_c1[0], _c1[1], _c2[0], _c2[1])), _ux = (_c2[0] - _c1[0]) / _d, _uy = (_c2[1] - _c1[1]) / _d;
+            for (var _k = 0; _k < 3; _k++)
+            {
+                var _up = clamp(_p.tow_t / SKATE_WRAP * 3 - _k, 0, 1);
+                if (_up <= 0) break;
+                var _mx = _c2[0] + _ux * (_k - 1.4) * 7 * _z, _my = _c2[1] + _uy * (_k - 1.4) * 7 * _z;
+                for (var _l = 0; _l < 2; _l++)
+                {
+                    draw_set_colour((_l == 0) ? _dark : _pink);
+                    var _ox = 0, _oy = 0;
+                    for (var _j = 0; _j <= 6; _j++)
+                    {
+                        // (A bow over the body, from one side of it to the other.)
+                        var _g = lerp(-1, 1, _j / 6 * _up), _h = (1 - _g * _g) * 3.4;
+                        var _x = _mx + (-_uy * _g * 12 + _ux * _h) * _z, _y = _my + (_ux * _g * 12 + _uy * _h) * _z;
+                        if (_j > 0) draw_line_width(_ox, _oy, _x, _y, (6 - _l * 2.4) * _z);
+                        draw_circle(_x, _y, (3 - _l * 1.2) * _z, false);
+                        _ox = _x;
+                        _oy = _y;
+                    }
+                }
+            }
+            draw_set_colour(c_white);
+            if (_o.note_t <= 0) draw_tap(_o, _b[0], _b[1] - 58 * _b[2]);
         }
         draw_set_colour(c_white);
-        var _o = snakes[1 - _p.pid];
-        if (_p.tow_t > 0 && _o.note_t <= 0 && (t div 8) mod 2 == 0) hud_text(_b[0], _b[1] - 62 * _b[2], xmas_first_key(control_set(_o.pid, 2), "jump") + "!", 0.5, fa_center, obj_game.xmas.snakes[_o.who].colour);
     };
 
     static draw_note = function(_p)
@@ -1166,7 +1595,21 @@ function HissSkate(_first, _level) : HissEvent() constructor
         {
             var _p = snakes[_i], _won = winner == _i || winner == 2;
             draw_result(_i, _p.who, _won, true, _won ? clock(time) : string(max(1, ceil(behind / 20))) + " M BEHIND");
-            body_text(210 + _i * 220, 250, (_p.falls == 0) ? "Never in the snow" : "In the snow: " + string(_p.falls) + ((_p.falls == 1) ? " time" : " times"), make_colour_rgb(190, 210, 255), fa_center);
+            body_text(210 + _i * 220, 250, (_p.falls == 0) ? "Never fell" : "Fell " + string(_p.falls) + ((_p.falls == 1) ? " time" : " times"), make_colour_rgb(190, 210, 255), fa_center);
         }
     };
+
+    // Where the piles and the thin ice are (here, as place has to be known).
+    piles = [];                 // { x, y, flip }
+    holes = [];                 // { x, y, look (0 thin, 1 cracked, 2 a hole), who (the snake that cracked it) }
+    for (var _i = 0; _i < array_length(rules.piles); _i++)
+    {
+        var _at = place(rules.piles[_i][0], (rules.piles[_i][1] > 0) ? SKATE_OUT + 8 : SKATE_IN - 8);
+        array_push(piles, { x: _at[0], y: _at[1], flip: (_i mod 2) * 2 - 1 });
+    }
+    for (var _i = 0; _i < array_length(rules.holes); _i++)
+    {
+        var _at = place(rules.holes[_i][0], rules.holes[_i][1]);
+        array_push(holes, { x: _at[0], y: _at[1], look: 0, who: 0 });
+    }
 }

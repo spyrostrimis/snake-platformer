@@ -1413,9 +1413,13 @@ save("spr_xmas_godmagic_0", 160, 40, "".join(f'<g transform="rotate({a} 20 20)">
 
 
 # ---------- ROCKIN' AROUND THE HISS-MAS TREE: the neighbourhood's ice rink at dusk ----------
-# The rink lies flat in the picture. A place on it is (gx, gy), with the tree at (0, 0); rink_at makes it a point of
+# The rink lies flat in the picture. A place on it is (gx, gy), with the snowman at (0, 0); rink_at makes it a point of
 # the 960 x 540 screen and a size, exactly as at() in scr_xmas_skate does (its SKATE_ numbers must be the same).
-RINK_S, RINK_IN, RINK_OUT = 160, 95, 290        # half its straights; the island's and the ice's edge from their middle line
+# From the middle line outwards: the inner boards, a ring dusted with snow, a red line, the ice they race on, a red
+# line, another dusted ring, the outer boards.
+RINK_S, RINK_IN, RINK_OUT = 160, 125, 250       # half its straights; the two red lines
+RINK_WALL_IN, RINK_WALL_OUT = 80, 298           # the boards
+RINK_GATE = (-140, -96)                         # the gate in the boards at the back, from gx to gx
 
 
 def rink_at(gx, gy):
@@ -1430,6 +1434,40 @@ def rink_ring(r, step=6):                       # the outline that is r away fro
 
 def rink_path(r, up=0):
     return "M" + " L".join(f"{x:.1f} {y - up * s:.1f}" for x, y, s in (rink_at(*p) for p in rink_ring(r))) + " Z"
+
+
+def rink_band(r1, r2, fill, more=""):            # the ring between two outlines
+    return f'<path fill-rule="evenodd" d="{rink_path(r1)} {rink_path(r2)}" fill="{fill}" {more}/>'
+
+
+def boards(r, front, seed, inner=False):        # the dasher boards with their railing: the half of them near the players, or the far one
+    rnd = random.Random(seed)
+    k = 1 if front else -1
+    pts = [(RINK_S + r * math.cos(math.radians(a)), k * r * math.sin(math.radians(a))) for a in range(0, 90, 10 if inner else 5)]
+    n = 16
+    pts += [(RINK_S - 2 * RINK_S * i / n, k * r) for i in range(n + 1)]
+    pts += [(-x, y) for x, y in reversed(pts[:-n - 1])]
+    bulbs = ["#ff5a6a", "#ffd84a", "#5ad88a", "#5ab8ff", "#ff8ad8"]
+    def quad(p, q, h1, h2, fill, more=""):
+        (x1, y1, s1), (x2, y2, s2) = rink_at(*p), rink_at(*q)
+        return f'<path d="M{x1:.1f} {y1 - h1 * s1:.1f} L{x2:.1f} {y2 - h1 * s2:.1f} V{y2 - h2 * s2:.1f} L{x1:.1f} {y1 - h2 * s1:.1f} Z" fill="{fill}" {more}/>'
+    def line(p, q, h, col, w):
+        (x1, y1, s1), (x2, y2, s2) = rink_at(*p), rink_at(*q)
+        return f'<path d="M{x1:.1f} {y1 - h * s1:.1f} L{x2:.1f} {y2 - h * s2:.1f}" stroke="{col}" stroke-width="{w * (s1 + s2) / 2:.1f}" stroke-linecap="round"/>'
+    low, rail, out = [], [], []
+    for i, (p, q) in enumerate(zip(pts, pts[1:])):
+        mid = (p[0] + q[0]) / 2
+        if not front and not inner and RINK_GATE[0] < mid < RINK_GATE[1]: continue
+        flat = abs(p[1] - q[1]) / (abs(p[0] - q[0]) + abs(p[1] - q[1]) + 0.01)
+        col = "#%02x%02x%02x" % tuple(int(a + (b - a) * flat) for a, b in zip((246, 249, 255), (176, 190, 232)))
+        low.append((p[1] + q[1], quad(p, q, 0, 13, INK, f'stroke="{INK}" stroke-width="1.6"') + quad(p, q, 3.4, 13, col, f'stroke="{col}" stroke-width="0.6"') + quad(p, q, 0, 3.4, "#e2384e" if i % 2 else "#ffffff")
+                    + line(p, q, 13, "#1c6a52", 2.6) + line(p, q, 13.6, "#4fd3a0", 1)))
+        x, y, z = rink_at(*p)
+        rail.append((p[1] + q[1], f'<path d="M{x:.1f} {y - 13 * z:.1f} V{y - 23 * z:.1f}" stroke="#5a68a8" stroke-width="{1.7 * z:.1f}"/>' + line(p, q, 23, "#4a588f", 2.6) + line(p, q, 23.5, "#e8f0ff", 1.1)
+                     + "".join(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="3" fill="{c}" opacity="0.3"/><circle cx="{a:.1f}" cy="{b:.1f}" r="1.4" fill="{c}"/>' for a, b, c in [(x, y - 21 * z, bulbs[i % 5])])))
+    for _, t in sorted(low, key=lambda t: t[0]): out.append(t)
+    for _, t in sorted(rail, key=lambda t: t[0]): out.append(t)
+    return "".join(out)
 
 
 def lit_tree(x, y, h, seed, warm=("#ffd890", "#ffe9b8", "#ffc060")):       # a bare tree, wrapped in lights
@@ -1502,11 +1540,11 @@ def rink():
     <linearGradient id="lawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4a8de"/><stop offset="0.3" stop-color="#98a2de"/><stop offset="1" stop-color="#8a9ade"/></linearGradient>
     <linearGradient id="rinkice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d890b4"/><stop offset="0.2" stop-color="#9c88d0"/><stop offset="0.55" stop-color="#6c8cd8"/><stop offset="1" stop-color="#86b4ec"/></linearGradient>
     <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="13"/></filter><filter id="soft2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
-    <clipPath id="onice"><path d="{rink_path(RINK_OUT)}"/></clipPath>"""]
+    <clipPath id="onice"><path d="{rink_path(RINK_WALL_OUT)}"/></clipPath>"""]
     a = out.append
     a('<rect x="-20" y="-20" width="1000" height="230" fill="url(#dusk)"/>')
     for k in range(70): a(f'<circle cx="{rnd.uniform(0, 960):.0f}" cy="{rnd.uniform(0, 78) ** 1.0:.0f}" r="{rnd.choice([0.7, 0.9, 1.3])}" fill="#fff" opacity="{rnd.uniform(0.3, 0.9):.2f}"/>')
-    a('<circle cx="372" cy="40" r="34" fill="#ffe8c0" opacity="0.12"/><circle cx="372" cy="40" r="17" fill="#fff2d8"/><circle cx="380" cy="35" r="14.6" fill="#3c3180"/>')
+    a('<path d="M262 24 A17 17 0 1 0 279 46 A15.5 15.5 0 0 1 262 24 Z" fill="#fff2d8"/>')
     for x, y, w in ((120, 92, 210), (300, 118, 260), (560, 70, 240), (820, 96, 260), (690, 44, 170), (40, 60, 130)):
         a(f'<g filter="url(#soft2)"><ellipse cx="{x}" cy="{y}" rx="{w / 2}" ry="5" fill="#ff9a86" opacity="0.5"/><ellipse cx="{x + 30}" cy="{y - 5}" rx="{w / 3}" ry="4" fill="#c86a9c" opacity="0.55"/></g>')
     # Far away: hills, roofs, and the old clock tower.
@@ -1518,7 +1556,6 @@ def rink():
         a(f'<path d="M{x - 17} 200 V{y} L{x} {y - 16} L{x + 17} {y} V200 Z" fill="#4c3a78"/><path d="M{x - 20} {y + 1} L{x} {y - 18} L{x + 20} {y + 1}" stroke="#b8a8e0" stroke-width="3.4" fill="none"/><rect x="{x - 9}" y="{y + 6}" width="6" height="7" fill="#ffcf70"/><rect x="{x + 3}" y="{y + 6}" width="6" height="7" fill="#ffcf70"/>')
     a('<rect x="-20" y="184" width="1000" height="380" fill="url(#lawn)"/><path d="M-20 196 Q120 172 300 184 T640 180 T980 186 V230 H-20 Z" fill="#b8b0e4"/>')
     # The neighbours' houses, their trees, and the stands.
-    a(lit_tree(393, 190, 112, 11))
     a(lit_tree(944, 196, 134, 4))
     a(cottage(66, 192, 104, 56, "#e8dcc8", 1) + cottage(262, 188, 90, 50, "#9ab0d0", 2))
     a(lit_tree(166, 200, 158, 21))
@@ -1528,15 +1565,15 @@ def rink():
     a(f'<g transform="translate(18 168) scale(0.5)">{tree(72, 100, 3, 1)}</g><g transform="translate(304 156) scale(0.44)">{tree(72, 100, 3, 1, seed=3)}</g>')
     a(stands())
     # The ice: the sunset and the lights lie on it, and the day's skating has scratched it.
-    a(f'<path d="{rink_path(RINK_OUT + 34)}" fill="#a4b0ea"/><path d="{rink_path(RINK_OUT + 9)}" fill="#6a78bc"/><path d="{rink_path(RINK_OUT)}" fill="url(#rinkice)"/><g clip-path="url(#onice)">')
-    for x, y, w, h, c, o in ((66, 236, 26, 56, "#ffc060", 0.75), (166, 262, 44, 96, "#ffcf80", 0.6), (262, 236, 24, 62, "#ffc060", 0.7), (393, 236, 30, 66, "#ffcf80", 0.6), (560, 230, 60, 40, "#58c8b4", 0.4), (720, 230, 90, 44, "#58c8b4", 0.4), (880, 260, 44, 90, "#ffcf80", 0.55), (480, 370, 120, 60, "#3f8a78", 0.35), (480, 392, 60, 90, "#ffd880", 0.35), (200, 420, 130, 30, "#ffffff", 0.35), (760, 420, 150, 34, "#ffffff", 0.35), (110, 330, 50, 60, "#ff9ab0", 0.4), (860, 340, 50, 60, "#ff9ab0", 0.4)):
+    a(f'<path d="{rink_path(RINK_WALL_OUT + 26)}" fill="#a4b0ea"/><path d="{rink_path(RINK_WALL_OUT)}" fill="url(#rinkice)"/><g clip-path="url(#onice)">')
+    for x, y, w, h, c, o in ((66, 236, 26, 56, "#ffc060", 0.75), (166, 262, 44, 96, "#ffcf80", 0.6), (262, 236, 24, 62, "#ffc060", 0.7), (358, 236, 40, 60, "#4fb488", 0.5), (560, 230, 60, 40, "#58c8b4", 0.4), (720, 230, 90, 44, "#58c8b4", 0.4), (880, 260, 44, 90, "#ffcf80", 0.55), (200, 420, 130, 30, "#ffffff", 0.35), (760, 420, 150, 34, "#ffffff", 0.35), (110, 330, 50, 60, "#ff9ab0", 0.4), (860, 340, 50, 60, "#ff9ab0", 0.4)):
         a(f'<ellipse cx="{x}" cy="{y}" rx="{w}" ry="{h}" fill="{c}" opacity="{o}" filter="url(#soft)"/>')
     for k in range(150):
-        r, a0, l = rnd.uniform(110, 282), rnd.uniform(0, 1), rnd.randint(3, 9)
+        r, a0, l = rnd.uniform(RINK_IN + 4, RINK_OUT - 4), rnd.uniform(0, 1), rnd.randint(3, 9)
         ring = rink_ring(r + 0.01, 5); i = int(a0 * len(ring))
         wob = rnd.uniform(-2.4, 2.4)
         pts = [ring[(i + j) % len(ring)] for j in range(l)]
-        pts = [(x * (1 + wob * j / 900), y * (1 + wob * j / 260)) for j, (x, y) in enumerate(pts)]
+        pts = [(x * (1 + wob * j / 1200), y * (1 + wob * j / 600)) for j, (x, y) in enumerate(pts)]
         a('<path d="M' + " L".join("%.1f %.1f" % rink_at(*p)[:2] for p in pts) + f'" stroke="#fff" stroke-width="{rnd.uniform(0.5, 1.2):.1f}" fill="none" opacity="{rnd.uniform(0.18, 0.5):.2f}"/>')
     # The line, in Christmas colours, under the ice.
     for i in range(4):
@@ -1544,19 +1581,94 @@ def rink():
             y0, y1 = RINK_IN + (RINK_OUT - RINK_IN) * j / 16, RINK_IN + (RINK_OUT - RINK_IN) * (j + 1) / 16
             q = [rink_at(*p)[:2] for p in ((-24 + i * 12, y0), (-12 + i * 12, y0), (-12 + i * 12, y1), (-24 + i * 12, y1))]
             a(f'<polygon points="{" ".join("%.1f,%.1f" % p for p in q)}" fill="{"#e2384e" if (i + j) % 2 else "#ffffff"}" opacity="0.82"/>')
-    a(f'<path d="{rink_path(RINK_OUT)}" fill="none" stroke="#5a68b0" stroke-width="9" opacity="0.4"/></g>')
-    # The snow around it, and the island.
-    a(fluff([p for p in rink_ring(RINK_OUT + 13, 4)] + [(x, y * 1) for y in (-RINK_OUT - 13, RINK_OUT + 13) for x in range(-RINK_S, RINK_S, 17)], 15, 3))
-    a(f'<path d="{rink_path(RINK_IN + 3)}" fill="#6474b8" opacity="0.75"/><path d="{rink_path(RINK_IN - 6, 9)}" fill="#a8b6e8"/><path d="{rink_path(RINK_IN - 12, 13)}" fill="#e4ebfe"/>')
-    a(fluff([p for p in rink_ring(RINK_IN - 9, 9)] + [(x, y) for y in (-RINK_IN + 9, RINK_IN - 9) for x in range(-RINK_S, RINK_S, 14)], 13, 8, lift=2.6))
-    x, y, _ = rink_at(0, 0)
-    a(f'<ellipse cx="{x}" cy="{y}" rx="170" ry="38" fill="url(#warm)" opacity="0.9"/>')
+    # The rings dusted with snow, and the red lines.
+    for r1, r2 in ((RINK_WALL_OUT, RINK_OUT), (RINK_IN, RINK_WALL_IN)):
+        a(rink_band(r1, r2, "#eef3ff", 'opacity="0.6"'))
+        for k in range(420):
+            q = rnd.choice(rink_ring(r2 + (r1 - r2) * rnd.random(), 3)); q = (q[0] + (rnd.uniform(-2 * RINK_S, 0) * (1 if q[0] > 0 else -1) if abs(abs(q[0]) - RINK_S) < 12 else rnd.uniform(-5, 5)), q[1])
+            x, y, z = rink_at(*q)
+            a(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rnd.uniform(3, 11) * z:.1f}" ry="{rnd.uniform(1, 3) * z:.1f}" fill="{rnd.choice(["#ffffff", "#ffffff", "#c4d0f4"])}" opacity="{rnd.uniform(0.25, 0.7):.2f}"/>')
+    a(rink_band(RINK_OUT + 3, RINK_OUT - 3, "#e2283c", 'opacity="0.9"') + rink_band(RINK_IN + 3, RINK_IN - 3, "#e2283c", 'opacity="0.9"'))
+    a('</g>')
+    # The snow round it, the far boards, and the gate's posts.
+    a(fluff([p for p in rink_ring(RINK_WALL_OUT + 15, 4) if p[1] < 60] + [(x, -RINK_WALL_OUT - 13) for x in range(-RINK_S, RINK_S, 17)], 15, 3))
+    a(boards(RINK_WALL_OUT, False, 1))
+    for gx in RINK_GATE:
+        x, y, z = rink_at(gx, -RINK_WALL_OUT)
+        a(f'<path d="M{x:.1f} {y + 1:.1f} V{y - 34 * z:.1f}" stroke="{INK}" stroke-width="7"/><path d="M{x:.1f} {y:.1f} V{y - 34 * z:.1f}" stroke="#fff" stroke-width="4.6"/><path d="M{x:.1f} {y:.1f} V{y - 34 * z:.1f}" stroke="#e2283c" stroke-width="4.6" stroke-dasharray="3.4 3.4"/><circle cx="{x:.1f}" cy="{y - 36 * z:.1f}" r="4" fill="#f4f8ff" stroke="{INK}" stroke-width="1.2"/>')
     for x, y in ((40, 470), (920, 470)): a(f'<ellipse cx="{x}" cy="{y + 40}" rx="90" ry="26" fill="url(#warm)"/>')
     a('<radialGradient id="eve" cx="0.5" cy="0.5" r="0.72"><stop offset="0.62" stop-color="#1c1450" stop-opacity="0"/><stop offset="1" stop-color="#1c1450" stop-opacity="0.5"/></radialGradient><rect width="960" height="540" fill="url(#eve)"/>')
     return f'<g transform="scale(1.5)">{"".join(out)}</g>'
 
 
 save("spr_xmas_rink_0", 1440, 810, rink())
+
+
+# What stands on the rink, drawn over (or under) the snakes: the middle, 240 x 160 from (360, 205), and the near boards, from y 270 down.
+def rinkisland():
+    out = [boards(RINK_WALL_IN, False, 2, True), f'<path d="{rink_path(RINK_WALL_IN - 4)}" fill="#8c9cd8"/><path d="{rink_path(RINK_WALL_IN - 7, 4)}" fill="#dfe7fd"/><path d="{rink_path(RINK_WALL_IN - 24, 8)}" fill="#f4f7ff"/>']
+    a = out.append
+    # The children's footprints, all round their snowman, and what they left there: a sledge, a shovel and a mitten.
+    rnd = random.Random(12)
+    for k in range(46):
+        g = 2 * math.pi * k / 46 * 2; r = 46 + 60 * abs(math.sin(k * 0.31))
+        x, y, _ = rink_at(math.cos(g) * r * 1.35 + rnd.uniform(-3, 3), math.sin(g) * r * 0.42 + 4)
+        a(f'<ellipse cx="{x:.1f}" cy="{y - 6:.1f}" rx="2.6" ry="1.3" fill="#a8b8ea"/>')
+    a(f'<g transform="translate(556 284)"><path d="M2 20 H50 Q60 20 58 11" stroke="{INK}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M2 20 H50 Q60 20 58 11" stroke="#e8b04a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M10 19 V11 M40 19 V11" stroke="{INK}" stroke-width="3"/><rect x="2" y="7" width="48" height="5.4" rx="2" fill="url(#red)" stroke="{INK}" stroke-width="1.5"/><path d="M57 11 Q70 14 74 24" stroke="#7a4a24" stroke-width="1.4" fill="none"/></g>')
+    a(f'<g transform="translate(424 268) scale(0.8) rotate(9 8 40)"><path d="M8 6 V34" stroke="{INK}" stroke-width="4.4"/><path d="M8 6 V34" stroke="#c88a4a" stroke-width="2.2"/><path d="M3 5 H13" stroke="{INK}" stroke-width="4" stroke-linecap="round"/><path d="M2 32 H14 V44 Q8 50 2 44 Z" fill="#5ab8ff" stroke="{INK}" stroke-width="1.5"/></g><ellipse cx="429" cy="306" rx="11" ry="4" fill="#fff"/>')
+    a(f'<g transform="translate(446 316) rotate(-30)"><path d="M0 0 V-7 Q4 -12 8 -7 V0 Z M8 -4 Q12 -7 12 -2 L8 0" fill="#5ad88a" stroke="{INK}" stroke-width="1.2"/></g>')
+    # Their snowman: three balls that don't quite sit on each other, a bucket for a hat, and everything a bit crooked.
+    snow = 'fill="url(#ball)" stroke="#5a6cae" stroke-width="1.6"'
+    a('<g transform="translate(484 312) scale(0.66) translate(-484 -312)">')
+    a(f'<ellipse cx="482" cy="308" rx="40" ry="8" fill="#a8b8ea"/><path d="M451 296 Q444 272 466 264 Q492 254 507 270 Q520 288 506 304 Q480 316 456 305 Z" {snow}/><path d="M459 262 Q456 238 476 234 Q500 232 502 250 Q504 266 488 270 Q466 274 459 262 Z" {snow}/>')
+    a(f'<path d="M461 252 L437 238 M443 241.6 L441 233 M443 241.6 L434 243.6" stroke="#6a4024" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M500 248 L522 226 M516 232 L525 234" stroke="#6a4024" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M517 228 Q513 219 519 215 Q525 211 529 218 L532 224 Q530 230 524 231 Z" fill="#ff5a5a" stroke="{INK}" stroke-width="1.4"/>')
+    a(f'<g transform="rotate(-9 478 222)"><path d="M462 222 Q462 206 478 205 Q496 205 496 222 Q495 238 478 238 Q463 237 462 222 Z" {snow}/><circle cx="472" cy="218" r="2.9" fill="#1c1626"/><circle cx="485.6" cy="216.6" r="2" fill="#1c1626"/><path d="M477 222 L496 229 L477 227.4 Z" fill="url(#carrot)" stroke="{INK}" stroke-width="1.1" stroke-linejoin="round"/>' + "".join(f'<circle cx="{x}" cy="{y}" r="1.1" fill="#1c1626"/>' for x, y in ((468, 228), (471, 231.4), (475, 233), (479.4, 233), (483.4, 231))) + f'<circle cx="466" cy="225" r="2.4" fill="#ff9ab0" opacity="0.7"/></g>')
+    a(f'<path d="M462 238 Q478 247 497 234" stroke="{INK}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M462 238 Q478 247 497 234" stroke="#ffd84a" stroke-width="5.6" fill="none" stroke-linecap="round"/><path d="M466 240 L460 268" stroke="{INK}" stroke-width="8" stroke-linecap="round"/><path d="M466 240 L460 268" stroke="#ffd84a" stroke-width="5.6" stroke-linecap="round"/><path d="M470 239 l1 5 M481 241 l0.4 4.6 M491 236 l2 4.4 M462.6 249 l5 1 M461 257 l5 1" stroke="#e2283c" stroke-width="2.4"/>')
+    a(f'<circle cx="482" cy="252" r="2.2" fill="#e2283c" stroke="{INK}" stroke-width="0.8"/><rect x="482" y="260" width="4.4" height="4.4" fill="#5ab8ff" stroke="{INK}" stroke-width="0.8"/><circle cx="485" cy="279" r="2.8" fill="#5ad88a" stroke="{INK}" stroke-width="0.8"/><circle cx="483" cy="291" r="1.8" fill="#1c1626"/>')
+    a(f'<g transform="translate(-3 1) rotate(-17 476 206)"><path d="M462 208 L466 190 H486 L491 208 Z" fill="#5a8ae0" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="M460 208 H493" stroke="{INK}" stroke-width="4.4" stroke-linecap="round"/><path d="M460 208 H493" stroke="#8ab4ff" stroke-width="2.2" stroke-linecap="round"/><path d="M469 194 L467 204" stroke="#c4dcff" stroke-width="2" stroke-linecap="round"/><path d="M462 208 Q452 190 474 187" stroke="#dfe7fd" stroke-width="1.6" fill="none"/></g>')
+    # And a small one next to it, by the youngest.
+    a(f'<ellipse cx="531" cy="309" rx="13" ry="3.4" fill="#a8b8ea"/><path d="M520 302 Q518 291 530 290 Q543 291 541 302 Q538 309 530 309 Q522 308 520 302 Z" {snow}/><circle cx="531" cy="284" r="7.4" {snow}/><circle cx="529" cy="283" r="1.3" fill="#1c1626"/><circle cx="534.6" cy="282" r="1.7" fill="#1c1626"/><path d="M531 285 l7 3 l-7 0 Z" fill="#e0641a"/><path d="M521 297 L512 291 M541 296 L549 299" stroke="#6a4024" stroke-width="1.8" stroke-linecap="round"/><path d="M526 277.6 Q531 270 536 277" stroke="#e2283c" stroke-width="3" fill="none"/></g>')
+    a(boards(RINK_WALL_IN, True, 3, True))
+    for gx, t in ((-86, "HISS-MAS ON ICE"), (92, "THIN ICE AHEAD")):
+        x, y, z = rink_at(gx, RINK_WALL_IN)
+        a(f'<text x="{x:.1f}" y="{y - 5.2 * z:.1f}" font-family="Arial Black, Arial" font-weight="900" font-size="7.4" text-anchor="middle" fill="#2a3a7c">{t}</text>')
+    return f'<g transform="scale(1.5) translate(-240 -185)">{"".join(out)}</g>'
+
+
+def rinkrail():
+    out = [fluff([p for p in rink_ring(RINK_WALL_OUT + 13, 4) if p[1] > 20] + [(x, RINK_WALL_OUT + 13) for x in range(-RINK_S, RINK_S, 17)], 14, 9), boards(RINK_WALL_OUT, True, 4)]
+    for gx, t, c in ((-120, "MERRY HISS-MAS", "#c81e3c"), (0, "HOT COCOA 5c", "#7a4420"), (120, "SKATE SSSAFELY", "#1c6a52")):
+        x, y, z = rink_at(gx, RINK_WALL_OUT)
+        out.append(f'<text x="{x:.1f}" y="{y - 5 * z:.1f}" font-family="Arial Black, Arial" font-weight="900" font-size="9.4" text-anchor="middle" fill="{c}">{t}</text>')
+    return f'<g transform="scale(1.5) translate(0 -270)">{"".join(out)}</g>'
+
+
+save("spr_xmas_rinkisland_0", 720, 270, rinkisland())
+save("spr_xmas_rinkrail_0", 1440, 405, rinkrail())
+
+
+# Where the ice is thin (0), cracks (1), and has broken: a hole into the lake (2).
+def icehole(f):
+    rnd = random.Random(31)
+    ring = lambda r, wob, n=26: [(80 + r * (1 + rnd.uniform(-wob, wob)) * math.cos(2 * math.pi * k / n), 50 + r * 0.61 * (1 + rnd.uniform(-wob, wob)) * math.sin(2 * math.pi * k / n)) for k in range(n)]
+    poly = lambda pts: "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in pts) + " Z"
+    crack = ""
+    for k in range(7 if f == 0 else 11):
+        g, r, d = 2 * math.pi * k / (7 if f == 0 else 11) + rnd.uniform(-0.2, 0.2), 3, "M80 50"
+        while r < (46 if f == 0 else 68):
+            r += rnd.uniform(9, 16); g += rnd.uniform(-0.24, 0.24); d += f" L{80 + r * math.cos(g):.1f} {50 + r * 0.61 * math.sin(g):.1f}"
+        crack += f'<path d="{d}"/>'
+    if f < 2:
+        net = "" if f == 0 else "".join(f'<path d="{poly(ring(r, 0.09, 13))}"/>' for r in (24, 46))
+        return f"""<path d="{poly(ring(72, 0.03))}" fill="#c8ecff" opacity="0.75"/><path d="{poly(ring(66, 0.04))}" fill="#3f6cc0" opacity="0.8"/><path d="{poly(ring(48, 0.06))}" fill="#284c9c" opacity="0.7"/>
+        <g stroke="#1c3478" stroke-width="{2 if f == 0 else 3.4}" fill="none" stroke-linejoin="round" transform="translate(0.8 1.6)" opacity="0.7">{crack}{net}</g><g stroke="#fff" stroke-width="{1.5 if f == 0 else 2.4}" fill="none" stroke-linejoin="round">{crack}{net}</g><path d="M34 34 Q46 24 62 22" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7"/>"""
+    rim = ring(70, 0.07)
+    floes = "".join(f'<g transform="translate({x} {y}) rotate({r})"><path d="M-{w} 1 L-{w * 0.4:.0f} -{w * 0.5:.0f} L{w * 0.7:.0f} -{w * 0.4:.0f} L{w} 3 L{w * 0.1:.0f} {w * 0.6:.0f} Z" transform="translate(0 3)" fill="#4a86c4"/><path d="M-{w} 1 L-{w * 0.4:.0f} -{w * 0.5:.0f} L{w * 0.7:.0f} -{w * 0.4:.0f} L{w} 3 L{w * 0.1:.0f} {w * 0.6:.0f} Z" fill="#e4f6ff"/></g>' for x, y, w, r in ((44, 50, 10, 8), (112, 62, 12, -14), (98, 34, 8, 20), (64, 72, 7, -6)))
+    return f"""<path d="{poly(rim)}" fill="#f4fbff" stroke="#8fb8ec" stroke-width="2" stroke-linejoin="round"/><path d="{poly([(80 + (x - 80) * 0.88, 50 + (y - 50) * 0.86) for x, y in rim])}" fill="#7fb4e6"/><path d="{poly([(80 + (x - 80) * 0.86, 53.4 + (y - 50) * 0.8) for x, y in rim])}" fill="#0f2458"/><ellipse cx="80" cy="60" rx="44" ry="19" fill="#1c3f86"/>
+    <path d="M40 44 q8 -4 16 0 t16 0 M84 52 q8 -4 16 0 t16 0 M58 62 q7 -3 14 0 t14 0" stroke="#6aa4e8" stroke-width="2.2" fill="none" stroke-linecap="round"/>{floes}"""
+
+
+for f in range(3): save(f"spr_xmas_icehole_{f}", 160, 100, icehole(f))
 
 
 def fan(f):         # a penguin in the stands: 0, 1 for the red hat (sits, cheers), 2, 3 for the green one
@@ -1573,23 +1685,30 @@ def fan(f):         # a penguin in the stands: 0, 1 for the red hat (sits, cheer
 for f in range(4): save(f"spr_xmas_fan_{f}", 44, 42, f'<g transform="translate(2 1)">{fan(f)}</g>')
 
 
-# The ice machine: a penguin drives it round the rink, and the ice behind it is like new. It goes right; its foot is at the bottom.
+def chick(f):       # a small one, still in its grey down, with a bobble hat: 0, 1 red (sits, cheers), 2, 3 green
+    c, up = ("#e2283c", "#2aa552")[f // 2], f % 2
+    wings = "M7 21 L1 11 M25 21 L31 11" if up else "M6.6 20 L3 27 M25.4 20 L29 27"
+    eyes = '<path d="M9.6 17 Q11.6 14 13.6 17 M18.4 17 Q20.4 14 22.4 17" stroke="#111" stroke-width="1.6" fill="none" stroke-linecap="round"/>' if up else '<circle cx="11.8" cy="16.4" r="1.6" fill="#111"/><circle cx="20.2" cy="16.4" r="1.6" fill="#111"/>'
+    return f"""<path d="{wings}" stroke="{INK}" stroke-width="6.4" stroke-linecap="round"/><path d="{wings}" stroke="#8a94b4" stroke-width="3.8" stroke-linecap="round"/><path d="M4 35 Q2 9 16 8 Q30 9 28 35 Z" fill="#a4aeca" stroke="{INK}" stroke-width="1.6"/><path d="M8 35 Q8 25 16 25 Q24 25 24 35 Z" fill="#c8d0e6"/>
+    <path d="M16 13 Q8 10 7.4 17 Q8 22 16 22 Q24 22 24.6 17 Q24 10 16 13 Z" fill="#fff"/>{eyes}<path d="M13 19 H19 L16 {24 if up else 22} Z" fill="#f0962a" stroke="{INK}" stroke-width="1"/>
+    <path d="M5 13 Q6 4 16 4 Q26 4 27 13 Z" fill="{c}" stroke="{INK}" stroke-width="1.5"/><path d="M4.6 12.4 H27.4" stroke="{INK}" stroke-width="5" stroke-linecap="round"/><path d="M4.6 12.4 H27.4" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><circle cx="16" cy="3.6" r="3" fill="#fff" stroke="{INK}" stroke-width="1.2"/>"""
+
+
+for f in range(4): save(f"spr_xmas_chick_{f}", 36, 36, f'<g transform="translate(2 0.6)">{chick(f)}</g>')
+
+
+# The ice machine: a small one, to push by its handles (on the left). It goes right; its foot is at the bottom.
 def icemachine():
-    wheel = lambda x: f'<circle cx="{x}" cy="88" r="13" fill="#2c2c44" stroke="{INK}" stroke-width="2.4"/><circle cx="{x}" cy="88" r="6" fill="url(#gold)" stroke="{INK}" stroke-width="1.6"/>' + "".join(f'<circle cx="{x + 10 * math.cos(k * math.pi / 4):.1f}" cy="{88 + 10 * math.sin(k * math.pi / 4):.1f}" r="1.2" fill="#8c90b0"/>' for k in range(8))
-    stripes = "".join(f'<path d="M{x} 74 L{x + 10} 64 H{x + 20} L{x + 10} 74 Z" fill="#e2283c"/>' for x in range(14, 150, 20))
-    return f"""<path d="M4 78 H40 V98 H8 Q2 92 4 78 Z" fill="#8c9ac6" stroke="{INK}" stroke-width="2.4"/><path d="M4 98 H42" stroke="#d8f6ff" stroke-width="4" stroke-linecap="round"/>
-    <path d="M58 50 L64 6 H70 M108 50 V44" stroke="{INK}" stroke-width="3" fill="none"/>
-    <g transform="translate(44 6) scale(1.1)">{fan(0)}</g><g transform="translate(49 -2) scale(0.72)">{hat("red")}</g>
-    <path d="M12 48 Q12 42 18 42 H46 V50 H92 V38 Q92 32 98 32 H146 Q158 32 160 46 L164 76 Q164 82 158 82 H18 Q12 82 12 76 Z" fill="#f4f8ff" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M12 64 H162.4 L163.6 74 H12 Z" fill="#fff"/>{stripes}<path d="M12 64 H162.4 M12 74 H163.6" stroke="{INK}" stroke-width="1.6"/>
-    <path d="M94 32 Q100 14 118 18 Q132 10 142 20 Q154 20 153 32 Z" fill="url(#snow)" stroke="{INK}" stroke-width="2"/>
-    <path d="M100 60 V56 Q100 38 116 38 Q132 38 132 56 V60 Z" fill="none"/>{star(126, 49, 11, sw=1.8)}<path d="M18 47 H40" stroke="#c8d8f4" stroke-width="3" stroke-linecap="round"/>
-    <path d="M94 50 L86 44" stroke="{INK}" stroke-width="3"/><ellipse cx="86" cy="43" rx="3" ry="8" transform="rotate(-24 86 43)" fill="none" stroke="{INK}" stroke-width="3"/>
-    <circle cx="158" cy="56" r="13" fill="url(#glow)"/><circle cx="158" cy="56" r="5" fill="#fff6c0" stroke="{INK}" stroke-width="1.8"/>
-    {wheel(56)}{wheel(136)}<path d="M150 88 H168" stroke="{INK}" stroke-width="6" stroke-linecap="round"/><path d="M150 88 H168" stroke="url(#red)" stroke-width="3" stroke-linecap="round"/>"""
+    bar = "M84 66 L34 14 M96 56 L46 8 M34 14 L20 18 M46 8 L30 8"
+    return f"""<path d="{bar}" stroke="{INK}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="{bar}" stroke="#4a5078" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M20 18 L27 16 M30 8 H37" stroke="#e2283c" stroke-width="6" stroke-linecap="round"/><rect x="52" y="20" width="15" height="13" rx="3" transform="rotate(44 59 26)" fill="#3a3050" stroke="{INK}" stroke-width="2"/><circle cx="60" cy="26" r="2.6" fill="#5ad88a"/>
+    <path d="M58 88 Q52 100 64 100 H84 V88 Z" fill="#8c9ac6" stroke="{INK}" stroke-width="2.2"/><path d="M50 101 H86" stroke="#d8f6ff" stroke-width="4" stroke-linecap="round"/>
+    <path d="M72 94 L76 50 Q78 38 92 38 H120 Q146 40 152 74 V94 Z" fill="#fbfdff" stroke="{INK}" stroke-width="2.8" stroke-linejoin="round"/><path d="M80 40.6 Q86 36.6 96 38 H120 Q142 40 149 64 Q138 48 116 47 H77 Z" fill="url(#red)" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M73.4 80 L74.6 68 H98 L104 80 H152 V94 H72 Z" fill="url(#red)" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M112 54 Q134 56 138 74 Q126 62 108 64 Z" fill="#e2283c"/><path d="M124 88 L130 78 L136 88 Z" fill="#ffd84a" stroke="{INK}" stroke-width="1.4" stroke-linejoin="round"/><path d="M130 81.6 V85" stroke="{INK}" stroke-width="1.6"/>
+    <circle cx="146" cy="70" r="13" fill="url(#glow)"/><circle cx="146" cy="70" r="4.6" fill="#fff6c0" stroke="{INK}" stroke-width="1.6"/>
+    <circle cx="90" cy="96" r="6.6" fill="#2c2c44" stroke="{INK}" stroke-width="2"/><circle cx="90" cy="96" r="2.4" fill="url(#gold)"/><path d="M150 88 H164" stroke="{INK}" stroke-width="6" stroke-linecap="round"/><circle cx="164" cy="94" r="7.4" fill="#e4e8f8" stroke="{INK}" stroke-width="2.2"/><circle cx="164" cy="94" r="2.2" fill="#8c90b0"/>"""
 
 
-save("spr_xmas_icemachine_0", 176, 104, f'<g transform="translate(2 1)">{icemachine()}</g>')
+save("spr_xmas_icemachine_0", 176, 104, icemachine())
 
 # A mug of hot cocoa: a burst of speed. And the snakes' skates, one under each end of them.
 save("spr_xmas_cocoa_0", 40, 40, f"""<path d="M12 8 Q9 4 12 1 M19 8 Q16 3 19.6 0 M26 8 Q23 4 26 1" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.75"/><path d="M30 18 Q39 17 38 25 Q37 32 28 31" stroke="{INK}" stroke-width="6.6" fill="none"/><path d="M30 18 Q39 17 38 25 Q37 32 28 31" stroke="#e2283c" stroke-width="3.2" fill="none"/>
