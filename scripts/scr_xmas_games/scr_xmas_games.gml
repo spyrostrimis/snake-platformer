@@ -121,12 +121,13 @@ function xmas_events()
         },
         {
             name: "ROCKIN' AROUND THE HISS-MAS TREE", kind: "Skating race", tests: "BALANCE",
-            about: "First round the snowman 8 times wins! Stay off the snow and the boards, and mind the thin ice.",
-            start: function() { xmas_skate_start(); },
+            about: "First to skate 8 rounds wins! Stay off the snow and the boards, and mind the thin ice.",
+            levels: 2,      // (the rinks)
+            start: function(_level = 0) { xmas_skate_start(_level); },
             keys: function(_ks)
             {
                 var _st = set_uses_pad(_ks) ? "Stick / " : "";
-                return ["To the snowman: " + _st + act_text(_ks, "left") + "    To the outside: " + _st + act_text(_ks, "right"),
+                return ["To the middle: " + _st + act_text(_ks, "left") + "    To the outside: " + _st + act_text(_ks, "right"),
                         "Tuck (faster, turns less): " + _st + act_text(_ks, "down"),
                         "Jump, and get out of the snow or the lake: " + act_text(_ks, "jump"),
                         "Grab the snake right in front: hold " + act_text(_ks, "tongue")];
