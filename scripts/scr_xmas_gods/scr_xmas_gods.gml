@@ -6,7 +6,7 @@
 /// (its eyes are shut) makes a small diamond jump out, onto one of that snake's platforms; if it's awake, even half,
 /// a little magic shield stops the tongue. Now and then the column turns, always the same way, a quarter at a time.
 /// Only a god that looks at a snake can sleep, and it's always awake when it comes there. One that was hit wakes up,
-/// breathes its magic at the snake after a moment, gets furious some seconds later (see below), and doesn't sleep
+/// breathes its magic at the snake after a moment, gets furious right after that (see below), and doesn't sleep
 /// again before the column has turned: so there's one diamond at most each time a god comes round.
 ///
 /// A diamond can't be taken in the air, only once it has landed, with the body or the tongue. It's gone after a while.
@@ -15,7 +15,8 @@
 /// onto its Christmas tree, one after another. A snake that falls into the chasm loses all that's in its sack. The
 /// first with GODS_WIN of them on its tree wins, and the other one's ledge breaks off.
 ///
-/// At the start there is a floor, and the two gods that look at the snakes sleep. Then it falls into the chasm, and that wakes them. Only the ledge
+/// At first there is a floor, and the two gods that look at the snakes sleep. During 3, 2, 1 it falls into the chasm,
+/// which wakes them, and a second later the game starts. Only the ledge
 /// in each corner stays, with the tree: there a snake that fell comes back. The platforms come and go, each side has its
 /// own, and nobody knows where the next one comes, how wide it is or how long it stays (see grow). Some are gold and
 /// glide about, some are cracked ice and break under a snake. What's sure is only that each can be reached with a
@@ -28,7 +29,7 @@
 ///
 /// A god that was robbed gets furious, and any other one now and then by chance (one in GODS_RAGE, each time it comes
 /// to a snake). Then its snake gets its worst (see unleash): Frost lets icicles fall and the platforms freeze, Holly
-/// sends thorny vines up out of the chasm, Yule sets platforms on fire, and Night puts out the light and throws stars.
+/// sends thorny vines up out of the chasm, Yule sends beams of fire out of the sky onto two platforms, and Night puts out the light and throws stars.
 /// After that it stays awake until the column turns, so it does this once at most each time.
 ///
 /// Both snakes get the same thing at the same time: the pepper-mushroom (a long tongue, as in LETTER HISS-TERIA) or
@@ -46,7 +47,8 @@
 #macro GODS_HOME 96             // how wide a snake's own ledge is
 #macro GODS_NEAR 488            // the nearest a snake gets to the column (d)
 #macro GODS_PILLAR 36           // half as wide as the column
-#macro GODS_QUAKE 60            // steps the floor shakes before it falls
+#macro GODS_QUAKE 50            // steps of the 180 before GO until the floor begins to fall...
+#macro GODS_FALLEN 120          // ... and until all of it has: the game starts a second later
 #macro GODS_LOW 490             // the heads go from here...
 #macro GODS_HIGH 200            // ... to here...
 #macro GODS_ROUND 720           // ... and back, in so many steps...
@@ -63,9 +65,9 @@
 #macro GODS_SLEEP 170           // ... it sleeps (and up to GODS_SLEEP_MORE more)...
 #macro GODS_SLEEP_MORE 110
 #macro GODS_STIR 45             // ... how many of these it stirs before it wakes
-#macro GODS_STUNG 30            // steps from a hit until the gem of a robbed god begins to glow...
-#macro GODS_GRUDGE 240          // ... and until it's furious
-#macro GODS_RAGE 30             // one god in so many gets furious by itself, each time it comes to a snake
+#macro GODS_STUNG 30            // steps from a hit until the robbed god breathes its magic (its gem glows meanwhile)...
+#macro GODS_GRUDGE 120          // ... and until it lets loose (it's furious GODS_WRATH steps before)
+#macro GODS_RAGE 10             // one god in so many gets furious by itself, each time it comes to a snake
 #macro GODS_CAST 230            // steps from one breath of magic to the next on a side (and up to as many more)
 #macro GODS_CAST_WARN 48        // ... of which the gem glows before it
 #macro GODS_CAST_SPEED 4.2
@@ -84,12 +86,14 @@
 #macro GODS_CRUMBLE 42          // steps cracked ice holds a snake
 #macro GODS_PERCH 398           // a platform that comes as near to the column as this (d) is good for its gems
 #macro GODS_WRATH 80            // steps a furious god gathers its powers
-#macro GODS_SMOKE 45            // Yule: steps a platform smokes...
-#macro GODS_BURN 300            // ... and then burns
+#macro GODS_SMOKE 45            // Yule: steps a platform smokes, with a thin ray on it...
+#macro GODS_BEAM 28             // ... a beam of fire stands on it...
+#macro GODS_BURN 255            // ... and it burns, from when the beam strikes
 #macro GODS_ICE 480             // Frost: steps the platforms are slippery
 #macro GODS_VINE_WARN 55        // Holly: steps the leaves rustle down in the chasm...
 #macro GODS_VINE_STAY 210       // ... and the vines are there
 #macro GODS_DARK 480            // Night: steps it's dark
+#macro GODS_GEM_NEXT 0.6         // a diamond goes to the platform nearest its god; to the next one, so much less often; and so on
 #macro GODS_GEM_FLY 52          // steps a diamond is in the air
 #macro GODS_GEM_LIFE 420        // steps it lies there
 #macro GODS_GEM_FADE 130        // how many of its last steps it blinks
@@ -218,6 +222,8 @@ function HissGods(_first) : HissEvent() constructor
         if (phase == "ready")
         {
             if (t == 30 || t == 80 || t == 130) sound("select");
+            step_floor();
+            if (t > GODS_FALLEN) step_plats();
             if (t == 180)
             {
                 phase = "go";
@@ -230,7 +236,6 @@ function HissGods(_first) : HissEvent() constructor
         if (phase == "go" && winner < 0)
         {
             play_t++;
-            step_floor();
             step_gods();
             step_plats();
             step_wrath();
@@ -257,24 +262,16 @@ function HissGods(_first) : HissEvent() constructor
         move_bits();
     };
 
-    /// True if the floor is still there at _d.
-    static floor_at = function(_d)
-    {
-        var _c = floor((_d - GODS_HOME) / 32);
-        return _c >= 0 && _c < floor_cols && play_t < floor_falls(_c);
-    };
-
-    /// When piece _c of the floor falls: the ones at the column first.
-    static floor_falls = function(_c) { return GODS_QUAKE + (floor_cols - 1 - _c) * 5; };
+    /// When piece _c of the floor falls (t, before GO): the ones at the column first.
+    static floor_falls = function(_c) { return round(lerp(GODS_FALLEN, GODS_QUAKE, _c / (floor_cols - 1))); };
 
     static step_floor = function()
     {
-        if (play_t > GODS_QUAKE + 60) return;
-        if (play_t == 8) { sound("growl"); shake = GODS_QUAKE + 30; }
-        if (play_t < GODS_QUAKE && play_t mod 5 == 0) puff(random_range(GODS_HOME, GODS_W - GODS_HOME), GODS_FLOOR, 4, c_white, 2);
+        if (t == 14) { sound("growl"); shake = GODS_FALLEN - 20; }
+        if (t < GODS_QUAKE && t mod 5 == 0) puff(random_range(GODS_HOME, GODS_W - GODS_HOME), GODS_FLOOR, 4, c_white, 2);
         for (var _c = 0; _c < floor_cols; _c++)
         {
-            if (play_t != floor_falls(_c)) continue;
+            if (t != floor_falls(_c)) continue;
             for (var _i = 0; _i < 2; _i++)
             {
                 var _x = from_side(_i, GODS_HOME + _c * 32 + 16);
@@ -283,7 +280,7 @@ function HissGods(_first) : HissEvent() constructor
             }
             if (_c mod 3 == 1) sound("smash");
         }
-        if (play_t == GODS_QUAKE)
+        if (t == GODS_QUAKE)
         {
             xmas_sfx("boom");
             rouse();
@@ -319,7 +316,6 @@ function HissGods(_first) : HissEvent() constructor
 
     static step_gods = function()
     {
-        if (play_t < GODS_QUAKE) return;
         ride += ride_pace();
         head_y = lerp(GODS_LOW, GODS_HIGH, 0.5 - 0.5 * dcos(ride));
 
@@ -347,7 +343,7 @@ function HissGods(_first) : HissEvent() constructor
         for (var _i = 0; _i < 2; _i++)
         {
             var _k = god_of(_i), _g = gods[_k];
-            doze(_g, _i);
+            doze(_g);
 
             // Furious. (It waits for a snake that isn't there.)
             if (_g.fury > 0) _g.fury--;
@@ -379,8 +375,8 @@ function HissGods(_first) : HissEvent() constructor
         }
     };
 
-    /// God _g, that looks at player _pid's side, falls asleep and wakes up.
-    static doze = function(_g, _pid)
+    /// God _g, that looks at a snake, falls asleep and wakes up.
+    static doze = function(_g)
     {
         _g.t--;
         if (_g.state == "sleep" && _g.t == GODS_STIR) sound("chat");
@@ -393,7 +389,7 @@ function HissGods(_first) : HissEvent() constructor
                 _g.t = GODS_YAWN;
                 break;
             case "yawn": _g.state = "sleep"; _g.t = GODS_SLEEP + irandom(GODS_SLEEP_MORE); break;
-            case "hit": _g.state = "awake"; cast_wait[_pid] = 0; break;
+            case "hit": _g.state = "awake"; break;
             default: _g.state = "awake"; _g.t = GODS_AWAKE + irandom(GODS_AWAKE_MORE); break;
         }
     };
@@ -435,7 +431,7 @@ function HissGods(_first) : HissEvent() constructor
     /// Snake _p's tongue and the gem of the god before it.
     static poke = function(_p)
     {
-        if (_p.tongue_t == 0 || _p.poked || turn_t > 0 || play_t < GODS_QUAKE) return;
+        if (_p.tongue_t == 0 || _p.poked || turn_t > 0) return;
         // (A shield if it's awake; if not, its diamond jumps out.)
         var _gx = gem_x(_p.pid), _gy = gem_y(), _k = god_of(_p.pid), _g = gods[_k];
         if (!on_tongue(_p, _gx, _gy, 11)) return;
@@ -475,9 +471,10 @@ function HissGods(_first) : HissEvent() constructor
         var _g = gods[_k];
         _g.state = "hit";
         _g.t = GODS_STUNG;
-        _g.cast = 0;
+        _g.cast = GODS_CAST_WARN + 1 - GODS_STUNG;
+        sound("charge");
         _g.up = true;
-        if (!_g.raged) _g.fury = GODS_GRUDGE;
+        if (!_g.raged) _g.fury = GODS_GRUDGE - GODS_WRATH;
     };
 
     static show_robbed = function(_p, _k)
@@ -626,16 +623,17 @@ function HissGods(_first) : HissEvent() constructor
                 break;
 
             case 2:
-                // The platform the snake is on, and two more.
+                // The platform the snake is on, and another one.
                 var _all = [];
                 for (var _i = 0; _i < array_length(plats); _i++) if (plats[_i].pid == _pid && holds(plats[_i])) array_push(_all, plats[_i]);
                 _all = array_shuffle(_all);
                 if (_p.ground && !is_undefined(_p.on) && _p.on.kind != "ledge") array_insert(_all, 0, _p.on);
-                for (var _i = 0, _n = 0; _i < array_length(_all) && _n < 3; _i++)
+                for (var _i = 0, _n = 0; _i < array_length(_all) && _n < 2; _i++)
                 {
                     var _l = _all[_i];
                     if (_l.fire > 0) continue;
-                    _l.fire = GODS_SMOKE + GODS_BURN;
+                    // (One beam after the other.)
+                    _l.fire = GODS_SMOKE + GODS_BURN + _n * 14;
                     // (It doesn't fall before the fire is out.)
                     _l.life = max(_l.life, _l.age + _l.fire + GODS_PLAT_WARN + 1);
                     _n++;
@@ -696,6 +694,22 @@ function HissGods(_first) : HissEvent() constructor
 
     static burning = function(_l) { return _l.fire > 0 && _l.fire <= GODS_BURN; };
 
+    /// How wide the beam of fire on platform _l is to each side; 0 if there's none (any more).
+    static beam_half = function(_l)
+    {
+        var _t = GODS_BURN - _l.fire;
+        return (_l.fire > 0 && _t >= 0 && _t < GODS_BEAM) ? min(_l.half, 44) * min(1, (GODS_BEAM - _t) / 14) : 0;
+    };
+
+    /// The beam on platform _l hits a snake above it, too.
+    static scorch = function(_l, _x)
+    {
+        var _p = snakes[_l.pid], _w = beam_half(_l);
+        if (_w == 0 || _p.out_t > 0 || _p.safe_t > 0 || winner >= 0 || abs(_p.x - _x) > _w + 6 || _p.y > _l.y) return;
+        if (guarded(_p, _p.x, _p.y - 40)) { if (_p.parry_flash == 0) parry_block(_p, _p.x, _p.y - 24); }
+        else blow(_p, 2, _p.x, _p.y - 8);
+    };
+
     // ---------- The platforms ----------
 
     static holds = function(_l) { return _l.age >= GODS_PLAT_POP && _l.age < _l.life; };
@@ -734,7 +748,6 @@ function HissGods(_first) : HissEvent() constructor
 
     static step_plats = function()
     {
-        if (play_t < GODS_QUAKE) return;
         for (var _i = array_length(plats) - 1; _i >= 0; _i--)
         {
             var _l = plats[_i], _x = from_side(_l.pid, _l.d);
@@ -747,7 +760,8 @@ function HissGods(_first) : HissEvent() constructor
             {
                 _l.fire--;
                 if (_l.fire > GODS_BURN && _l.fire mod 4 == 0) puff(_x + random_range(-_l.half, _l.half), _l.y, 1, make_colour_rgb(120, 100, 110), 1.6);
-                if (_l.fire == GODS_BURN) { sound("hiss"); puff(_x, _l.y, 12, xmas_god_colour(2), 3); }
+                if (_l.fire == GODS_BURN) { shake = max(shake, 16); xmas_sfx("boom"); sound("hiss"); puff(_x, _l.y, 26, make_colour_rgb(255, 170, 60), 4.4); }
+                scorch(_l, _x);
                 if (burning(_l) && _l.fire mod 7 == 0) puff(_x + random_range(-_l.half, _l.half), _l.y - 14, 1, make_colour_rgb(255, 170, 60), 1.6);
             }
             if (_l.age >= _l.life)
@@ -804,7 +818,7 @@ function HissGods(_first) : HissEvent() constructor
             var _good = _need ? _l.home_d + _half + random(110) : _far + random(160);
             if (_good > _most) { _most = _good; _best = _l; }
         }
-        plat_t[_pid] = (play_t < GODS_QUAKE + 90) ? 9 : (_need ? 22 : 40 + irandom(100));
+        plat_t[_pid] = (play_t < 90) ? 9 : (_need ? 22 : 40 + irandom(100));
         if (!is_undefined(_best)) array_push(plats, _best);
     };
 
@@ -823,13 +837,13 @@ function HissGods(_first) : HissEvent() constructor
     static plat_falls = function(_l) { array_push(rubble, { x: from_side(_l.pid, _l.d), y: _l.y, vx: 0, vy: 0, ang: 0, turn: random_range(-1.4, 1.4), tile: -1, half: _l.half, look: plat_look(_l) }); };
 
     /// What a snake or a thing on player _pid's side lands on, on its way down from _from to _to: a platform, or
-    /// ledge (its own ledge, or the floor). undefined if nothing. _hw: half as wide as it is.
+    /// ledge (its own ledge). undefined if nothing. _hw: half as wide as it is.
     static landing = function(_pid, _x, _hw, _from, _to)
     {
         // (At the end the loser has nothing left to stand on.)
         if (winner == 1 - _pid && end_t >= 40) return undefined;
         var _d = from_side(_pid, _x);
-        if ((_d - _hw < GODS_HOME || floor_at(_d)) && _from <= GODS_FLOOR + 0.5 && _to >= GODS_FLOOR) return ledge;
+        if (_d - _hw < GODS_HOME && _from <= GODS_FLOOR + 0.5 && _to >= GODS_FLOOR) return ledge;
         for (var _i = 0; _i < array_length(plats); _i++)
         {
             var _l = plats[_i];
@@ -849,17 +863,54 @@ function HissGods(_first) : HissEvent() constructor
         return (array_length(_can) > 0) ? _can[irandom(array_length(_can) - 1)] : undefined;
     };
 
+    /// The platform on player _pid's side that a diamond at (_x, _y) goes to: mostly one near there, less often one
+    /// further away, and never the ledge. It stays long enough.
+    static gem_plat = function(_pid, _x, _y)
+    {
+        var _time = GODS_GEM_FLY + 150, _good = linked(_pid), _can = [];
+        for (var _i = 1; _i < array_length(_good); _i++) if (holds(_good[_i]) && _good[_i].life - _good[_i].age > _time && _good[_i].kind != "crack" && _good[_i].fire == 0) array_push(_can, _good[_i]);
+        // (If none is good, any will do, cracked ice last; and if there's none at all, one comes.)
+        for (var _k = 0; _k < 2 && array_length(_can) == 0; _k++) for (var _i = 0; _i < array_length(plats); _i++) if (plats[_i].pid == _pid && (plats[_i].kind != "crack" || _k == 1)) array_push(_can, plats[_i]);
+        if (array_length(_can) == 0)
+        {
+            var _new = { pid: _pid, kind: "plain", d: 200, y: 470, home_d: 200, home_y: 470, half: 48, sway: 0, pace: 0, age: 0, life: GODS_PLAT_LIFE, fire: 0 };
+            array_push(plats, _new);
+            array_push(_can, _new);
+        }
+        var _way = [];
+        for (var _i = 0; _i < array_length(_can); _i++) array_push(_way, { on: _can[_i], far: point_distance(_x, _y, from_side(_pid, _can[_i].d), _can[_i].y) });
+        array_sort(_way, function(_a, _b) { return sign(_a.far - _b.far); });
+        var _all = 0, _n = array_length(_way);
+        for (var _i = 0; _i < _n; _i++) _all += power(GODS_GEM_NEXT, _i);
+        var _r = random(_all), _at = 0;
+        while (_at < _n - 1 && _r >= power(GODS_GEM_NEXT, _at)) { _r -= power(GODS_GEM_NEXT, _at); _at++; }
+        var _on = _way[_at].on;
+        _on.life = max(_on.life, _on.age + _time);
+        return _on;
+    };
+
+    /// Diamond _g flies from where it is to a platform.
+    static gem_flies = function(_g)
+    {
+        _g.on = gem_plat(_g.pid, _g.x, _g.y);
+        _g.off = random_range(-1, 1) * (_g.on.half - 12);
+        _g.from_x = _g.x;
+        _g.from_y = _g.y;
+        _g.age = 0;
+    };
+
     /// The diamond of god _god jumps out of its gem, to one of the platforms on player _pid's side.
     static drop_gem = function(_pid, _god, _x, _y)
     {
-        var _on = pick_plat(_pid, GODS_GEM_FLY + 150) ?? ledge;
-        array_push(things, { kind: "gem", pid: _pid, god: _god, x: _x, y: _y, from_x: _x, from_y: _y, on: _on, off: random_range(-1, 1) * (_on.half - 12), state: "fly", age: 0, vy: 0, pull: 0, life: GODS_GEM_LIFE });
+        var _g = { kind: "gem", pid: _pid, god: _god, x: _x, y: _y, state: "fly", vy: 0, pull: 0, life: GODS_GEM_LIFE };
+        gem_flies(_g);
+        array_push(things, _g);
     };
 
     /// Now and then both sides get the same thing, at the same time.
     static step_items = function()
     {
-        if (play_t < GODS_QUAKE || --item_t > 0) return;
+        if (--item_t > 0) return;
         var _ons = [pick_plat(0, 330), pick_plat(1, 330)];
         if (is_undefined(_ons[0]) || is_undefined(_ons[1])) { item_t = 20; return; }
         for (var _i = 0; _i < 2; _i++) put_item(_i, item_next, _ons[_i]);
@@ -888,6 +939,8 @@ function HissGods(_first) : HissEvent() constructor
             switch (_g.state)
             {
                 case "fly":
+                    // (Its platform is gone, as when cracked ice broke: on to another one.)
+                    if (_g.on.age >= _g.on.life && winner < 0) gem_flies(_g);
                     var _q = _g.age / GODS_GEM_FLY;
                     _g.x = lerp(_g.from_x, from_side(_g.pid, _g.on.d + _g.off), _q);
                     _g.y = lerp(_g.from_y, _g.on.y - 10, _q) - 4 * 84 * _q * (1 - _q);
@@ -1293,6 +1346,7 @@ function HissGods(_first) : HissEvent() constructor
         for (var _i = 0; _i < 2; _i++) draw_home(_i);
         draw_floor();
         for (var _i = 0; _i < array_length(plats); _i++) draw_plat(plats[_i]);
+        for (var _i = 0; _i < array_length(plats); _i++) if (plats[_i].fire > GODS_BURN - GODS_BEAM) draw_beam(plats[_i]);
         for (var _i = 0; _i < array_length(vines); _i++) draw_vine(vines[_i]);
         for (var _i = 0; _i < array_length(things); _i++) draw_thing(things[_i]);
         for (var _i = 0; _i < 2; _i++) draw_snake(snakes[_i]);
@@ -1341,7 +1395,7 @@ function HissGods(_first) : HissEvent() constructor
         {
             for (var _i = 0; _i < 2; _i++) if (!is_undefined(wrath[_i])) draw_wrath(_i);
         }
-        else if (play_t > GODS_QUAKE && play_t < GODS_QUAKE + 110) hud_text(320, 60, "THE GODS ARE AWAKE!", 0.8, fa_center, make_colour_rgb(255, 210, 90), min(1, (GODS_QUAKE + 110 - play_t) / 20));
+        else if (play_t < 110) hud_text(320, 60, "THE GODS ARE AWAKE!", 0.8, fa_center, make_colour_rgb(255, 210, 90), min(1, (110 - play_t) / 20));
     };
 
     /// Which god is furious on player _pid's side, and what it's up to.
@@ -1630,14 +1684,14 @@ function HissGods(_first) : HissEvent() constructor
         }
     };
 
-    /// The floor of the start, before it falls.
+    /// The floor, before it falls.
     static draw_floor = function()
     {
-        if (play_t > GODS_QUAKE + 60) return;
+        if (phase != "ready") return;
         for (var _c = 0; _c < floor_cols; _c++)
         {
-            if (play_t >= floor_falls(_c)) continue;
-            var _j = (play_t > 8) ? sin(play_t * 1.7 + _c * 2) * min(2.4, play_t * 0.04) : 0;
+            if (t >= floor_falls(_c)) continue;
+            var _j = (t > 14) ? sin(t * 1.7 + _c * 2) * min(2.4, (t - 14) * 0.08) : 0;
             for (var _i = 0; _i < 2; _i++)
             {
                 var _x = from_side(_i, GODS_HOME + _c * 32) - _i * 32;
@@ -1709,6 +1763,42 @@ function HissGods(_first) : HissEvent() constructor
         }
     };
 
+    /// The fire that comes out of the sky onto platform _l: first a thin ray that shows where, then the beam.
+    static draw_beam = function(_l)
+    {
+        if (winner >= 0) return;
+        var _x = from_side(_l.pid, _l.d), _left = _l.fire - GODS_BURN, _w = beam_half(_l), _y = _l.y + 2;
+        static _reds = [make_colour_rgb(255, 60, 10), make_colour_rgb(255, 140, 30), make_colour_rgb(255, 240, 180)];
+        gpu_set_blendmode(bm_add);
+        if (_left > 6)
+        {
+            draw_set_alpha((0.25 + 0.15 * sin(t * 0.6)) * min(1, (GODS_SMOKE + 14 - _left) / 12));
+            draw_glow(_x, 10, _reds[1], -20, _y);
+            draw_set_alpha(0.7);
+            draw_ellipse_colour(_x - 90, -44, _x + 90, 44, _reds[1], c_black, false);
+        }
+        else
+        {
+            // (On its way down.)
+            if (_left > 0) { _w = min(_l.half, 44); _y = lerp(_y, -20, _left / 7); }
+            _w *= 1 + 0.08 * sin(t * 1.9);
+            draw_set_alpha(0.9);
+            draw_glow(_x, _w * 1.5, _reds[0], -20, _y);
+            draw_glow(_x, _w, _reds[1], -20, _y);
+            draw_glow(_x + sin(t * 1.3) * 2, _w * 0.5, _reds[2], -20, _y);
+            draw_ellipse_colour(_x - _w * 2.2, _y - 30, _x + _w * 2.2, _y + 30, _reds[1], c_black, false);
+        }
+        draw_set_alpha(1);
+        gpu_set_blendmode(bm_normal);
+    };
+
+    /// Light from _y1 down to _y2, brightest at _x and gone _w to each side. (With bm_add.)
+    static draw_glow = function(_x, _w, _col, _y1, _y2)
+    {
+        draw_rectangle_colour(_x - _w, _y1, _x, _y2, c_black, _col, _col, c_black, false);
+        draw_rectangle_colour(_x, _y1, _x + _w, _y2, _col, c_black, c_black, _col, false);
+    };
+
     static draw_plat = function(_l)
     {
         if (winner == 1 - _l.pid && end_t >= 40) return;
@@ -1728,7 +1818,7 @@ function HissGods(_first) : HissEvent() constructor
             draw_set_alpha(1);
             gpu_set_blendmode(bm_normal);
         }
-        if (_l.fire > 0) _col = merge_colour(c_white, make_colour_rgb(255, 120, 70), burning(_l) ? 0.7 : 0.7 * (1 - (_l.fire - GODS_BURN) / GODS_SMOKE));
+        if (_l.fire > 0) _col = merge_colour(c_white, make_colour_rgb(255, 120, 70), burning(_l) ? 0.7 : 0.7 * max(0, 1 - (_l.fire - GODS_BURN) / GODS_SMOKE));
         draw_slab(plat_look(_l), _x, _l.y + _dy, _l.half, 0.6 + 0.4 * _in, 0, _col, _a);
         if (ice_t[_l.pid] > 0 && (ice_t[_l.pid] > 60 || (ice_t[_l.pid] div 6) mod 2 == 0))
         {

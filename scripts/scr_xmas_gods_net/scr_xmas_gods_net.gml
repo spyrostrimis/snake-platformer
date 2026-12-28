@@ -18,7 +18,7 @@
 /// Changing scr_xmas_gods: other numbers work online by themselves. Something new that one snake does to the other, or
 /// that is on one side of the column, needs its part here. In both cases raise NET_VERSION (scr_net) and XGODS_VERSION
 /// together, as both PCs must have the same rules.
-#macro XGODS_VERSION 10         // the oldest NET_VERSION that can play it
+#macro XGODS_VERSION 12         // the oldest NET_VERSION that can play it
 #macro XGODS_LATE 12            // the most steps the clock counts for a slow connection
 #macro XGODS_SKIP 4             // so many steps a clock here may be off before it's put right
 #macro XGODS_STATES ["awake", "yawn", "sleep", "hit"]
@@ -130,7 +130,6 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
     {
         if (is_host) { gods_step_gods(); return; }
         // The friend: only what goes on by itself. The rest comes from the host.
-        if (play_t < GODS_QUAKE) return;
         ride += ride_pace();
         head_y = lerp(GODS_LOW, GODS_HIGH, 0.5 - 0.5 * dcos(ride));
         if (turn_t > 0)
@@ -191,7 +190,7 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
     static read_column = function(_b)
     {
         // (While the host hasn't heard of this snake's last hit, its column is older than the one here. All must be read anyway.)
-        var _new = buffer_read(_b, buffer_u8) == (claims & 255) && phase == "go" && winner < 0 && play_t >= GODS_QUAKE;
+        var _new = buffer_read(_b, buffer_u8) == (claims & 255) && phase == "go" && winner < 0;
         var _ride = buffer_read(_b, buffer_f32), _quarter = buffer_read(_b, buffer_u8), _dir = buffer_read(_b, buffer_s8), _turn = buffer_read(_b, buffer_u8), _wait = buffer_read(_b, buffer_u16);
         if (_new)
         {
@@ -428,7 +427,7 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
     // (The host says when a treat comes, and each PC finds a place for its own.)
     step_items = function()
     {
-        if (is_host && play_t >= GODS_QUAKE && --item_t <= 0)
+        if (is_host && --item_t <= 0)
         {
             treat = item_next;
             send({ k: "treat", w: treat });
@@ -524,6 +523,9 @@ function HissGodsOnline(_first, _serial) : HissGods(_first) constructor
                 if (_kind != "gem") puff(_x, _y - 4, 14, thing_colour(_g), 2.4);
             }
             if (!is_undefined(_on)) _g.on = _on;
+            _g.off = _off;
+            _g.from_x = _fx;
+            _g.from_y = _fy;
             if (_state != _g.state)
             {
                 if (_g.state == "fly" && _state == "rest") { sound("select"); puff(_x, _y + 8, 6, thing_colour(_g), 1.8); }
