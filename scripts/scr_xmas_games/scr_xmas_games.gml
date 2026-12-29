@@ -444,8 +444,9 @@ function xmas_card(_x1, _y1, _x2, _y2, _on, _sky, _floor)
 /// straight down, more is to the right); _face: the way its head looks (1 right, -1 left); _frame:
 /// the head's (0, 1 blinks, 2 mouth open, 3 hurt); _angs: where it went in its last steps, so its body
 /// follows in the turns; _gap: from one piece to the next; _nod: how far down its nose points;
-/// _up: its tail is swung up over its back (0 to 1); _dig: its tail is in the snow, braking (0 to 1).
-function xmas_draw_snake(_who, _x, _y, _ang, _face = 1, _frame = 0, _scale = 1, _angs = undefined, _gap = 9, _nod = 28, _alpha = 1, _up = 0, _dig = 0)
+/// _up: its tail is swung up over its back (0 to 1); _dig: its tail is in the snow, braking (0 to 1); _fly: its
+/// hat streams behind it, at full speed (0 to 1).
+function xmas_draw_snake(_who, _x, _y, _ang, _face = 1, _frame = 0, _scale = 1, _angs = undefined, _gap = 9, _nod = 28, _alpha = 1, _up = 0, _dig = 0, _fly = 0)
 {
     var _sn = obj_game.xmas.snakes[_who], _t = obj_game.frame;
     var _n = 6, _px = [_x], _py = [_y];
@@ -472,9 +473,59 @@ function xmas_draw_snake(_who, _x, _y, _ang, _face = 1, _frame = 0, _scale = 1, 
     var _piece = function(_sn, _q, _tail, _alpha) { draw_sprite_ext(_tail ? _sn.tail : _sn.body, 0, _q.x, _q.y, _q.s, _q.s, 0, c_white, _alpha); };
     var _low = (_up > 0) ? 2 : _n;
     for (var _k = _low; _k >= 1; _k--) _piece(_sn, _pieces[_k], _k == _n, _alpha);
-    draw_sprite_ext(_sn.head, _frame, _x, _y - 3 * _scale, _face * _scale, _scale, -_nod * _face, c_white, _alpha);
+    draw_sprite_ext((_fly > 0) ? _sn.bare_head : _sn.head, _frame, _x, _y - 3 * _scale, _face * _scale, _scale, -_nod * _face, c_white, _alpha);
+    if (_fly > 0) xmas_draw_flying_hat(_who, _x, _y - 3 * _scale, _ang, _face, _scale, _nod, _alpha, _fly);
     // (Up in the air, the tail is over all the rest.)
     for (var _k = _low + 1; _k <= _n; _k++) _piece(_sn, _pieces[_k], _k == _n, _alpha);
+}
+
+/// The hat of a snake whose head is drawn at (_x, _y), flapping behind it in the wind: the same red or green hat, but
+/// its tip streams up the slope. (The rest as for xmas_draw_snake.)
+function xmas_draw_flying_hat(_who, _x, _y, _ang, _face, _scale, _nod, _alpha, _fly)
+{
+    var _t = obj_game.frame, _ink = make_colour_rgb(42, 26, 48);
+    // Where its brim is on the head: as in xmas_hat_sprite, turned and mirrored with it.
+    var _r = -_nod * _face, _lx = 1.5 * _face * _scale, _ly = -8.5 * _scale;
+    var _bx = _x + _lx * dcos(_r) + _ly * dsin(_r), _by = _y - _lx * dsin(_r) + _ly * dcos(_r) - abs(sin(_t * 0.4)) * 1.5 * _fly;
+    // The hat, from the brim to its tip, in waves that get bigger towards the end.
+    var _n = 9, _len = lerp(14, 42, _fly) * _scale, _hx = [], _hy = [], _hw = [];
+    for (var _i = 0; _i <= _n; _i++)
+    {
+        var _q = _i / _n, _w = sin(_t * 0.55 - _q * 5) * 7 * _q * _fly * _scale;
+        _hx[_i] = _bx - dsin(_ang) * _len * _q + dcos(_ang) * _w;
+        _hy[_i] = _by - dcos(_ang) * _len * _q - dsin(_ang) * _w;
+        _hw[_i] = lerp(10, 3, _q) * _scale;
+    }
+    var _light = (_who == 0) ? make_colour_rgb(255, 90, 90) : make_colour_rgb(79, 211, 106), _dark = (_who == 0) ? make_colour_rgb(184, 20, 44) : make_colour_rgb(18, 117, 58);
+    draw_set_alpha(_alpha);
+    for (var _l = 0; _l < 2; _l++)
+    {
+        draw_primitive_begin(pr_trianglestrip);
+        for (var _i = 0; _i <= _n; _i++)
+        {
+            var _w = _hw[_i] + ((_l == 0) ? 1.6 * _scale : 0);
+            draw_vertex_colour(_hx[_i] - dcos(_ang) * _w, _hy[_i] + dsin(_ang) * _w, (_l == 0) ? _ink : _light, _alpha);
+            draw_vertex_colour(_hx[_i] + dcos(_ang) * _w, _hy[_i] - dsin(_ang) * _w, (_l == 0) ? _ink : _dark, _alpha);
+        }
+        draw_primitive_end();
+    }
+    // Its bobble, and the brim.
+    var _turn = _face * (8 - _nod), _ex = dcos(_turn) * 9.5 * _scale, _ey = -dsin(_turn) * 9.5 * _scale;
+    for (var _l = 0; _l < 2; _l++)
+    {
+        draw_set_colour((_l == 0) ? _ink : c_white);
+        draw_circle(_hx[_n], _hy[_n], (5.4 - _l * 1.4) * _scale, false);
+    }
+    for (var _l = 0; _l < 2; _l++)
+    {
+        draw_set_colour((_l == 0) ? _ink : make_colour_rgb(240, 247, 255));
+        var _h = (4.2 - _l * 1.4) * _scale;
+        draw_circle(_bx - _ex, _by - _ey, _h, false);
+        draw_circle(_bx + _ex, _by + _ey, _h, false);
+        draw_line_width(_bx - _ex, _by - _ey, _bx + _ex, _by + _ey, _h * 2);
+    }
+    draw_set_alpha(1);
+    draw_set_colour(c_white);
 }
 
 /// The same snake on its snowboard, for a card.

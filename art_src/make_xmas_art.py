@@ -256,6 +256,14 @@ def present(f):
 for f in range(3): save(f"spr_xmas_present_{f}", 112, 96, f'<g transform="translate(8 2)">{present(f)}</g>')
 
 
+# The presents of the snowboard race: the colour tells what's in it (as spr_xmas_item): 0 red, a snowball; 1 yellow, a gust of speed; 2 blue, a blizzard.
+def racegift(f):
+    return present(0).replace("url(#gold)", "#fff").replace("url(#red)", ("url(#red)", "url(#gold)", "#2f6fe8")[f])
+
+
+for f in range(3): save(f"spr_xmas_racegift_{f}", 112, 96, f'<g transform="translate(8 2)">{racegift(f)}</g>')
+
+
 # ---------- Doors ----------
 def door(f):
     inner = '<path d="M8 64 V24 Q8 9 24 9 Q40 9 40 24 V64 Z" fill="#8a4a20" stroke="#2a1a30" stroke-width="2"/><path d="M16 12 V62 M24 9 V62 M32 12 V62" stroke="#5e2e10" stroke-width="1.6"/><rect x="18" y="38" width="12" height="11" rx="2" fill="url(#gold)" stroke="#2a1a30" stroke-width="1.6"/><path d="M20.5 38 V34 a3.5 3.5 0 0 1 7 0 V38" stroke="#2a1a30" stroke-width="2" fill="none"/>'
@@ -689,10 +697,14 @@ save("spr_xmas_log_0", 116, 34, f"""<rect x="10" y="9" width="96" height="20" rx
 <path d="M8 12 Q14 2 28 6 Q42 0 56 6 Q70 1 82 6 Q94 3 98 11 Q88 15 78 12 Q64 17 52 12 Q36 17 26 12 Q16 17 8 12 Z" fill="url(#snow)" stroke="#8fb4dc" stroke-width="1.1"/>""")
 save("spr_xmas_rock_0", 52, 42, f"""<path d="M4 38 L8 20 L20 8 L34 6 L45 18 L49 38 Z" fill="url(#rock)" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/><path d="M20 8 L24 22 L16 38 M24 22 L40 28" stroke="#28407a" stroke-width="1.6" fill="none"/>
 <path d="M9 19 L20 7 L34 5 L44 16 Q38 20 33 15 Q27 21 21 16 Q15 22 9 19 Z" fill="url(#snow)" stroke="#8fb4dc" stroke-width="1.1" stroke-linejoin="round"/>""")
-# A ramp from the front: the snow slopes up towards its lip, the nearest edge.
+# A ramp from the front: the snow slopes up towards its lip, the nearest edge. It's still being built: a small road sign with a
+# digging worker is painted on it.
 save("spr_xmas_ramp_0", 104, 62, f"""<path d="M6 38 L20 4 H84 L98 38 Z" fill="#dceeff" stroke="#5f8fd0" stroke-width="2" stroke-linejoin="round"/><path d="M6 38 H98 L94 57 Q52 63 10 57 Z" fill="url(#rock)" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>
 <path d="M4 36 H100 V42 Q90 48 82 42 Q70 49 60 42 Q48 49 38 42 Q26 49 18 42 Q10 47 4 42 Z" fill="#fff" stroke="#8fb4dc" stroke-width="1"/>
-<path d="M36 9 L52 17 L68 9 V15 L52 23 L36 15 Z M34 21 L52 29 L70 21 V27 L52 35 L34 27 Z" fill="#ff7a2a"/>""")
+<g transform="translate(52 20) scale(0.72)"><path d="M0 -12 L14 11 H-14 Z" fill="#ffc21a" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/><path d="M0 -12 L14 11 H-14 Z" fill="#ffc21a" stroke="#e2283c" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="-1.5" cy="-3.6" r="2.2" fill="{INK}"/><path d="M-3 -0.6 L-5 4.4 L-3 6.6 V9.4 M-5 4.4 L-6.8 9.4 M-3 0 L1 3 M-3.4 3 L4.4 7.4" stroke="{INK}" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.6 9.8 Q6 4.6 9.4 9.8 Z" fill="{INK}"/></g>""")
+# What holds the striped tape before it (the game draws the tape): smaller and thinner than the poles of the flags, its foot at (5, 28).
+save("spr_xmas_tapepole_0", 10, 31, f'<path d="M5 3 V27" stroke="{INK}" stroke-width="3.8" stroke-linecap="round"/><path d="M5 3 V27" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="5" cy="28" rx="4.4" ry="1.7" fill="#fff" stroke="#8fb4dc" stroke-width="0.9"/>')
 save("spr_xmas_icepatch_0", 176, 100, """<path d="M20 30 Q50 4 96 9 Q150 6 168 40 Q176 72 128 88 Q80 100 38 84 Q-4 62 20 30 Z" fill="url(#ice)" opacity="0.92"/><path d="M20 30 Q50 4 96 9 Q150 6 168 40 Q176 72 128 88 Q80 100 38 84 Q-4 62 20 30 Z" fill="none" stroke="#fff" stroke-width="3"/>
 <path d="M42 38 L70 22 M40 54 L92 24 M104 76 L146 46 M126 74 L150 58" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity="0.8"/><path d="M84 52 l14 8 l-4 12 M98 60 l16 -4" stroke="#4a9ad0" stroke-width="1.6" fill="none"/>""")
 

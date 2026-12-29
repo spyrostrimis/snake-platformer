@@ -90,6 +90,7 @@ function xmas_setup()
         got_gust: sfx_notes([1047, 1319, 1568, 2093, 2637, 3136], "square", 0.3, 0.1),
         got_storm: xmas_wind_sound(0.8, 0.5),
         storm: xmas_wind_sound(1.8, 0.7),
+        snip: sfx_notes([2100, 1100, 500], "saw", 0.12, 0.12),
         scrape: sfx_sweep(0, 0, "noise", 0.22, 0.3),
     };
     // A firework's sparks: far and slow to fall.
@@ -108,6 +109,7 @@ function xmas_setup()
     for (var _i = 0; _i < array_length(snakes); _i++)
     {
         var _s = variable_clone(snakes[_i], 0);
+        _s.bare_head = _s.head;
         _s.head = xmas_hat_sprite(_s.head, _i, 3, -15, 8, 0.78);
         _s.ball = xmas_hat_sprite(_s.ball, _i, 2, -22, 0, 0.8);
         array_push(xmas.snakes, _s);

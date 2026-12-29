@@ -15,7 +15,7 @@
 /// Changing scr_xmas_race: another slope, speeds and times work online by themselves. Something new that one snake
 /// does to the other needs its part here. In both cases raise NET_VERSION (scr_net) and XRACE_VERSION together,
 /// as both copies must have the same slopes.
-#macro XRACE_VERSION 6          // the oldest NET_VERSION that can play it
+#macro XRACE_VERSION 19         // the oldest NET_VERSION that can play it
 #macro XRACE_LATE 12            // the most steps a snake is moved on for news that was late
 #macro XRACE_VIEW_W 800         // what the whole screen shows of the slope
 #macro XRACE_NEAR 380           // the friend's snake is heard this far away
@@ -79,6 +79,7 @@ function HissRaceOnline(_first, _seed, _serial) : HissRace(_first, _seed) constr
     me = obj_game.my_pid;       // this PC's snake
     peer_tick = -1;             // the newest packet read
     view_w = XRACE_VIEW_W;
+    tags = true;
     var _peer = riders[1 - me];
     _peer.net_x = _peer.x;      // where the other PC says its snake is, moved on
     _peer.net_y = _peer.y;
@@ -239,6 +240,9 @@ function HissRaceOnline(_first, _seed, _serial) : HissRace(_first, _seed) constr
     race_break_man = break_man;
     break_man = function(_o) { send({ k: "man", x: round(_o.x), y: round(_o.y) }); race_break_man(_o); };
 
+    race_cut_tape = cut_tape;
+    cut_tape = function(_o, _at) { send({ k: "tape", x: round(_o.x), y: round(_o.y), a: _at }); race_cut_tape(_o, _at); };
+
     // The host decides who bumped into whom.
     race_meet = meet;
     meet = function() { if (is_host) race_meet(); };
@@ -281,6 +285,12 @@ function HissRaceOnline(_first, _seed, _serial) : HissRace(_first, _seed) constr
                 var _row = rows[clamp(_e.y div RACE_ROW, 0, array_length(rows) - 1)];
                 for (var _i = 0; _i < array_length(_row); _i++)
                     if (_row[_i].kind == "snowman" && abs(_row[_i].x - _e.x) < 2 && abs(_row[_i].y - _e.y) < 2) race_break_man(_row[_i]);
+                break;
+
+            case "tape":
+                var _row = rows[clamp(_e.y div RACE_ROW, 0, array_length(rows) - 1)];
+                for (var _i = 0; _i < array_length(_row); _i++)
+                    if (_row[_i].kind == "tape" && _row[_i].hit_t == 0 && abs(_row[_i].x - _e.x) < 2 && abs(_row[_i].y - _e.y) < 2) race_cut_tape(_row[_i], _e.a);
                 break;
 
             // ----- from the host -----
