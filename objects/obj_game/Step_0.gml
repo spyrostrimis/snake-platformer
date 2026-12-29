@@ -62,6 +62,9 @@ if (!_typing)
     }
 }
 
+// (The end of a Christmas game: the snow that leads to the credits takes over.)
+if (xmas_outro_step()) exit;
+
 switch (state)
 {
     case "title":
@@ -292,6 +295,7 @@ switch (state)
 
     case "credits":
         title_pan += 0.6;
+        if (xmas_credits_step(_menu)) break;
         if (_menu.ok || _menu.back) { play_sfx(sfx.select); state = "title"; menu_page = "main"; }
         break;
 
@@ -454,6 +458,7 @@ switch (state)
 
     case "gameover":
     case "victory":
+        if (xmas_victory_step(_enter)) break;
         if (_enter)
         {
             load_level(0, false);

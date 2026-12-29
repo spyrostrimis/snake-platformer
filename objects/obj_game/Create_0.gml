@@ -24,6 +24,7 @@ sfx = sfx_init();
 music_stream = -1;
 music_id = -1;
 music_file = "";
+music_hold = false;     // true: the tune that plays goes on, whatever play_music is asked for
 sound_on = true;        // M mutes and unmutes everything (the music keeps going, silently)
 
 // ---------- Options (keys, volumes, display, developer), saved in settings.ini ----------
@@ -53,8 +54,10 @@ play_sfx = function(_e)
 };
 
 /// Streams an Ogg file from the Included Files, if it is there (the album is not in the repo).
-play_music = function(_file)
+/// _repeat: false for a song that plays once, then silence.
+play_music = function(_file, _repeat = true)
 {
+    if (music_hold) return;
     if (_file == music_file && music_id != -1) return;
     stop_music();
     music_file = _file;
@@ -69,7 +72,7 @@ play_music = function(_file)
         audio_sound_loop_start(music_stream, _loop[0]);
         audio_sound_loop_end(music_stream, _loop[1]);
     }
-    music_id = audio_play_sound(music_stream, 10, true);
+    music_id = audio_play_sound(music_stream, 10, _repeat);
     if (!is_undefined(_loop))
     {
         audio_sound_loop_start(music_id, _loop[0]);

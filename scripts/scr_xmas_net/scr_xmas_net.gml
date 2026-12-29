@@ -673,6 +673,7 @@ function xmas_event_net_close()
     {
         xmas_event_net_carry_on();
         xmas_event_net_free();
+        play_music("mus_xmas.ogg");     // (an event may have had a song of its own)
         state = "online";
         online_mode = "room";
     }

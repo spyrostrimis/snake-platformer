@@ -97,6 +97,7 @@ function xmas_skate_net_step(_menu, _pause)
         }
         _g.over_t++;
         _g.move_bits();
+        xmas_skate_ending(_g);
         // (Not straight away: Enter's helpers, Space and A, are Jump too.)
         if (_g.over_t <= 70) return;
         if (_menu.back) { xmas_event_net_leave(_g); return; }

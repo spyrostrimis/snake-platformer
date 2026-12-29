@@ -46,7 +46,7 @@ function xmas_race_net_open(_first, _seed, _serial, _learn)
         xmas.race = new HissRaceOnline(_first, _seed, _serial);
         if (_learn) xmas.race.howto = xmas_race_howto(_first, my_pid);
         state = "xrace";
-        xmas_games_music(1.12);
+        stop_music();       // (its song comes at GO: see step_song)
     }
 }
 
@@ -58,6 +58,7 @@ function xmas_race_net_step(_menu, _pause)
         var _r = xmas.race;
         if (xmas_howto_net_step(_r, _menu)) return;
         if (xmas_event_net_paused(_r, _menu, _pause)) return;
+        _r.step_song();
         if (_r.phase != "over")
         {
             if (_pause) net_pause(true); else _r.step();

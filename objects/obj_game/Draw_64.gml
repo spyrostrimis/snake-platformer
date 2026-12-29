@@ -410,9 +410,11 @@ switch (state)
         body_text(320, 126, "Music: original tunes made for SNAGMAN by Can Dereli", make_colour_rgb(255, 230, 140), fa_center);
         body_text(320, 150, "The forest, the caverns, the beach and the sea, the volcano, the swamps,", c_white, fa_center);
         body_text(320, 168, "the boss fights, the title menu and the level-clear theme", c_white, fa_center);
+        body_text(320, 188, "\"Toyland Platformer\" and \"LT Taking its time\" by Spyros Trimis", make_colour_rgb(255, 230, 140), fa_center);
+        body_text(320, 206, "Christmas theme by Claude Code", make_colour_rgb(255, 230, 140), fa_center);
         body_text(320, 230, "All characters, levels and art are original, drawn in code.", _hint_col, fa_center);
         body_text(320, 248, "This game is free, made for fun.", _hint_col, fa_center);
-        body_text(320, 330, "Enter / Esc: back", _hint_col, fa_center);
+        body_text(320, 330, xmas_draw_credits() ? "Enter / Esc: on to WHERE TO?" : "Enter / Esc: back", _hint_col, fa_center);
         break;
 
     case "play":
@@ -699,6 +701,7 @@ switch (state)
         xmas_skate_draw();
         break;
 }
+xmas_outro_draw();
 
 // Online chat: the latest lines, and the box while typing.
 chat_draw();

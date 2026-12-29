@@ -21,15 +21,21 @@
 ///     obj_game Create     xmas_init
 ///     obj_game Step       xmas_menu_items, xmas_menu_step, xmas_snakes_step, xmas_games_menu_step,
 ///                         xmas_keys_back, xmas_online_back, xmas_room_step, xmas_race_step,
-///                         xmas_word_step, xmas_snow_step, xmas_gods_step, xmas_skate_step, xmas_event_net_idle
+///                         xmas_word_step, xmas_snow_step, xmas_gods_step, xmas_skate_step, xmas_event_net_idle,
+///                         xmas_victory_step, xmas_outro_step, xmas_credits_step
 ///     obj_player Step     xmas_snake_step
 ///     obj_game Draw GUI   xmas_menu_items, xmas_draw_title, xmas_menu_draw, xmas_snakes_draw, xmas_room_draw, xmas_draw_phrase,
 ///                         xmas_shown_word, xmas_draw_victory, xmas_games_menu_draw, xmas_race_draw,
-///                         xmas_word_draw, xmas_snow_draw, xmas_gods_draw, xmas_skate_draw
+///                         xmas_word_draw, xmas_snow_draw, xmas_gods_draw, xmas_skate_draw, xmas_draw_credits, xmas_outro_draw
 #macro XMAS_MODE "auto"
 #macro XMAS_MAX_WRONG 7         // the most wrong letters in Winter Wonderland
 #macro XMAS_SONG "snagman_mb.ogg"      // the song of the CHRISTMAS TIME screen (see xmas_song)
 #macro XMAS_SONG_GAIN 0.6       // it's recorded louder than the game's own tunes
+#macro XMAS_END_SONG "mus_toyland.ogg"     // the song of the ending (see "The ending"), played once
+#macro XMAS_END_WAIT 720        // steps the ending's results stay, before the credits come by themselves
+#macro OUTRO_RISE 100           // the snow on the way to the credits: steps it rises...
+#macro OUTRO_HOLD 20            // ... covers the whole screen...
+#macro OUTRO_FADE 90            // ... and clears again
 #macro TREE_NEEDS 5             // the ornaments the big tree needs
 #macro CANNON_FULL 90           // steps of holding Tongue that fill a snowball cannon's meter
 #macro CANNON_WAIT 50           // steps after a shot until the cannon can be charged again
@@ -55,7 +61,7 @@ function xmas_in_season()
 /// Sets Christmas up. Called by obj_game at the end of its Create event, before the title's level.
 function xmas_init()
 {
-    xmas = { on: xmas_in_season(), ready: false, playing: false, phrase: "", last: "", keep: undefined, pick: 0, row: 0 };
+    xmas = { on: xmas_in_season(), ready: false, playing: false, phrase: "", last: "", keep: undefined, pick: 0, row: 0, end_t: 0, outro: -1, credits: false };
     xmas_net_init();
     if (xmas.on) xmas_setup();
 }
@@ -161,6 +167,7 @@ function xmas_lend()
             next_word: next_word, unlock_word: unlock_word, say: say, boss_start: boss_start,
         };
         xmas.playing = true;
+        xmas.end_t = 0;
         levels = [rm_winter_wonderland];
         level_names = ["WINTER WONDERLAND"];
         snakes = xmas.snakes;
@@ -700,5 +707,172 @@ function xmas_draw_victory()
         hud_text(_x, 226, _p.skin.name + " " + string(_p.score_now), 0.5, fa_center, _p.skin.colour);
     }
     if ((_g.frame div 25) mod 2 == 0) hud_text(320, 284, "PRESS ENTER", 0.5, fa_center);
+    return true;
+}
+
+// ---------- The ending ----------
+//
+// After Winter Wonderland, and after the hockey match (the last level of the skating), XMAS_END_SONG plays, once. When
+// the results have been up for XMAS_END_WAIT steps, snow rises over the screen, and as it clears there are the credits
+// (the page ABOUT). From these, Enter or Esc goes to WHERE TO?. Online each PC does this by itself, still linked.
+
+/// Plays song _file from its beginning, once: then it's quiet.
+function xmas_song_once(_file)
+{
+    with (obj_game)
+    {
+        stop_music();
+        play_music(_file, false);
+    }
+}
+
+/// One step of the end of Winter Wonderland (obj_game). False if it isn't one: then it's the usual game's.
+function xmas_victory_step(_enter)
+{
+    with (obj_game)
+    {
+        if (!xmas.playing || state != "victory") return false;
+        xmas.end_t++;
+        if (xmas.end_t == 1) xmas_song_once(XMAS_END_SONG);
+        if (_enter || xmas.end_t >= XMAS_END_WAIT) xmas_outro_start();
+        return true;
+    }
+}
+
+/// The snow begins to rise.
+function xmas_outro_start()
+{
+    with (obj_game)
+    {
+        if (xmas.outro >= 0) return;
+        xmas.outro = 0;
+        xmas.outro_from = state;
+        xmas.outro_game = xmas.skate;
+        xmas_sfx("jingle");
+    }
+}
+
+/// One step of the snow (obj_game). True while it goes on: nothing else moves, and no key counts.
+function xmas_outro_step()
+{
+    with (obj_game)
+    {
+        if (state != "credits") xmas.credits = false;
+        if (xmas.outro < 0) return false;
+        // (Online, the host may have begun another game meanwhile.)
+        var _behind = xmas.outro > OUTRO_RISE;
+        if (state != (_behind ? "credits" : xmas.outro_from) || (!_behind && xmas.skate != xmas.outro_game)) { xmas.outro = -1; return false; }
+        xmas.outro++;
+        title_pan += 0.6;
+        if (xmas.outro == OUTRO_RISE + 1) xmas_outro_arrive();
+        if (xmas.outro >= OUTRO_RISE + OUTRO_HOLD + OUTRO_FADE) xmas.outro = -1;
+        return true;
+    }
+}
+
+/// Behind the snow: the game that was played goes, and the credits come. The song goes on.
+function xmas_outro_arrive()
+{
+    with (obj_game)
+    {
+        if (state == "victory")
+        {
+            music_hold = true;
+            load_level(0, false);
+            music_hold = false;
+        }
+        else
+        {
+            xmas_event_net_carry_on();
+            xmas_event_net_free();
+        }
+        state = "credits";
+        xmas.credits = true;
+    }
+}
+
+/// The snow, over everything else (obj_game's Draw GUI, 640 x 360): it rises with the snakes on top, then clears.
+function xmas_outro_draw()
+{
+    with (obj_game)
+    {
+        var _t = xmas.outro;
+        if (_t < 0) return;
+        var _white = make_colour_rgb(238, 245, 255);
+        var _clear = clamp((_t - OUTRO_RISE - OUTRO_HOLD) / OUTRO_FADE, 0, 1);
+        if (_t > OUTRO_RISE)
+        {
+            draw_set_colour(_white);
+            draw_set_alpha(1 - _clear * _clear * (3 - 2 * _clear));
+            draw_rectangle(-1, -1, 641, 361, false);
+            draw_set_alpha(1);
+        }
+        else
+        {
+            var _k = _t / OUTRO_RISE;
+            var _y = lerp(420, -70, _k * _k * (3 - 2 * _k));
+            // How high the snow is at _x: drift _d (0 the far one, 1 the near one).
+            var _top = function(_x, _d, _y, _t) { return _y - 26 * (1 - _d) + dsin(_x * 0.9 + _t * 1.6 + _d * 130) * 13 + dsin(_x * 2.3 - _t * 1.1 + _d * 70) * 5; };
+            for (var _d = 0; _d < 2; _d++)
+            {
+                // (Between the drifts, so the near one hides their necks.)
+                if (_d == 1) for (var _i = 0; _i < 2; _i++)
+                {
+                    var _sx = 225 + _i * 190, _f = (_i == 0) ? 1 : -1;
+                    var _slope = point_direction(_sx - 12, _top(_sx - 12, 1, _y, _t), _sx + 12, _top(_sx + 12, 1, _y, _t));
+                    draw_sprite_ext(xmas.snakes[_i].head, 2, _sx, _top(_sx, 1, _y, _t) - 24, _f * 2, 2, _slope, c_white, 1);
+                }
+                var _col = (_d == 0) ? make_colour_rgb(176, 204, 244) : _white;
+                draw_primitive_begin(pr_trianglestrip);
+                for (var _x = -8; _x <= 648; _x += 8)
+                {
+                    draw_vertex_colour(_x, _top(_x, _d, _y, _t), _col, 1);
+                    draw_vertex_colour(_x, 440, _col, 1);
+                }
+                draw_primitive_end();
+            }
+        }
+        // Flakes, thicker and thicker, then fewer again.
+        draw_set_colour(c_white);
+        draw_set_alpha(min(1, _t / 40) * (1 - _clear));
+        for (var _i = 0; _i < 90; _i++)
+        {
+            var _fx = (_i * 97 + dsin(_t * 2 + _i * 40) * 14) mod 640;
+            var _fy = (_i * 53 + _t * (1.6 + (_i mod 5) * 0.5)) mod 380 - 10;
+            draw_circle(_fx, _fy, 1.2 + (_i mod 4) * 0.6, false);
+        }
+        draw_set_alpha(1);
+    }
+}
+
+/// One step of the credits after the ending (obj_game). False if they were opened from the main menu.
+function xmas_credits_step(_menu)
+{
+    with (obj_game)
+    {
+        if (!xmas.credits) return false;
+        if (!_menu.ok && !_menu.back) return true;
+        xmas.credits = false;
+        xmas.note_t = 0;
+        if (net_mode != "")
+        {
+            // Still linked: WHERE TO? is a page of the room.
+            xmas.from_page = true;
+            xmas.room_page = "xmas_pick";
+            play_sfx(sfx.select);
+            state = "online";
+            online_mode = "room";
+        }
+        else menu_go("xmas_pick");
+        play_music("mus_xmas.ogg");
+        return true;
+    }
+}
+
+/// The lights over the credits after the ending. False if they were opened from the main menu.
+function xmas_draw_credits()
+{
+    if (!obj_game.xmas.credits) return false;
+    for (var _i = 0; _i < 4; _i++) xmas_lights(_i * 160, 4, _i * 160 + 160, 4, 14, 9);
     return true;
 }
