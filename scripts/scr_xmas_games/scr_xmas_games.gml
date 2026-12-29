@@ -192,7 +192,7 @@ function xmas_games_music(_pitch)
 /// pressed; _again(): starts another go; _free(): frees it, on the way back to the cards.
 function xmas_event_step(_ev, _menu, _pause, _again, _free)
 {
-    if (xmas_howto_step(_ev, _menu, _free)) return;
+    if (xmas_howto_step(_ev, _menu)) return;
     var _quit = false;
     var _unplugged = xmas_pad_missing(0) || xmas_pad_missing(1);    // (the event waits for the controller)
     if (_ev.paused)

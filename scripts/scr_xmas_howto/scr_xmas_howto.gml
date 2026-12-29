@@ -1,7 +1,7 @@
 /// HOW TO PLAY: the pages a Hiss-mas Game shows before it starts, once it was chosen on its card. Each page has the
 /// game itself playing in a window, over and over, with a few words under it and the keys at its sides, which light
 /// up as they are pressed in the window. Enter goes on, but only HOWTO_WAIT steps after a page has come, so nobody
-/// gets through it by hammering Enter. A rematch doesn't show them again.
+/// gets through it by hammering Enter. Esc skips them all and starts the game. A rematch doesn't show them again.
 ///
 /// To give a game these pages (see scr_xmas_snow_demo, the snowball duel's):
 ///  - its start function puts a HissHowTo in its howto, when it was started from its card;
@@ -9,12 +9,14 @@
 ///  - online, its step starts with if (xmas_howto_net_step(_ev, _menu)) return; (on one PC xmas_event_step does it),
 ///    and its start event says whether there are pages.
 #macro HOWTO_WAIT 150           // steps a page stays before Enter works (2.5 seconds)
+#macro HOWTO_SKIP 60            // ... and steps the first page stays before Esc does (1 second)
 #macro HOWTO_X 128              // the window with the game (640 x 360)
 #macro HOWTO_Y 46
 #macro HOWTO_W 384
 #macro HOWTO_H 216
 
-/// _name: the game's. _pages: [{ title, text: [lines], keys: [{ acts: [the keys], label }] }].
+/// _name: the game's. _pages: [{ title, text: [lines], keys: [{ acts: [the keys], label: [lines] }] }]. A pair of keys, left and
+/// right, can have an each: a word for the one away from the middle of the screen, and one for the one towards it.
 /// _demo(_page): makes the game that plays on a page: a struct with step(), draw_demo() (which fills HOWTO_W x HOWTO_H),
 /// and done (then it's made again), hint (a word in the window), quiet (no sounds), teacher (the player it shows)
 /// lit (steps each key still glows: left, right, jump, tongue, parry) and vain (a key that does nothing now, or "").
@@ -46,10 +48,20 @@ function HissHowTo(_name, _pages, _demo) constructor
             demo.quiet = true;
             loop_t = 0;
         }
-        if (!_menu.ok || passed) return false;
+        if (passed) return false;
+        if (_menu.back)
+        {
+            // (Only the first page waits a moment for that.)
+            if (at == 0 && t < HOWTO_SKIP) { early_t = 45; return false; }
+            obj_game.play_sfx(obj_game.sfx.select);
+            passed = true;
+            t = 0;
+            return true;
+        }
+        if (!_menu.ok) return false;
         if (t < HOWTO_WAIT) { early_t = 45; return false; }
         obj_game.play_sfx(obj_game.sfx.select);
-        if (at == array_length(pages) - 1) { passed = true; return true; }
+        if (at == array_length(pages) - 1) { passed = true; t = 0; return true; }
         at++;
         t = 0;
         loop_t = 0;
@@ -91,7 +103,7 @@ function HissHowTo(_name, _pages, _demo) constructor
         }
         else if ((obj_game.frame div 25) mod 3 != 0) hud_text(320, 316, xmas_hint_key("ENTER", "A") + ((at == _n - 1) ? ": PLAY!" : ": NEXT"), 0.5, fa_center, _gold);
         if (_online && friend_passed && !passed) body_text(320, 303, "Your friend is ready.", make_colour_rgb(160, 255, 140), fa_center);
-        body_text(320, 342, xmas_hint_key("Esc", "B") + ": back to " + ((_online && obj_game.xmas.room_page == "") ? "the room" : "the Hiss-mas Games"), _hint, fa_center);
+        body_text(320, 342, xmas_hint_key("Esc", "B") + (!passed ? ": skip this and play" : ": back to " + ((_online && obj_game.xmas.room_page == "") ? "the room" : "the Hiss-mas Games")), _hint, fa_center);
     };
 
     /// The window with the game in it, on a surface so nothing sticks out.
@@ -102,7 +114,7 @@ function HissHowTo(_name, _pages, _demo) constructor
         surface_set_target(surf);
         matrix_set(matrix_world, matrix_build(0, 0, 0, 0, 0, 0, 2, 2, 1));
         demo.draw_demo();
-        if (demo.hint != "") fit_text(HOWTO_W / 2, 12, demo.hint, 0.5, 200, make_colour_rgb(255, 230, 120));
+        if (demo.hint != "") fit_text(HOWTO_W / 2, 12, demo.hint, 0.5, 330, make_colour_rgb(255, 230, 120));
         // (It comes out of the dark, each time it begins.)
         if (loop_t < 16)
         {
@@ -132,14 +144,16 @@ function HissHowTo(_name, _pages, _demo) constructor
         hud_text(_x, 64, _sn.name, 0.32, fa_center, _sn.colour);
         for (var _i = 0; _i < array_length(_keys); _i++)
         {
-            var _k = _keys[_i], _n = array_length(_k.acts), _w = (_n > 1) ? 50 : 84;
+            var _k = _keys[_i], _n = array_length(_k.acts), _w = (_n > 1) ? 50 : 84, _each = variable_struct_exists(_k, "each");
             for (var _j = 0; _j < _n; _j++)
             {
                 // (The other player stands on the other side: its left is the way the one in the window goes right.)
                 var _act = _k.acts[_j], _same = _act;
                 if (_pid != demo.teacher) { if (_act == "left") _same = "right"; else if (_act == "right") _same = "left"; }
                 draw_key(_x + (_j - (_n - 1) / 2) * 56, _y, _w, xmas_first_key(_ks, _act), demo.lit[$ _same] > 0, demo.vain == _same);
+                if (_each) fit_text(_x + (_j - (_n - 1) / 2) * 56, _y + 27, _k.each[(_act == "right") == (_pid == 0)], 0.27, 52, make_colour_rgb(255, 230, 120));
             }
+            if (_each) _y += 12;
             for (var _j = 0; _j < array_length(_k.label); _j++) fit_text(_x, _y + 27 + _j * 11, _k.label[_j], 0.27, 118, c_white);
             _y += 34 + array_length(_k.label) * 11;
         }
@@ -190,18 +204,10 @@ function xmas_howto_draw(_ev)
 }
 
 /// One step of the pages of event _ev, on one PC. False if it shows none (any more).
-/// _free(): frees the event, on the way back to the cards.
-function xmas_howto_step(_ev, _menu, _free)
+function xmas_howto_step(_ev, _menu)
 {
     if (is_undefined(_ev.howto)) return false;
-    if (_menu.back)
-    {
-        obj_game.play_sfx(obj_game.sfx.select);
-        xmas_howto_end(_ev);
-        _free();
-        xmas_games_back();
-    }
-    else if (_ev.howto.step(_menu)) xmas_howto_end(_ev);
+    if (_ev.howto.step(_menu)) xmas_howto_end(_ev);
     return true;
 }
 
@@ -212,7 +218,8 @@ function xmas_howto_net_step(_ev, _menu)
     if (is_undefined(_h)) return false;
     with (obj_game)
     {
-        if (_menu.back) { xmas_event_net_leave(_ev); return true; }
+        // (Esc while this player waits for the friend: not a moment after it skipped the pages.)
+        if (_menu.back && _h.passed && _h.t > HOWTO_SKIP) { xmas_event_net_leave(_ev); return true; }
         if (_h.step(_menu)) net_event({ t: "xw", k: "learnt", n: _ev.serial });
         if (net_mode != "host" || !_h.passed || !_h.friend_passed) return true;
         net_event({ t: "xw", k: "begin", n: _ev.serial });

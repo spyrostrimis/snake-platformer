@@ -86,6 +86,7 @@ function xmas_snow_draw() { if (!xmas_howto_draw(obj_game.xmas.duel)) obj_game.x
 function HissSnow(_first) : HissEvent() constructor
 {
     text_size = 1;              // how big the snakes' names and words are
+    dots = 30;                  // how many steps of a serve's flight are shown
     play_t = 0;                 // steps played: where the baskets are
     end_t = 0;                  // steps since a basket was full
     drop_t = 0;                 // ... and since the plank broke (0: not yet)
@@ -885,14 +886,14 @@ function HissSnow(_first) : HissEvent() constructor
         if (_p.serve_t > SNOW_SCOOP)
         {
             var _v = shot(_p), _x = _b[0], _y = _b[1], _vy = _v[1];
-            for (var _i = 1; _i <= 30; _i++)
+            for (var _i = 1; _i <= dots; _i++)
             {
                 _vy += SNOW_FALL;
                 _x += _v[0];
                 _y += _vy;
                 if (_i mod 3 != 0) continue;
-                draw_set_alpha(1 - _i / 36);
-                draw_circle(_x, _y, 3, false);
+                draw_set_alpha(1 - _i / (dots * 1.2));
+                draw_circle(_x, _y, 3 * text_size, false);
             }
             draw_set_alpha(1);
         }
