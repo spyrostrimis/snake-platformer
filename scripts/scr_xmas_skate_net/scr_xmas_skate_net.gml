@@ -19,7 +19,7 @@
 /// But a new variable that a step changes and needs again must be in the lists below (XSKATE_SNAKE and so on), or the friend's
 /// PC doesn't hear of it. In both cases raise NET_VERSION (scr_net) and XSKATE_VERSION together, as both copies
 /// must play the same way.
-#macro XSKATE_VERSION 18        // the oldest NET_VERSION that can play it
+#macro XSKATE_VERSION 21        // the oldest NET_VERSION that can play it
 #macro XSKATE_SPARE 1           // steps the friend's keys should be early...
 #macro XSKATE_TUNE 50           // ... and how many steps it looks at that, before it changes how far ahead it plays
 #macro XSKATE_STALL 45          // the most steps the friend's PC plays ahead of the host's news
@@ -47,7 +47,7 @@
 #macro XSKATE_PUD "x:f y:f z:f from_x:f from_y:f from_z:f to_x:f to_y:f fly:i age:i flip:i"
 #macro XSKATE_BALL "x:f y:f z:f vx:f vy:f vz:f from_x:f from_y:f from_z:f to_x:f to_y:f look:i age:i up:b hit_t:i"
 #macro XSKATE_MATCH "clock_t:i stop_t:i scorer:i zoom:f wipe:f lift:f crack:i"
-#macro XSKATE_PUCK "x:f y:f z:f vx:f vy:f vz:f state:e who:i turn:f spin:f by:i free_t:i shot:i"
+#macro XSKATE_PUCK "x:f y:f z:f vx:f vy:f vz:f state:e who:i turn:f spin:f by:i free_t:i shot:i lob:f"
 #macro XSKATE_REF "x:f y:f face:i up:i on:b walk:b"
 #macro XSKATE_KEEPER "x:f y:f cast_t:i save_t:i wall_cd:i freeze_cd:i chill_t:i in_t:i hold_t:i seen:i block:i slack:i show:f saves:i"
 #macro XSKATE_BUMBLE "x:f y:f hx:f hy:f h:f face:i state:e t:i cd:i p:i odd:i show:b no:i z:f roll:f say:s"

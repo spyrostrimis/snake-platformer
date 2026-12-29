@@ -5,11 +5,11 @@
 /// The snakes skate wherever they want. Each holds its stick, a candy cane, in its mouth, with its tongue round it. Player 1's goal
 /// is on the left, player 2's on the right.
 ///     Tongue with the puck: shoots, the longer it was held the harder; Up and Down choose the corner of the goal. Without the
-///         puck: hits it if it's there, or knocks it off the other snake's stick.
+///         puck: hits it if it's there, or knocks it off the other snake's stick. One shot in ten at the goal flies too high (HOCKEY_LOB).
 ///     Dash: a short sprint, that knocks the other snake over.
 ///     The puck: a candy-cane snake, curled up and hard as a peppermint.
 ///     The goalkeepers: two Krampuses, distant relatives of the Bumbles, taller than their goals, with belts and gloves in their snakes'
-///         colours. Now and then one rings his bell and raises a quick wall of frost in the way of a shot, or freezes his crease and the rival in it.
+///         colours. How much of what they reach they stop: HOCKEY_STOP and HOCKEY_FEET. Now and then one rings his bell and raises a quick wall of frost in the way of a shot, or freezes his crease and the rival in it.
 ///     The Bumbles: friendly baby yetis, who stand about. A snake that comes near gets a hug: it loses the puck, and is held for a
 ///         bit. A puck that comes near they grab, run about with, and kick away.
 /// Before the first match there's an intro (move_intro and draw_intro): the crowd fills the fair's stand, balloons lift the
@@ -42,8 +42,16 @@
 #macro HOCKEY_HARD 13.5                 // ... and of the hardest
 #macro HOCKEY_KEEP 44                   // a goalkeeper stops what comes this near...
 #macro HOCKEY_KEEP_V 2.4                // ... and is so fast
+#macro HOCKEY_STOP_HALF 1               // how much of what comes near he stops: of shots at half strength...
+#macro HOCKEY_STOP_FULL 0.93            // ... and of the hardest
+#macro HOCKEY_FEET 9                    // his weak point, so far to each side: between his feet...
+#macro HOCKEY_FEET_HALF 0.88            // ... he stops so much of the ones at half strength...
+#macro HOCKEY_FEET_FULL 0.71            // ... and of the hardest
+#macro HOCKEY_LOB 0.1                   // how many of the shots at a goal fly too high: onto its bar, or over it
 #macro HOCKEY_WALL 28                   // half a frost wall's width...
-#macro HOCKEY_WALL_X (152 * size)       // ... how far before the goal line it is...
+#macro HOCKEY_WALL_X (152 * size)       // ... how far before the goal line it is, at most...
+#macro HOCKEY_WALL_MID 0.58             // ... how often it comes, when it can, for a shot at the middle of the goal...
+#macro HOCKEY_WALL_POST 0.36            // ... and for one at a post...
 #macro HOCKEY_WALL_T 80                 // ... steps it stands...
 #macro HOCKEY_WALL_CD 480               // ... and steps until his next one, at least
 #macro HOCKEY_FREEZE 80                 // steps a snake is frozen...
@@ -82,7 +90,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
     wipe = _intro ? -40 : 1000; // the intro: how far the ice machine has got, on the screen
     lift = _intro ? 0 : 600;    // ... and how high the carousel is
     drop = [_intro ? 420 : 0, _intro ? 420 : 0];        // how high over the ice the goals still are
-    puck = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, state: "ref", who: -1, turn: 0, spin: 0, by: -1, free_t: 0, shot: 0, lob: 0 };   // state: free | snake | bumble | keeper | ref | net; who: which one
+    puck = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, state: "ref", who: -1, turn: 0, spin: 0, by: -1, free_t: 0, shot: 0, lob: 0 };   // state: free | snake | bumble | keeper | ref | net; who: which one; lob: how fast it falls, after a high shot (else 0)
     ref = { x: -118 * size, y: -HOCKEY_Y + 6, face: 1, up: 0, on: false, walk: false };
     keepers = [];
     bumbles = [];
@@ -391,11 +399,20 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
 
     static shoot = function(_p, _charge)
     {
-        var _q = min(1, _charge / HOCKEY_CHARGE), _a = _p.aim + random_range(-3, 3) * (1.2 - _q), _v = lerp(HOCKEY_SOFT, HOCKEY_HARD, _q);
+        var _q = min(1, _charge / HOCKEY_CHARGE), _a = _p.aim + random_range(-3, 3) * (1.2 - _q) + random_range(-2, 2) * max(0, _q * 2 - 1), _v = lerp(HOCKEY_SOFT, HOCKEY_HARD, _q);
         puck.state = "free";
         puck.vx = dcos(_a) * _v;
         puck.vy = dsin(_a) * _v;
         puck.vz = 0.8 + _q * 1.4;
+        puck.lob = 0;
+        // Some at the goal fly too high: right onto the bar, or over it. (So that it's about at its highest there.)
+        var _k = 1 - _p.pid * 2, _far = HOCKEY_GOAL - puck.x * _k;
+        if (_far > 50 && puck.vx * _k > 1 && abs(puck.y + puck.vy * _far / abs(puck.vx)) < HOCKEY_MOUTH && random(1) < HOCKEY_LOB)
+        {
+            var _z = choose(HOCKEY_HIGH, random_range(HOCKEY_HIGH + 26, HOCKEY_HIGH + 46)), _n = ln(1 - min(0.9, _far * 0.005 / abs(puck.vx))) / ln(0.995);
+            puck.lob = max(0.17, 2 * _z / (_n * _n));
+            puck.vz = _z / _n + puck.lob * (_n - 1) / 2;
+        }
         puck.by = _p.pid;
         puck.free_t = 0;
         puck.shot = ++crack;
@@ -475,6 +492,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
     {
         var _u = puck;
         _u.turn = (_u.turn + _u.spin + 720) mod 360;
+        if (_u.state != "free") _u.lob = 0;
         if (_u.state == "snake")
         {
             var _p = snakes[_u.who], _b = blade(_p), _wag = (_p.charge > 0) ? 0 : dsin(t * 11) * 7, _ox = _u.x, _oy = _u.y;
@@ -512,7 +530,21 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             sound("throw_");
             return;
         }
-        if (_u.state == "net") { _u.x += _u.vx; _u.y += _u.vy; _u.vx *= 0.8; _u.vy *= 0.8; _u.z = max(0, _u.z - 1); return; }
+        if (_u.state == "net")
+        {
+            // It flies into the net, which gives way, swings back, and keeps it.
+            var _k = sign(_u.x), _side = (_u.y < 0) ? -1 : 1, _back = abs(_u.x) - HOCKEY_GOAL - HOCKEY_DEEP + 4, _out = abs(_u.y) - HOCKEY_MOUTH + 8;
+            _u.free_t++;
+            _u.spin *= 0.9;
+            if (_back > 0) _u.vx -= _k * _back * 0.14;
+            if (_out > 0) _u.vy -= _side * _out * 0.14;
+            _u.vx *= (_u.vx * _k < 0) ? 0.6 : 0.93;
+            _u.vy *= (_out > 0 && _u.vy * _side < 0) ? 0.6 : 0.93;
+            _u.x += _u.vx;
+            _u.y += _u.vy;
+            _u.z = max(0, _u.z - 1.5);
+            return;
+        }
         if (_u.state != "free") return;
         _u.free_t++;
         var _v = point_distance(0, 0, _u.vx, _u.vy), _n = max(1, ceil(_v / 5));
@@ -528,7 +560,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
                 for (var _j = 0; _j < array_length(walls); _j++)
                 {
                     var _w = walls[_j];
-                    if (_w.age < 7 || abs(_u.y - _w.y) > HOCKEY_WALL + 6 || (_ox - _w.x) * (_u.x - _w.x) > 0 && abs(_u.x - _w.x) > 9) continue;
+                    if (_w.age < 4 || _u.z > 60 || abs(_u.y - _w.y) > HOCKEY_WALL + 6 || (_ox - _w.x) * (_u.x - _w.x) > 0 && abs(_u.x - _w.x) > 9) continue;
                     _u.x = _w.x + ((_ox < _w.x) ? -10 : 10);
                     _u.vx *= -0.6;
                     spray(_w.x, _u.y, 14, make_colour_rgb(190, 236, 255), 3, 12);
@@ -540,11 +572,17 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
                 }
             }
             if (crossed(_ox, _oy)) return;
-            if (keep_in(_u, 9, 0.75) > 2.5) { sound("rebound"); spray(_u.x, _u.y, 5, c_white, 2); }
+            if (keep_in(_u, 9, (_u.z > 40) ? 0.3 : 0.75) > 2.5) { sound("rebound"); spray(_u.x, _u.y, 5, c_white, 2); }
         }
         _u.z += _u.vz;
-        _u.vz -= 0.17;
-        if (_u.z <= 0) { _u.z = 0; _u.vz = (_u.vz < -1.4) ? -_u.vz * 0.35 : 0; }
+        _u.vz -= max(0.17, _u.lob);
+        if (netted(_u.x, _u.y))
+        {
+            // (Over the bar, and down on the net: it slides off behind.)
+            var _top = net_top(abs(_u.x) - HOCKEY_GOAL);
+            if (_u.z <= _top) { _u.z = _top; _u.vz = 0; _u.vx += sign(_u.x) * 0.4; }
+        }
+        if (_u.z <= 0) { _u.z = 0; _u.lob = 0; _u.vz = (_u.vz < -1.4) ? -_u.vz * 0.35 : 0; }
         var _slow = (_u.z > 0) ? 0.995 : 0.985;
         _u.vx *= _slow;
         _u.vy *= _slow;
@@ -568,7 +606,14 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
     /// True if (_x, _y) is in a goal, or in its net.
     static netted = function(_x, _y) { return abs(_x) > HOCKEY_GOAL && abs(_x) < HOCKEY_GOAL + HOCKEY_DEEP + 8 && abs(_y) < HOCKEY_MOUTH + 8; };
 
-    /// The puck went from (_ox, _oy) to where it is: into a goal, or off its posts, its sides or its back? True if it's a goal.
+    /// How high the net is, _in behind the goal line.
+    static net_top = function(_in)
+    {
+        var _q = clamp(_in / HOCKEY_DEEP, 0, 1);
+        return HOCKEY_HIGH * ((_q <= 0.6) ? lerp(1, 0.85, _q / 0.6) : lerp(0.85, 0, (_q - 0.6) / 0.4));
+    };
+
+    /// The puck went from (_ox, _oy) to where it is: into a goal, or off its posts, its bar, its sides or its back? True if it's a goal.
     static crossed = function(_ox, _oy)
     {
         var _u = puck;
@@ -578,20 +623,21 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             if (_a <= 0 && _b > 0)
             {
                 var _y = lerp(_oy, _u.y, _a / (_a - _b));
-                if (abs(_y) < HOCKEY_MOUTH - 5 && _u.z < HOCKEY_HIGH) { if (stop_t <= 0 && winner < 0) { goal(_k); return true; } }
+                if (abs(_y) < HOCKEY_MOUTH - 5 && _u.z < HOCKEY_HIGH - 8) { if (stop_t <= 0 && winner < 0) { goal(_k); return true; } }
                 else if (abs(_y) < HOCKEY_MOUTH + 9 && _u.state == "free")
                 {
-                    // The post!
+                    if (_u.z > HOCKEY_HIGH + 9) { _u.lob = max(_u.lob, 0.5); return false; }        // (over it)
+                    // The post, or the bar!
                     _u.x = _ox;
                     _u.y = _oy;
-                    _u.vx *= -0.65;
-                    _u.vy += ((_y < 0) ? -1 : 1) * random_range(0.6, 2.4);
+                    if (abs(_y) < HOCKEY_MOUTH - 5) { _u.vx *= -0.4; _u.vz = random_range(0.5, 2.5); _u.lob = 0.35; }
+                    else { _u.vx *= -0.65; _u.vy += ((_y < 0) ? -1 : 1) * random_range(0.6, 2.4); }
                     chime("bell");
                     spray(_u.x, _u.y, 10, make_colour_rgb(255, 230, 120), 3, 12);
                     return false;
                 }
             }
-            else if (_b > 0 && _b < HOCKEY_DEEP + 8 && abs(_u.y) < HOCKEY_MOUTH + 8 && (_a >= HOCKEY_DEEP + 8 || abs(_oy) >= HOCKEY_MOUTH + 8))
+            else if (_b > 0 && _b < HOCKEY_DEEP + 8 && abs(_u.y) < HOCKEY_MOUTH + 8 && _u.z < max(net_top(_b), HOCKEY_HIGH * 0.6) && (_a >= HOCKEY_DEEP + 8 || abs(_oy) >= HOCKEY_MOUTH + 8))
             {
                 if (_a >= HOCKEY_DEEP + 8) { _u.vx *= -0.5; _u.x = _k * (HOCKEY_GOAL + HOCKEY_DEEP + 9); }
                 else { _u.vy *= -0.5; _u.y = ((_oy < 0) ? -1 : 1) * (HOCKEY_MOUTH + 9); }
@@ -604,8 +650,9 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
     static goal = function(_k)
     {
         puck.state = "net";
-        puck.vx = clamp(puck.vx, -6, 6);
-        puck.vy *= 0.3;
+        puck.vx = _k * clamp(abs(puck.vx), 5, 9);
+        puck.vy = clamp(puck.vy, -5, 5);
+        puck.free_t = 0;
         if (!decides) return;
         var _i = (_k > 0) ? 0 : 1, _p = snakes[_i], _o = snakes[1 - _i];
         _p.goals++;
@@ -664,17 +711,18 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         if (_comes)
         {
             var _at = _u.y + _u.vy * (_far - 24) / abs(_u.vx);
-            if (abs(_at) < HOCKEY_MOUTH + 20) _to = clamp(_at, -HOCKEY_MOUTH + 12, HOCKEY_MOUTH - 12);
-            // A shot he can't reach: a wall of frost, sometimes.
+            // (Not quite the right place: it's another one for each shot.)
+            if (abs(_at) < HOCKEY_MOUTH + 20) _to = clamp(_at + 28 * dsin(_u.shot * 97), -HOCKEY_MOUTH + 12, HOCKEY_MOUTH - 12);
+            // A wall of frost, sometimes: more often for a shot at the middle. (Nearer to him, if the shot comes from near.)
             if (_g.seen != _u.shot && _u.shot > 0 && _u.by != _g.pid)
             {
                 _g.seen = _u.shot;
-                var _wy = _u.y + _u.vy * (_far - HOCKEY_WALL_X) / abs(_u.vx);
-                if (_g.wall_cd <= 0 && _far > HOCKEY_WALL_X + 40 && abs(_at) < HOCKEY_MOUTH + 6 && abs(_at - _g.y) > HOCKEY_KEEP && random(1) < 0.65)
+                var _run = abs(_u.vx) * 5, _wx = clamp(_far - _run, 50, HOCKEY_WALL_X);
+                if (_g.wall_cd <= 0 && _u.lob <= 0 && _far - _wx >= _run - 1 && abs(_at) < HOCKEY_MOUTH + 6 && random(1) < lerp(HOCKEY_WALL_MID, HOCKEY_WALL_POST, min(1, abs(_at) / (HOCKEY_MOUTH - 13))))
                 {
                     _g.wall_cd = HOCKEY_WALL_CD;
                     _g.cast_t = 34;
-                    array_push(walls, { x: _k * (HOCKEY_GOAL - HOCKEY_WALL_X), y: _wy, age: 0, k: _g.pid });
+                    array_push(walls, { x: _k * (HOCKEY_GOAL - _wx), y: _u.y + _u.vy * (_far - _wx) / abs(_u.vx), age: 0, k: _g.pid });
                     chime("magic");
                 }
             }
@@ -710,12 +758,22 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         tell(_rival, "BRRR!", make_colour_rgb(170, 230, 255), 60);
     };
 
-    /// Does goalkeeper _g stop the puck, which is on its way?
+    /// Does goalkeeper _g stop the puck, which is on its way? A slow one always; of the others some get past him, most of all between his feet.
     static stopped = function(_g)
     {
         var _u = puck, _in = HOCKEY_GOAL - _u.x * _g.k;
-        if (_g.slack > 0 || _u.vx * _g.k <= 0 || _in < 6 || _in > 36 || _u.z > 80 || abs(_u.y - _g.y) > HOCKEY_KEEP) return false;
-        if (point_distance(0, 0, _u.vx, _u.vy) > 6.5) { save(_g, false); return false; }
+        if (_g.slack > 0 || _u.vx * _g.k <= 0 || _in < 6 || _in > 36 || _u.z > 45 || abs(_u.y - _g.y) > HOCKEY_KEEP) return false;
+        var _v = point_distance(0, 0, _u.vx, _u.vy);
+        if (_v > 6.5)
+        {
+            var _feet = abs(_u.y + _u.vy * (_in - 24) / abs(_u.vx) - _g.y) < HOCKEY_FEET, _hard = clamp((_v - 10.5) / 1.5, 0, 1);
+            var _stops = _feet ? lerp(HOCKEY_FEET_HALF, HOCKEY_FEET_FULL, _hard) : lerp(HOCKEY_STOP_HALF, HOCKEY_STOP_FULL, _hard);
+            if (random(1) < lerp(1, _stops, clamp((_v - 7) / 1.5, 0, 1))) { save(_g, false); return false; }
+            // (Past him: he reaches for it, or it's through between his feet.)
+            _g.slack = 14;
+            if (!_feet) _g.save_t = 24;
+            return false;
+        }
         hold(_g);
         return true;
     };
@@ -1236,6 +1294,32 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         draw_line_width(_a[0], _a[1], _b[0], _b[1], _w * _a[2]);
     };
 
+    /// A line of the net. With the puck in it, it gives way to that, in so many _parts.
+    static strand = function(_p, _q, _parts)
+    {
+        if (puck.state != "net" || puck.x * _p[0] < 0) { bar(_p, _q, 1.2); return; }
+        var _last = give(_p);
+        for (var _i = 1; _i <= _parts; _i++)
+        {
+            var _u = _i / _parts, _next = give([lerp(_p[0], _q[0], _u), lerp(_p[1], _q[1], _u), lerp(_p[2], _q[2], _u)]);
+            bar(_last, _next, 1.2);
+            _last = _next;
+        }
+    };
+
+    /// Where the place _p of the net is, when the puck pushes it out: at the back, and at the side.
+    static give = function(_p)
+    {
+        var _in = abs(_p[0]) - HOCKEY_GOAL, _at = abs(puck.x) - HOCKEY_GOAL, _near = exp(-sqr((_p[2] - puck.z - 6) / 30)), _k = sign(_p[0]);
+        if (abs(_p[1]) < HOCKEY_MOUTH - 1)
+        {
+            var _push = max(0, _at + 22 - HOCKEY_DEEP) * exp(-sqr((_p[1] - puck.y) / 30)) * _near;
+            return [_p[0] + _k * _push * 1.5, _p[1], _p[2]];
+        }
+        var _side = sign(_p[1]), _out = max(0, puck.y * _side + 22 - HOCKEY_MOUTH) * exp(-sqr((_in - _at) / 22)) * _near, _back = max(0, _at + 22 - HOCKEY_DEEP) * exp(-sqr((_p[1] - puck.y) / 30)) * _near * clamp(_in / HOCKEY_DEEP, 0, 1);
+        return [_p[0] + _k * _back * 1.5, _p[1] + _side * _out * 1.5, _p[2]];
+    };
+
     /// A post or bar of the goal, striped like a candy cane.
     static cane = function(_p, _q)
     {
@@ -1261,8 +1345,8 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         draw_triangle(_a[0], _a[1], _c[0], _c[1], _d[0], _d[1], false);
         draw_set_colour(c_white);
         draw_set_alpha(0.75);
-        for (var _n = 0; _n <= 10; _n++) { var _y = lerp(-_m, _m, _n / 10); bar([_x, _y, _z + _h], [_x + _k * HOCKEY_DEEP * 0.6, _y, _z + _h * 0.85], 1.2); bar([_x + _k * HOCKEY_DEEP * 0.6, _y, _z + _h * 0.85], [_back, _y, _z], 1.2); }
-        for (var _n = 1; _n <= 6; _n++) { var _q = _n / 6; bar([_x + _k * HOCKEY_DEEP * (0.6 + 0.4 * _q), -_m, _z + _h * 0.85 * (1 - _q)], [_x + _k * HOCKEY_DEEP * (0.6 + 0.4 * _q), _m, _z + _h * 0.85 * (1 - _q)], 1.2); }
+        for (var _n = 0; _n <= 10; _n++) { var _y = lerp(-_m, _m, _n / 10); bar([_x, _y, _z + _h], [_x + _k * HOCKEY_DEEP * 0.6, _y, _z + _h * 0.85], 1.2); strand([_x + _k * HOCKEY_DEEP * 0.6, _y, _z + _h * 0.85], [_back, _y, _z], 6); }
+        for (var _n = 1; _n <= 6; _n++) { var _q = _n / 6; strand([_x + _k * HOCKEY_DEEP * (0.6 + 0.4 * _q), -_m, _z + _h * 0.85 * (1 - _q)], [_x + _k * HOCKEY_DEEP * (0.6 + 0.4 * _q), _m, _z + _h * 0.85 * (1 - _q)], 26); }
         draw_net_side(_x, -_m, _k, _z);
         draw_set_alpha(1);
         cane([_x, -_m, _z], [_x, -_m, _z + _h]);
@@ -1286,9 +1370,9 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         draw_set_colour(c_white);
         for (var _n = 1; _n <= 4; _n++)
         {
-            var _q = _n / 4, _top = (_q <= 0.6) ? lerp(1, 0.85, _q / 0.6) : lerp(0.85, 0, (_q - 0.6) / 0.4);
-            bar([_x + _k * HOCKEY_DEEP * _q, _y, _z], [_x + _k * HOCKEY_DEEP * _q, _y, _z + HOCKEY_HIGH * _top], 1.2);
-            bar([_x, _y, _z + HOCKEY_HIGH * (_n - 1) / 4], [_x + _k * HOCKEY_DEEP * (1 - (_n - 1) * 0.12), _y, _z + HOCKEY_HIGH * (_n - 1) / 4 * 0.85], 1.2);
+            var _q = _n / 4;
+            strand([_x + _k * HOCKEY_DEEP * _q, _y, _z], [_x + _k * HOCKEY_DEEP * _q, _y, _z + net_top(HOCKEY_DEEP * _q)], 5);
+            strand([_x, _y, _z + HOCKEY_HIGH * (_n - 1) / 4], [_x + _k * HOCKEY_DEEP * (1 - (_n - 1) * 0.12), _y, _z + HOCKEY_HIGH * (_n - 1) / 4 * 0.85], 6);
         }
         bar([_x, _y, _z + HOCKEY_HIGH], [_x + _k * HOCKEY_DEEP * 0.6, _y, _z + HOCKEY_HIGH * 0.85], 2);
         bar([_x + _k * HOCKEY_DEEP * 0.6, _y, _z + HOCKEY_HIGH * 0.85], [_x + _k * HOCKEY_DEEP, _y, _z], 2);
