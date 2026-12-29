@@ -2129,7 +2129,7 @@ def hockey():
     a(f'<path d="{hockey_path(26)}" fill="#a4b0ea"/><path d="{hockey_path()}" fill="url(#hockeyice)"/><g clip-path="url(#onhockey)">')
     for x, y, w, h, c, o in ((170, 262, 80, 40, "#ffcf80", 0.5), (790, 262, 80, 40, "#ffcf80", 0.5), (480, 215, 150, 18, "#b890ff", 0.5), (130, 380, 90, 70, "#5ad04a", 0.3), (830, 380, 90, 70, "#ff8a3a", 0.35), (480, 440, 260, 30, "#ffffff", 0.7)):
         a(f'<ellipse cx="{x}" cy="{y}" rx="{w}" ry="{h}" fill="{c}" opacity="{o}" filter="url(#soft)"/>')
-    # Under the ice: a big star of ice in the middle, the lines (the red one a candy cane), the circles, the creases.
+    # Under the ice: a big star of ice in the middle, the lines (the red one a candy cane), the circle, the creases.
     for k in range(6):
         b = lambda r, d: (r * math.cos(math.radians(k * 60 + d)), r * math.sin(math.radians(k * 60 + d)))
         a(flat([b(0, 0), b(9, 40), b(66, 5), b(72, 0), b(66, -5), b(9, -40)], "#7ab4ec", 'opacity="0.55"'))
@@ -2140,8 +2140,6 @@ def hockey():
         a(flat([(-5, y0), (5, y0 + 9), (5, y1 + 9), (-5, y1)], "#e2384e" if j % 2 else "#ffffff", 'opacity="0.85"'))
     for x in (-130, 130): a(flat([(x - 5, -HOCKEY_Y), (x + 5, -HOCKEY_Y), (x + 5, HOCKEY_Y), (x - 5, HOCKEY_Y)], "#3a72d8", 'opacity="0.75"'))
     a(flat_ring(0, 0, 80, 4, "#3a72d8", 'opacity="0.8"') + flat_ring(0, 0, 5, 10, "#c81e3c"))
-    for x in (-240, 240):
-        for y in (-150, 150): a(flat_ring(x, y, 50, 3, "#e2384e", 'opacity="0.65"') + flat_ring(x, y, 4, 8, "#e2384e", 'opacity="0.8"'))
     for k in (-1, 1):
         gx = k * HOCKEY_GOAL
         half = [(gx - k * HOCKEY_CREASE * math.cos(math.radians(d)), HOCKEY_CREASE * math.sin(math.radians(d))) for d in range(-90, 91, 6)]
@@ -2187,11 +2185,11 @@ def tuft(cx, cy, rx, ry, n, out, seed, fill="#f8fcff", edge=INK, w=4):
     return f'<path d="{" ".join(d)} Z" fill="{fill}" stroke="{edge}" stroke-width="{w}" stroke-linejoin="round"/>'
 
 
-# ... an arm (r: how much thicker than a Bumble's) and a foot.
-def fur_arm(x1, y1, xm, ym, x2, y2, fill="#eef6ff", line="#c4dcf6", paw="#f8fcff", palm="#8ab4e0", r=1):
+# ... a Bumble's arm, and a foot.
+def fur_arm(x1, y1, xm, ym, x2, y2):
     d = f"M{x1} {y1} Q{xm} {ym} {x2} {y2}"
-    return (f'<path d="{d}" stroke="{INK}" stroke-width="{27 * r + 8:g}" fill="none" stroke-linecap="round"/><path d="{d}" stroke="{fill}" stroke-width="{27 * r:g}" fill="none" stroke-linecap="round"/><path d="{d}" stroke="{line}" stroke-width="{27 * r:g}" fill="none" stroke-dasharray="3 9" opacity="0.7"/>'
-            + tuft(x2, y2, 14 * r, 14 * r, 9, 0.34, int(x2), paw) + f'<ellipse cx="{x2}" cy="{y2}" rx="{7 * r:g}" ry="{6.4 * r:g}" fill="{palm}"/>')
+    return (f'<path d="{d}" stroke="{INK}" stroke-width="35" fill="none" stroke-linecap="round"/><path d="{d}" stroke="#eef6ff" stroke-width="27" fill="none" stroke-linecap="round"/><path d="{d}" stroke="#c4dcf6" stroke-width="27" fill="none" stroke-dasharray="3 9" opacity="0.7"/>'
+            + tuft(x2, y2, 14, 14, 9, 0.34, int(x2)) + f'<ellipse cx="{x2}" cy="{y2}" rx="7" ry="6.4" fill="#8ab4e0"/>')
 
 
 def fur_foot(x, y, r=0, k=1):
@@ -2199,26 +2197,40 @@ def fur_foot(x, y, r=0, k=1):
 
 
 # Krampus, the goalkeepers, 330 x 330, facing right, the foot's middle at (140, 318): distant relatives of the Bumbles, tall, old and grumpy,
-# with horns, pointed ears, a grey beard, a bell, and a horse's tail for a stick. 0 to 2 pale, with a belt in Peto's green, 3 to 5 light brown,
-# with one in Sockee's orange: on guard, casting (the bell up high), saving (the tail low along the ice).
+# with small horns, a grey beard, a bell, a stick and goalkeeper's gloves. 0 to 2 with belt and gloves in Peto's green, 3 to 5 in Sockee's
+# orange: on guard, casting (the bell up high), saving (the stick low along the ice).
 def krampus(f):
-    pose, (fur, shade, line, belt) = f % 3, (("#f6eedf", "#eadfca", "#cdb994", "#46b43c"), ("#d9c2a4", "#ccb291", "#a58a68", "#e8762a"))[f // 3]
-    arm = lambda *p: fur_arm(*p, fill=shade, line=line, paw=fur, palm="#b98a70", r=1.25)
+    pose, (fur, shade, line, belt) = f % 3, ("#f6eedf", "#eadfca", "#cdb994", ("#46b43c", "#e8762a")[f // 3])
+    deep = ("#1e7a2c", "#a8480e")[f // 3]
 
-    def tail(x1, y1, xm, ym, x2, y2, w):        # the horse's tail: a wisp that gets wider and ends in three points
-        h = math.hypot(x2 - x1, y2 - y1); nx, ny = -(y2 - y1) / h, (x2 - x1) / h
-        p = lambda x, y, o, u=0: f"{x + nx * o + (x2 - x1) / h * u:.1f} {y + ny * o + (y2 - y1) / h * u:.1f}"
-        d = f"M{p(x1, y1, -5)} Q{p(xm, ym, -w * 1.2)} {p(x2, y2, -w)} L{p(x2, y2, -w * 0.35, -9)} L{p(x2, y2, 0, 7)} L{p(x2, y2, w * 0.4, -9)} L{p(x2, y2, w, -2)} Q{p(xm, ym, w * 1.2)} {p(x1, y1, 5)} Z"
-        return f'<path d="{d}" fill="#fff0c4" stroke="{INK}" stroke-width="4.6" stroke-linejoin="round"/>' + "".join(f'<path d="M{p(x1, y1, o * 0.3, 16)} Q{p(xm, ym, o)} {p(x2, y2, o * 0.9, -20)}" stroke="#dcb868" stroke-width="3.4" fill="none" stroke-linecap="round"/>' for o in (-w * 0.45, w * 0.45))
+    # An arm with a goalkeeper's glove: the blocker (a thick pad on the back of the hand), or the mitt, with its palm to us.
+    def arm(x1, y1, xm, ym, x2, y2, mitt=False, turn=None):
+        d = f"M{x1} {y1} Q{xm} {ym} {x2} {y2}"
+        r = math.degrees(math.atan2(y2 - ym, x2 - xm)) if turn is None else turn
+        o = f'<path d="{d}" stroke="{INK}" stroke-width="42" fill="none" stroke-linecap="round"/><path d="{d}" stroke="{shade}" stroke-width="34" fill="none" stroke-linecap="round"/><path d="{d}" stroke="{line}" stroke-width="34" fill="none" stroke-dasharray="3 9" opacity="0.7"/>'
+        o += f'<g transform="translate({x2} {y2}) rotate({r:.0f})" stroke="{INK}" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round">'
+        if mitt:
+            o += f'<path d="M-6 -20 Q-4 -40 14 -38 Q24 -36 22 -22 Q44 -28 50 -8 Q54 12 38 24 Q20 34 0 26 Q-14 18 -14 0 Q-14 -12 -6 -20 Z" fill="{belt}"/><path d="M6 -14 Q22 -20 33 -9 Q39 4 28 14 Q14 20 4 12 Q-3 0 6 -14 Z" fill="#fff" stroke-width="3.4"/><path d="M9 -6 H27 M8 5 H27" stroke="{belt}" stroke-width="4.4"/>'
+        else:
+            o += f'<path d="M22 -14 Q40 -16 40 -4 Q44 4 38 10 Q34 20 20 18 Z" fill="{deep}"/><rect x="-14" y="-25" width="42" height="50" rx="9" fill="{belt}"/><rect x="-6" y="-16" width="26" height="32" rx="5" fill="#fff" stroke-width="3.4"/><path d="M-1 -5 H15 M-1 5 H15" stroke="{belt}" stroke-width="4.4"/>'
+        return o + f'<rect x="-27" y="-22" width="17" height="44" rx="7" fill="#fff"/></g>'
+
+    # His stick, all in one piece: from its end, round the heel, to the tip of the blade, with tape in the snake's colour at both ends.
+    def stick(x1, y1, x2, y2, bx, by):
+        h, b = math.hypot(x2 - x1, y2 - y1), math.hypot(bx - x2, by - y2)
+        on = lambda u: f"{x2 + (x1 - x2) / h * u:.1f} {y2 + (y1 - y2) / h * u:.1f}"
+        at = lambda u: f"{x2 + (bx - x2) / b * u:.1f} {y2 + (by - y2) / b * u:.1f}"
+        whole, blade = f"M{x1} {y1} L{on(15)} Q{x2} {y2} {at(13)} L{bx} {by}", f"M{at(15)} L{bx} {by}"
+        line = lambda d, c, w, cap="round", more="": f'<path d="{d}" stroke="{c}" stroke-width="{w}" fill="none" stroke-linecap="{cap}" stroke-linejoin="round" {more}/>'
+        o = line(whole, INK, 23) + line(whole, "#e6ac62", 14) + line(f"M{on(h - 34)} L{on(20)}", "#c48a48", 3)
+        o += line(blade, "#fff", 14) + line(blade, belt, 14, "butt", 'stroke-dasharray="7 7"')
+        return o + line(f"M{x1} {y1} L{on(h - 26)}", belt, 14)
 
     bell = lambda x, y, k, r=0: f'<g transform="translate({x} {y}) rotate({r}) scale({k})"><circle cx="0" cy="20" r="6" fill="#8a5a24" stroke="{INK}" stroke-width="3.4"/><path d="M-17 18 Q-13 -6 -8 -12 H8 Q13 -6 17 18 Z" fill="#ffc832" stroke="{INK}" stroke-width="4.4" stroke-linejoin="round"/><path d="M-8 10 Q-6 -1 -4 -6" stroke="#fff2b0" stroke-width="4" fill="none" stroke-linecap="round"/></g>'
-    s = ""
-    if pose < 2: s += tail(40, 226, 24, 262, 18, 300, 15) + arm(72, 168, 34, 186, 42, 226)
-    s += (fur_foot(100, 306, 0, 1.3) + fur_foot(178, 306, 0, 1.3)) if pose < 2 else (fur_foot(84, 304, 10, 1.3) + fur_foot(190, 306, 0, 1.3))
-    # The ears and the horns, behind the head.
+    s = (fur_foot(100, 306, 0, 1.3) + fur_foot(178, 306, 0, 1.3)) if pose < 2 else (fur_foot(84, 304, 10, 1.3) + fur_foot(190, 306, 0, 1.3))
+    # The horns, behind the head.
     for k in (-1, 1):
-        s += f'<g transform="translate(140 0) scale({k} 1)"><path d="M56 128 Q74 96 106 92 Q102 128 66 150 Z" fill="{fur}" stroke="{INK}" stroke-width="4.6" stroke-linejoin="round"/><path d="M68 128 Q78 110 94 103 Q90 124 70 137 Z" fill="#f4b49c"/>'
-        s += f'<path d="M18 92 Q14 50 48 44 Q78 42 84 14 Q104 48 80 68 Q60 78 54 98 Z" fill="#8a6a78" stroke="{INK}" stroke-width="4.6" stroke-linejoin="round"/><path d="M24 68 Q40 66 53 82 M44 47 Q56 56 62 74 M68 41 Q80 48 88 58" stroke="{INK}" stroke-width="3.6" fill="none" stroke-linecap="round" opacity="0.55"/></g>'
+        s += f'<g transform="translate(140 0) scale({k} 1) translate(38 100) scale(0.6) translate(-36 -98)"><path d="M18 92 Q14 50 48 44 Q78 42 84 14 Q104 48 80 68 Q60 78 54 98 L50 116 L22 110 Z" fill="#8a6a78" stroke="{INK}" stroke-width="7.7" stroke-linejoin="round"/><path d="M24 68 Q40 66 53 82 M44 47 Q56 56 62 74 M68 41 Q80 48 88 58" stroke="{INK}" stroke-width="5.7" fill="none" stroke-linecap="round" opacity="0.55"/></g>'
     # The body and the head, one round shape as a Bumble's, with a few tufts of hair.
     s += tuft(140, 196, 80, 112, 40, 0.13, 11, fur)
     s += "".join(f'<path d="M{x} {y} q{dx} {dy} {dx * 0.2:.1f} {dy + 10}" stroke="{line}" stroke-width="4" fill="none" stroke-linecap="round"/>' for x, y, dx, dy in ((76, 196, 6, 10), (86, 216, 7, 8), (198, 200, 6, 10), (188, 220, 6, 8), (92, 276, 7, 8), (118, 284, 6, 7), (150, 282, 6, 8), (180, 272, 6, 9), (140, 268, 5, 6)))
@@ -2232,16 +2244,17 @@ def krampus(f):
     s += f'<path d="M106 164 Q140 174 174 164 Q174 {top + 14} 140 {top + 14} Q106 {top + 14} 106 164 Z" fill="#6a1024" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>' + "".join(f'<path d="M{x} {y} h12 v11 q-6 4 -12 0 Z" fill="#fff" stroke="{INK}" stroke-width="2.6"/>' for x, y in ((114, 167), (154, 167)))
     s += f'<path d="M138 158 Q116 146 98 156 Q88 162 80 156 Q86 178 108 174 Q126 172 138 160 Q152 172 172 174 Q194 178 200 156 Q192 162 182 156 Q164 146 142 158 Z" fill="#d4d8e4" stroke="{INK}" stroke-width="4.2" stroke-linejoin="round"/>'
     for x, d in ((116, 3), (164, -1)):
-        s += f'<circle cx="{x}" cy="122" r="18" fill="{"#c8f2ff" if pose == 1 else "#fff"}" stroke="{INK}" stroke-width="4.2"/><circle cx="{x + d + 2}" cy="124" r="8" fill="#3c8a5a"/><circle cx="{x + d + 2}" cy="124" r="4.4" fill="#111"/><circle cx="{x + d + 4}" cy="121" r="2.2" fill="#fff"/>'
+        s += f'<circle cx="{x}" cy="122" r="18" fill="#fff" stroke="{INK}" stroke-width="4.2"/><circle cx="{x + d + 2}" cy="124" r="8" fill="#8a5a24"/><circle cx="{x + d + 2}" cy="124" r="4.4" fill="#111"/><circle cx="{x + d + 4}" cy="121" r="2.2" fill="#fff"/>'
     y = 6 if pose == 1 else 0
     brow = f"M92 {102 - y} Q110 {96 - y} 131 {116 - y} M188 {102 - y} Q170 {96 - y} 149 {116 - y}"
     s += f'<path d="{brow}" stroke="{INK}" stroke-width="16" fill="none" stroke-linecap="round"/><path d="{brow}" stroke="#d4d8e4" stroke-width="8.4" fill="none" stroke-linecap="round"/>'
     s += f'<path d="M134 130 Q130 146 126 150 Q124 162 140 162 Q156 162 154 150 Q150 146 147 130 Z" fill="#ff8a3a" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><ellipse cx="135" cy="150" rx="4" ry="3" fill="#ffd0a0"/>'
     s += f'<path d="M132 88 Q120 66 134 62 M142 88 Q144 60 158 62 M137 86 Q134 64 144 54" stroke="{INK}" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M132 90 Q120 66 134 62 M142 90 Q144 60 158 62 M137 90 Q134 64 144 54" stroke="#d4d8e4" stroke-width="5.4" fill="none" stroke-linecap="round"/>'
-    # The arm in front. (Saving: both hands on the tail, which sweeps over the ice before it.)
-    if pose == 0: s += arm(208, 168, 246, 188, 236, 226)
-    if pose == 1: s += arm(206, 172, 264, 166, 274, 104) + bell(284, 62, 1.5, 16)
-    if pose == 2: s += tail(196, 232, 250, 254, 304, 298, 16) + arm(72, 176, 66, 246, 158, 226) + arm(208, 176, 244, 204, 206, 236)
+    # The arms, one with the stick. (Saving: both hands on it, and it sweeps over the ice before him.)
+    if pose < 2: s += stick(46, 128, 84, 304, 136, 310) + arm(78, 172, 22, 186, 66, 222, turn=62)
+    if pose == 0: s += arm(208, 168, 250, 184, 242, 222, True)
+    if pose == 1: s += bell(281, 48, 1.45, 194) + arm(206, 172, 264, 166, 272, 108, True)
+    if pose == 2: s += stick(122, 200, 262, 298, 316, 300) + arm(72, 176, 66, 246, 158, 226) + arm(208, 176, 250, 204, 208, 257, turn=120)
     return s
 
 
@@ -2294,10 +2307,14 @@ def referee(f):
 for f in range(3): save(f"spr_xmas_referee_{f}", 52, 56, referee(f))
 
 
-# A helmet, drawn over a snake's head at half this size: the head's middle is at (52, 52). 0 Peto's, 1 Sockee's.
+# A helmet, drawn over a snake's head at half this size: the head's middle is at (52, 52). 0 Peto's, 1 Sockee's,
+# in the colours of their goalkeepers' gloves.
 def helmet(f):
-    c, dark = (("#e2283c", "#8a0c24"), ("#2aa552", "#0c5a30"))[f]
-    return f"""<path d="M12 58 Q4 14 48 10 Q82 10 86 36 L62 36 Q48 34 44 48 L42 70 Q24 74 12 58 Z" fill="{c}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><path d="M14 40 Q22 16 48 14 Q74 15 80 32" stroke="#fff" stroke-width="6" fill="none" opacity="0.9"/><path d="M16 60 Q26 66 40 64" stroke="{dark}" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="30" cy="50" r="7" fill="{dark}" stroke="{INK}" stroke-width="2.6"/><circle cx="30" cy="50" r="2.4" fill="#ffd84a"/>
+    c, dark = (("#46b43c", "#1e7a2c"), ("#e8762a", "#a8480e"))[f]
+    shell = "M12 58 Q4 14 48 10 Q82 10 86 36 L62 36 Q48 34 44 48 L42 70 Q24 74 12 58 Z"
+    stripes = f'<path d="M17 72 Q8 22 48 20 Q74 20 84 40" stroke="#fff" stroke-width="17" fill="none"/><path d="M21 72 Q14 27 48 24 Q70 24 80 42 M13 72 Q3 17 48 15.4 Q78 16 88 38" stroke="{c}" stroke-width="3.6" fill="none"/>'
+    stripes = f'<clipPath id="shell{f}"><path d="{shell}"/></clipPath><g clip-path="url(#shell{f})">{stripes}</g>'
+    return f"""<path d="{shell}" fill="{c}"/>{stripes}<path d="{shell}" fill="none" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="30" cy="50" r="7" fill="{dark}" stroke="{INK}" stroke-width="2.6"/><circle cx="30" cy="50" r="2.4" fill="#ffd84a"/>
     <path d="M84 37 Q98 50 94 68 Q90 82 72 86 M42 70 Q54 84 72 86 M70 38 L74 85 M88 56 Q70 64 44 60 M92 72 Q72 78 52 78" stroke="{INK}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M84 37 Q98 50 94 68 Q90 82 72 86 M42 70 Q54 84 72 86 M70 38 L74 85 M88 56 Q70 64 44 60 M92 72 Q72 78 52 78" stroke="#e8eefc" stroke-width="2.2" fill="none" stroke-linecap="round"/>
     <circle cx="46" cy="9" r="7.6" fill="#fff" stroke="{INK}" stroke-width="3"/><circle cx="44" cy="7" r="2.6" fill="#dbe8fa"/>"""
 

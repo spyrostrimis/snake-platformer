@@ -8,8 +8,8 @@
 ///         puck: hits it if it's there, or knocks it off the other snake's stick.
 ///     Dash: a short sprint, that knocks the other snake over.
 ///     The puck: a candy-cane snake, curled up and hard as a peppermint.
-///     The goalkeepers: two Krampuses, distant relatives of the Bumbles, taller than their goals, with belts in their snakes' colours, and a horse's tail
-///         for a stick. Now and then one rings his bell and raises a quick wall of frost in the way of a shot, or freezes his crease and the rival in it.
+///     The goalkeepers: two Krampuses, distant relatives of the Bumbles, taller than their goals, with belts and gloves in their snakes'
+///         colours. Now and then one rings his bell and raises a quick wall of frost in the way of a shot, or freezes his crease and the rival in it.
 ///     The Bumbles: friendly baby yetis, who stand about. A snake that comes near gets a hug: it loses the puck, and is held for a
 ///         bit. A puck that comes near they grab, run about with, and kick away.
 /// Before the first match there's an intro (move_intro and draw_intro): the crowd fills the fair's stand, balloons lift the
@@ -1296,15 +1296,15 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
 
     static draw_keeper = function(_g)
     {
-        var _a = at(_g.x, _g.y), _s = _a[2] * 0.42, _pose = (_g.cast_t > 0) ? 1 : ((_g.save_t > 0) ? 2 : 0), _bob = (_pose == 0) ? dsin(t * 4 + _g.pid * 90) * 1.5 : 0;
+        var _a = at(_g.x, _g.y), _s = _a[2] * 0.357, _pose = (_g.cast_t > 0) ? 1 : ((_g.save_t > 0) ? 2 : 0), _bob = (_pose == 0) ? dsin(t * 4 + _g.pid * 90) * 1.5 : 0;
         draw_set_alpha(_g.show);
-        draw_shadow(_a[0], _a[1], 40 * _a[2], 0.32 * _g.show);
+        draw_shadow(_a[0], _a[1], 34 * _a[2], 0.32 * _g.show);
         if (_g.cast_t > 0)
         {
             // (From his bell.)
-            var _c = at(_g.x, _g.y, 112);
+            var _c = at(_g.x, _g.y, 96);
             gpu_set_blendmode(bm_add);
-            draw_circle_colour(_c[0] - _g.k * 60 * _a[2], _c[1], (30 + 8 * dsin(t * 30)) * _a[2], make_colour_rgb(90, 190, 255), c_black, false);
+            draw_circle_colour(_c[0] - _g.k * 50 * _a[2], _c[1], (26 + 7 * dsin(t * 30)) * _a[2], make_colour_rgb(90, 190, 255), c_black, false);
             gpu_set_blendmode(bm_normal);
         }
         draw_sprite_ext(spr_xmas_krampus, _g.pid * 3 + _pose, _a[0], _a[1] + 4 * _a[2], -_g.k * _s, _s * (1 + _bob * 0.006), (_pose == 2) ? _g.k * 5 : 0, c_white, _g.show);
