@@ -2353,6 +2353,43 @@ for f in range(8): save(f"spr_xmas_hisspuck_{f}", 84, 68, hisspuck(f))
 save("spr_xmas_iceblock_0", 120, 96, f"""<path d="M10 78 L16 22 L42 8 L84 6 L108 24 L112 76 L88 90 H34 Z" fill="#9adcff" opacity="0.5"/><path d="M10 78 L16 22 L42 8 L84 6 L108 24 L112 76 L88 90 H34 Z" fill="none" stroke="#3a86c8" stroke-width="4" stroke-linejoin="round"/><path d="M16 22 L44 32 L36 88 M44 32 L82 30 L108 24 M82 30 L90 88" stroke="#e8faff" stroke-width="3" fill="none" stroke-linejoin="round" opacity="0.9"/><path d="M52 42 L70 74 M62 40 L74 60 M22 36 L20 60" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.9"/>""")
 
 
+# The controller on the HOW TO PLAY pages, 236 x 176. 0: all of it, nothing lit. The others are single buttons in their places, which the game
+# lays over it (see draw_pad in scr_xmas_howto): 1 and 2 have A, Y, LT, RT and the cross, 3 and 4 have X, B, LB, RB and the left stick's cap,
+# so that none touches another one. 1 and 3 are in their colours, 2 and 4 pressed.
+def pad(f):
+    body = "M58 37 Q118 30 178 37 Q204 41 212 67 L228 130 Q234 166 208 166 Q194 164 180 142 Q172 130 158 130 L78 130 Q64 130 56 142 Q42 164 28 166 Q2 166 8 130 L24 67 Q32 41 58 37 Z"
+    look = 0 if f == 0 else 2 - f % 2
+    cap = lambda x, y, r, lit: f'<circle cx="{x}" cy="{y}" r="{r}" fill="{"#ffd23c" if lit else "#4a5488"}" stroke="{INK}" stroke-width="3"/><circle cx="{x}" cy="{y}" r="{r - 4.6}" fill="{"#ffe88c" if lit else "#626ea8"}"/><path d="M{x - r * 0.45} {y - r * 0.4} Q{x} {y - r * 0.75} {x + r * 0.45} {y - r * 0.4}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.7"/>'
+    word = lambda x, y, t, size, col: f'<text x="{x}" y="{y}" font-family="Comic Sans MS" font-weight="bold" font-size="{size}" text-anchor="middle" fill="{col}">{t}</text>'
+    one, two, out = f in (0, 1, 2), f in (0, 3, 4), ""
+    if one:
+        c, e, w = (("#8a94c0", "#c8d0ee", "#dfe5fa"), ("#ff9a3c", "#ffd8a8", "#fff"), ("#ffe05a", "#fff", "#7a3a00"))[look]
+        for x, t in ((50, "LT"), (186, "RT")): out += f'<path d="M{x - 23} 20 Q{x - 23} 2 {x} 2 Q{x + 23} 2 {x + 23} 20 Z" fill="{c}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/><path d="M{x - 18} 15 Q{x - 17} 6 {x - 9} 5.6" stroke="{e}" stroke-width="2.4" fill="none" stroke-linecap="round"/>' + word(x, 15.6, t, 12, w)
+    if two:
+        c, w = (("#aab2d8", "#eef1fd"), ("#ff9a3c", "#fff"), ("#ffe05a", "#7a3a00"))[look]
+        for x, t in ((52, "LB"), (184, "RB")): out += f'<rect x="{x - 29}" y="18" width="58" height="22" rx="7" fill="{c}" stroke="{INK}" stroke-width="3"/>' + word(x, 31, t, 12, w)
+    if f == 0:
+        # The body: snow white, shaded along its lower edge.
+        out += f'<path d="{body}" fill="#dfe6fa" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><path d="M60 42 Q118 36 176 42 Q198 45 206 66" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M12 134 Q8 160 28 161 Q40 159 53 139 Q62 125.4 78 125.4 H158 Q174 125.4 183 139 Q196 159 208 161 Q228 160 224 134" stroke="#aab6e2" stroke-width="5" fill="none" stroke-linecap="round"/>'
+        out += f'<circle cx="118" cy="58" r="10.6" fill="#e2283c" stroke="{INK}" stroke-width="2.6"/>' + star(118, 58.6, 7, sw=1)
+        out += "".join(f'<rect x="{x - 6}" y="77" width="12" height="7" rx="3.5" fill="#8a94c0" stroke="{INK}" stroke-width="2"/>' for x in (104, 132))
+        out += f'<circle cx="62" cy="71" r="20" fill="#aab6e2" stroke="{INK}" stroke-width="3"/><circle cx="62" cy="71" r="15" fill="#2c3260"/>'
+        out += f'<circle cx="148" cy="106" r="18" fill="#aab6e2" stroke="{INK}" stroke-width="3"/>' + cap(148, 106, 12.6, False)
+    else:
+        # (The body hides the lower edge of LB and RB.)
+        out = f'<mask id="padm{f}"><rect width="236" height="176" fill="#fff"/><path d="{body}" fill="#000" stroke="#000" stroke-width="4"/></mask><g mask="url(#padm{f})">{out}</g>'
+    if one: out += f'<path d="M82 88 H94 V100 H106 V112 H94 V124 H82 V112 H70 V100 H82 Z" fill="{("#626ea8", "#ff9a3c", "#ffe05a")[look]}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/><path d="M88 91 l3.6 5 h-7.2 Z M88 121 l3.6 -5 h-7.2 Z M73 106 l5 -3.6 v7.2 Z M103 106 l-5 -3.6 v7.2 Z" fill="{INK}" opacity="0.55"/>'
+    if f > 2: out += cap(62, 71, 14, f == 4)
+    for x, y, t, c, there in ((176, 88, "A", "#46c04a", one), (193, 71, "B", "#ee4048", two), (159, 71, "X", "#3c8cf0", two), (176, 54, "Y", "#ffc828", one)):
+        if not there: continue
+        if look == 2: out += f'<circle cx="{x}" cy="{y}" r="13" fill="#ffd23c" stroke="{INK}" stroke-width="1.6"/>'
+        out += f'<circle cx="{x}" cy="{y}" r="9.4" fill="{c if look else "#a2acd4"}" stroke="{"#fff" if look == 2 else INK}" stroke-width="2.4"/><path d="M{x - 5} {y - 4.6} Q{x} {y - 8} {x + 5} {y - 4.6}" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.6"/>' + word(x, y + 4.8, t, 13, "#fff" if look else "#e6eafa")
+    return out
+
+
+for f in range(5): save(f"spr_xmas_pad_{f}", 236, 176, pad(f))
+
+
 # ---------- Rendering ----------
 W = 1500
 cells, x, y, row = [], 2, 2, 0

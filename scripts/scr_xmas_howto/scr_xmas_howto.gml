@@ -142,21 +142,146 @@ function HissHowTo(_name, _pages, _demo) constructor
         var _x = (_pid == 0) ? 63 : 577, _y = 84;
         hud_text(_x, 50, _online ? "YOU" : "P" + string(_pid + 1), 0.4, fa_center, _sn.colour);
         hud_text(_x, 64, _sn.name, 0.32, fa_center, _sn.colour);
+        if (shows_pad(_pid)) { draw_pad(_pid, _ks, _x, _keys); return; }
         for (var _i = 0; _i < array_length(_keys); _i++)
         {
             var _k = _keys[_i], _n = array_length(_k.acts), _w = (_n > 1) ? 50 : 84, _each = variable_struct_exists(_k, "each");
             for (var _j = 0; _j < _n; _j++)
             {
-                // (The other player stands on the other side: its left is the way the one in the window goes right.)
-                var _act = _k.acts[_j], _same = _act;
-                if (_pid != demo.teacher) { if (_act == "left") _same = "right"; else if (_act == "right") _same = "left"; }
-                draw_key(_x + (_j - (_n - 1) / 2) * 56, _y, _w, xmas_first_key(_ks, _act), demo.lit[$ _same] > 0, demo.vain == _same);
+                var _act = _k.acts[_j];
+                draw_key(_x + (_j - (_n - 1) / 2) * 56, _y, _w, xmas_first_key(_ks, _act), glows(_pid, _act), demo.vain == _act);
                 if (_each) fit_text(_x + (_j - (_n - 1) / 2) * 56, _y + 27, _k.each[(_act == "right") == (_pid == 0)], 0.27, 52, make_colour_rgb(255, 230, 120));
             }
             if (_each) _y += 12;
             for (var _j = 0; _j < array_length(_k.label); _j++) fit_text(_x, _y + 27 + _j * 11, _k.label[_j], 0.27, 118, c_white);
             _y += 34 + array_length(_k.label) * 11;
         }
+    };
+
+    /// True if player _pid's side shows a controller: it plays with one, or both play with the keyboard, and it's
+    /// Sockee's (one side with keys is enough, so the pages show both ways to play).
+    static shows_pad = function(_pid)
+    {
+        var _online = obj_game.net_mode != "";
+        if (set_uses_pad((_online || _pid == 0) ? "p1" : "p2")) return true;
+        var _first = xmas_first_snake();
+        return !_online && ((_pid == 0) ? _first : 1 - _first) == 1 && !set_uses_pad((_pid == 0) ? "p2" : "p1");
+    };
+
+    /// The controller of player _pid (key set _ks), with the buttons for this page lit, and under it what they do.
+    static draw_pad = function(_pid, _ks, _x, _keys)
+    {
+        // Where the buttons are on spr_xmas_pad, and in which of its pictures: [left, top, width, height, picture].
+        static _at = {};
+        if (variable_struct_names_count(_at) == 0)
+        {
+            var _put = function(_to, _b, _where) { _to[$ string(_b)] = _where; };
+            _put(_at, gp_face1, [162, 74, 28, 28, 1]);
+            _put(_at, gp_face4, [162, 40, 28, 28, 1]);
+            _put(_at, gp_face3, [145, 57, 28, 28, 3]);
+            _put(_at, gp_face2, [179, 57, 28, 28, 3]);
+            _put(_at, gp_shoulderlb, [24, 0, 52, 17, 1]);
+            _put(_at, gp_shoulderrb, [160, 0, 52, 17, 1]);
+            _put(_at, gp_shoulderl, [20, 16, 64, 28, 3]);
+            _put(_at, gp_shoulderr, [152, 16, 64, 28, 3]);
+            _put(_at, gp_padl, [68, 98, 15, 16, 1]);
+            _put(_at, gp_padr, [93, 98, 15, 16, 1]);
+            _put(_at, gp_padu, [80, 86, 16, 15, 1]);
+            _put(_at, gp_padd, [80, 111, 16, 15, 1]);
+        }
+        var _px = _x - 59, _py = 80, _lean = 0, _y = 174;
+        draw_sprite_ext(spr_xmas_pad, 0, _px, _py, 0.5, 0.5, 0, c_white, 1);
+        for (var _i = 0; _i < array_length(_keys); _i++)
+        {
+            var _k = _keys[_i], _each = variable_struct_exists(_k, "each");
+            if (array_length(_k.acts) > 1)
+            {
+                // Left and right: the stick.
+                var _l = glows(_pid, "left"), _r = glows(_pid, "right");
+                _lean = _r - _l;
+                draw_stick(_x, _y + 10, _l, _r);
+                if (_each) for (var _j = 0; _j < 2; _j++) fit_text(_x + (_j * 2 - 1) * 40, _y + 3, _k.each[_j == (_pid == 0)], 0.27, 40, make_colour_rgb(255, 230, 120));
+            }
+            else
+            {
+                var _act = _k.acts[0], _list = obj_game.settings.pads[$ _ks][$ _act], _b = -1, _on = glows(_pid, _act), _vain = demo.vain == _act;
+                for (var _j = array_length(_list) - 1; _j >= 0; _j--) if (_list[_j] >= 0) _b = _list[_j];
+                var _w = _at[$ string(_b)];
+                if (!is_undefined(_w))
+                {
+                    draw_sprite_part_ext(spr_xmas_pad, _w[4] + _on, _w[0], _w[1], _w[2], _w[3], _px + _w[0] / 2, _py + _w[1] / 2, 0.5, 0.5, c_white, 1);
+                    if (_on && _vain) draw_cross(_px + (_w[0] + _w[2] / 2) / 2, _py + (_w[1] + _w[3] / 2) / 2, 8);
+                }
+                draw_pad_button(_x, _y + 10, _b, _on, _vain);
+            }
+            for (var _j = 0; _j < array_length(_k.label); _j++) fit_text(_x, _y + 23 + _j * 11, _k.label[_j], 0.27, 118, c_white);
+            _y += 29 + array_length(_k.label) * 11;
+        }
+        // The left stick's cap leans the way it's pushed.
+        draw_sprite_part_ext(spr_xmas_pad, (_lean != 0) ? 4 : 3, 45, 54, 34, 34, _px + 22.5 + _lean * 4, _py + 27, 0.5, 0.5, c_white, 1);
+    };
+
+    /// True while player _pid's button for _act is pressed in the window. (The other player stands on the other side:
+    /// its left is the way the one in the window goes right.)
+    static glows = function(_pid, _act)
+    {
+        if (_pid != demo.teacher) { if (_act == "left") _act = "right"; else if (_act == "right") _act = "left"; }
+        return demo.lit[$ _act] > 0;
+    };
+
+    /// Button _b of a controller, by itself: round if it's one of the four, in its colour.
+    static draw_pad_button = function(_x, _y, _b, _on, _vain)
+    {
+        var _col = make_colour_rgb(255, 154, 60), _name = pad_name(_b), _w = (string_length(_name) > 2) ? 26 : 15, _round = true;
+        switch (_b)
+        {
+            case gp_face1: _col = make_colour_rgb(70, 192, 74); break;
+            case gp_face2: _col = make_colour_rgb(238, 64, 72); break;
+            case gp_face3: _col = make_colour_rgb(60, 140, 240); break;
+            case gp_face4: _col = make_colour_rgb(255, 200, 40); break;
+            default: _round = false;
+        }
+        var _ink = make_colour_rgb(42, 26, 48), _gold = make_colour_rgb(255, 210, 60);
+        for (var _i = 0; _i < 3; _i++)
+        {
+            // Its edge, the ring that glows when it's pressed, and the button.
+            if (_i == 1 && !_on) continue;
+            draw_set_colour([_ink, _gold, _col][_i]);
+            var _d = [_on ? 2.6 : 1.4, 1.8, 0][_i];
+            if (_round) draw_circle(_x, _y, 8.6 + _d, false);
+            else draw_roundrect_ext(_x - _w - _d, _y - 8 - _d, _x + _w + _d, _y + 8 + _d, 10, 10, false);
+        }
+        draw_set_colour(c_white);
+        fit_text(_x, _y - 8, _name, 0.38, _w * 2 - 6, c_white);
+        if (_on && _vain) draw_cross(_x, _y, 11);
+    };
+
+    /// The stick by itself, with an arrow on each side; _l, _r: it's pushed that way.
+    static draw_stick = function(_x, _y, _l, _r)
+    {
+        var _ink = make_colour_rgb(42, 26, 48), _gold = make_colour_rgb(255, 210, 60), _on = _l || _r;
+        draw_set_colour(_ink);
+        draw_circle(_x, _y, 10, false);
+        draw_set_colour(make_colour_rgb(170, 182, 226));
+        draw_circle(_x, _y, 8.8, false);
+        draw_set_colour(_ink);
+        draw_circle(_x + (_r - _l) * 3, _y, 7.4, false);
+        draw_set_colour(_on ? _gold : make_colour_rgb(98, 110, 168));
+        draw_circle(_x + (_r - _l) * 3, _y, 6, false);
+        draw_set_colour(_l ? _gold : c_white);
+        draw_triangle(_x - 18, _y, _x - 12.5, _y - 5, _x - 12.5, _y + 5, false);
+        draw_set_colour(_r ? _gold : c_white);
+        draw_triangle(_x + 18, _y, _x + 12.5, _y - 5, _x + 12.5, _y + 5, false);
+        draw_set_colour(c_white);
+    };
+
+    /// A red cross: this does nothing now.
+    static draw_cross = function(_x, _y, _r)
+    {
+        draw_set_colour(make_colour_rgb(255, 40, 50));
+        draw_line_width(_x - _r, _y - _r, _x + _r, _y + _r, _r * 0.36);
+        draw_line_width(_x - _r, _y + _r, _x + _r, _y - _r, _r * 0.36);
+        draw_set_colour(c_white);
     };
 
     /// A key with _text on it; _on: it's pressed; _vain: that does nothing.

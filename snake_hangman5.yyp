@@ -437,6 +437,7 @@
     {"id":{"name":"spr_xmas_nightmare","path":"sprites/spr_xmas_nightmare/spr_xmas_nightmare.yy",},},
     {"id":{"name":"spr_xmas_noseorb","path":"sprites/spr_xmas_noseorb/spr_xmas_noseorb.yy",},},
     {"id":{"name":"spr_xmas_ornament","path":"sprites/spr_xmas_ornament/spr_xmas_ornament.yy",},},
+    {"id":{"name":"spr_xmas_pad","path":"sprites/spr_xmas_pad/spr_xmas_pad.yy",},},
     {"id":{"name":"spr_xmas_parlour","path":"sprites/spr_xmas_parlour/spr_xmas_parlour.yy",},},
     {"id":{"name":"spr_xmas_penguin","path":"sprites/spr_xmas_penguin/spr_xmas_penguin.yy",},},
     {"id":{"name":"spr_xmas_pepper","path":"sprites/spr_xmas_pepper/spr_xmas_pepper.yy",},},

@@ -130,14 +130,13 @@ function HissSnowDemo(_first, _me, _page) : HissSnow(_first) constructor
     snow_block = block;
     block = function(_p, _b) { snow_block(_p, _b); if (_p.pid == teacher) blocks++; };
 
-    // (The snake that defends its basket, blind, is shown over the snow: in the duel it's under it.)
+    // (While the snake defends its basket, blind, its shadow can be seen through the snow: in the duel it can't.)
     snow_cover = draw_cover;
     draw_cover = function(_p)
     {
         snow_cover(_p);
         if (_p.pid != teacher || snakes[1 - teacher].turn < 3) return;
-        draw_snake(_p);
-        for (var _i = 0; _i < array_length(balls); _i++) draw_ball(balls[_i]);
+        draw_shadow(_p);
     };
 
     static place = function(_p, _far)
@@ -187,6 +186,35 @@ function HissSnowDemo(_first, _me, _page) : HissSnow(_first) constructor
         if (page == SNOWTO.GOAL || (page == SNOWTO.SHIELD && blocks > 0) || (page == SNOWTO.BLIND && snakes[1 - teacher].turn == 3)) draw_mark(rigs[teacher], "GUARD IT!", make_colour_rgb(255, 150, 130), page != SNOWTO.GOAL);
         if (page == SNOWTO.POWER || page == SNOWTO.AIM) draw_power();
         if (is_slow()) hud_text(HOWTO_W / 2, HOWTO_H - 15, "SLOW MOTION", 0.28, fa_center, make_colour_rgb(190, 210, 255));
+    };
+
+    /// The shadow of snake _p, and those of the snowballs, on the snow that covers them, and only there.
+    static draw_shadow = function(_p)
+    {
+        // How much of it can be seen goes in the picture's alpha: nothing, but some where the snow is.
+        gpu_set_colorwriteenable(false, false, false, true);
+        gpu_set_blendenable(false);
+        draw_set_alpha(0);
+        draw_rectangle(-8, -8, SNOW_W + 8, SNOW_H + 8, false);
+        draw_set_alpha(1);
+        gpu_set_blendenable(true);
+        snow_cover(_p);
+        // All in one colour, without its edges' half-clear dots.
+        gpu_set_colorwriteenable(true, true, true, false);
+        gpu_set_blendmode_ext(bm_dest_alpha, bm_inv_dest_alpha);
+        gpu_set_alphatestenable(true);
+        gpu_set_alphatestref(100);
+        gpu_set_fog(true, make_colour_rgb(150, 172, 214), 0, 0);
+        draw_snake(_p);
+        for (var _i = 0; _i < array_length(balls); _i++) draw_ball(balls[_i]);
+        gpu_set_fog(false, c_white, 0, 0);
+        gpu_set_alphatestenable(false);
+        gpu_set_blendmode(bm_normal);
+        gpu_set_colorwriteenable(false, false, false, true);
+        gpu_set_blendenable(false);
+        draw_rectangle(-8, -8, SNOW_W + 8, SNOW_H + 8, false);
+        gpu_set_blendenable(true);
+        gpu_set_colorwriteenable(true, true, true, true);
     };
 
     /// An arrow at basket _m, with a word: over it, or _under it, where the snake doesn't jump in front of it.
