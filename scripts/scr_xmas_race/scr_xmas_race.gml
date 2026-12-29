@@ -41,13 +41,14 @@
 #macro RACE_BLIZ_TIME 180       // ... for so many steps
 #macro RACE_WAIT 900            // steps the second snake still has once the first is down
 
-/// Starts a race (obj_game), from its card or for another go.
-function xmas_race_start()
+/// Starts a race (obj_game), from its card (_learn: first it shows how it's played) or for another go.
+function xmas_race_start(_learn = false)
 {
     with (obj_game)
     {
         xmas_race_free();
         xmas.race = new HissRace(character, irandom(1000000));
+        if (_learn) xmas.race.howto = xmas_race_howto(character, 0);
         state = "xrace";
         xmas_games_music(1.12);
     }
@@ -59,6 +60,7 @@ function xmas_race_free()
     with (obj_game)
     {
         if (is_undefined(xmas.race)) return;
+        xmas_howto_end(xmas.race);
         for (var _i = 0; _i < 2; _i++) if (surface_exists(xmas.race.surf[_i])) surface_free(xmas.race.surf[_i]);
         xmas.race = undefined;
     }
@@ -72,7 +74,7 @@ function xmas_race_step(_menu, _pause)
 }
 
 /// Draws the race over the whole screen (obj_game's Draw GUI, 640 x 360).
-function xmas_race_draw() { obj_game.xmas.race.draw(); }
+function xmas_race_draw() { if (!xmas_howto_draw(obj_game.xmas.race)) obj_game.xmas.race.draw(); }
 
 /// A race. _first: player 1's snake (0 Peto, 1 Sockee); _seed: makes the slope, so the same number
 /// is the same slope.
@@ -81,6 +83,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
     seed = _seed;
     view_w = RACE_VIEW_W;       // how much of the slope a view is wide
     tags = false;               // whether the snakes' names are over them (online: YOU and FRIEND)
+    tag_size = 0.3;             // ... and how big those are
     end_t = 0;                  // steps since both were down
     first_t = 0;                // steps since the first one was
     surf = [-1, -1];
@@ -243,6 +246,8 @@ function HissRace(_first, _seed) : HissEvent() constructor
     };
 
     // ---------- Playing ----------
+
+    static chime = function(_name) { xmas_sfx(_name); };
 
     /// A word over snake _p's half.
     static tell = function(_p, _text, _col = c_white, _time = 70) { _p.note = _text; _p.note_t = _time; _p.note_col = _col; };
@@ -490,7 +495,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
                         }
                         break;
                     case "tape":
-                        if (_cross && _o.hit_t == 0 && _dx < RACE_TAPE && _p.z < 22) { cut_tape(_o, round(_p.x - _o.x)); xmas_sfx("snip"); }
+                        if (_cross && _o.hit_t == 0 && _dx < RACE_TAPE && _p.z < 22) { cut_tape(_o, round(_p.x - _o.x)); chime("snip"); }
                         break;
                     case "gate":
                         if (!_cross || _dx >= 46) break;
@@ -507,7 +512,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
                             // (A new one takes the old one's place. Each has a sound of its own.)
                             _p.item = _o.item;
                             _p.item_t = 40;
-                            xmas_sfx(["got_ball", "got_gust", "got_storm"][_p.item]);
+                            chime(["got_ball", "got_gust", "got_storm"][_p.item]);
                         }
                         break;
                 }
@@ -558,7 +563,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
     static send_storm = function(_p, _dir)
     {
         array_push(storms, { x: _p.x, y: _p.y, dir: _dir, to: 1 - _p.pid, life: 600, hit: false });
-        xmas_sfx("storm");
+        chime("storm");
     };
 
     /// Snake _p's tail, swung up, comes down into the snow: it brakes, and the snow flies back up the
@@ -580,7 +585,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
             array_push(clods, { x: _x, y: _y, vx: -dsin(_a) * _f, vy: -dcos(_a) * _f, life: irandom_range(20, 26), to: 1 - _p.pid });
         }
         puff(_x, _y, 9, c_white, 1.8);
-        xmas_sfx("scrape");
+        chime("scrape");
     };
 
     /// The thrown snow. In the other snake's face, it covers its view for a moment.
@@ -1234,7 +1239,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
         if (_in > 0) draw_dug(_x - dsin(_p.ang) * (55 + 8 * _in), _y - dcos(_p.ang) * (55 + 8 * _in), _in, _a);
         // (In a blizzard's cold.)
         if (_p.slow_t > 0) for (var _i = 0; _i < 6; _i++) draw_sprite_ext(spr_xmas_flake, 0, _x - _dx + dcos(t * 5 + _i * 60) * 24, _y - _z - _dy + dsin(t * 5 + _i * 60) * 30, 0.8, 0.8, t * 4, c_white, _a * min(1, _p.slow_t / 20));
-        if (tags) hud_text(_x - _dx * 4.7, _y - _z - _dy * 4.7 - 10, label(_p.pid), 0.3, fa_center, _skin.colour, _a);
+        if (tags) hud_text(_x - _dx * 4.7, _y - _z - _dy * 4.7 - 10, label(_p.pid), tag_size, fa_center, _skin.colour, _a);
     };
 
     /// The little hole a tail makes in the snow at (_x, _y), and the snow heaped up behind it.

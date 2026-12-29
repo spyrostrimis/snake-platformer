@@ -71,7 +71,7 @@ function xmas_net_init()
     new_game = function(_first_level = 0)
     {
         if (net_mode == "host" && state == "online" && xmas.room == XROOM_WORD) xmas_word_net_begin(_first_level);
-        else if (net_mode == "host" && state == "online" && xmas.room == XROOM_RACE) xmas_race_net_begin();
+        else if (net_mode == "host" && state == "online" && xmas.room == XROOM_RACE) xmas_race_net_begin(true);
         else if (net_mode == "host" && state == "online" && xmas.room == XROOM_SNOW) xmas_snow_net_begin(true);
         else if (net_mode == "host" && state == "online" && xmas.room == XROOM_GODS) xmas_gods_net_begin();
         else if (net_mode == "host" && state == "online" && xmas.room == XROOM_SKATE) xmas_skate_net_begin(_first_level);
@@ -738,7 +738,7 @@ function xmas_event_net_event(_e)
         switch (_e.k)
         {
             case "start": xmas_word_net_open(_e.c, _e.l, _e.w, _e.n, _e.f); break;
-            case "race": xmas_race_net_open(_e.c, _e.s, _e.n); break;
+            case "race": xmas_race_net_open(_e.c, _e.s, _e.n, _e.h); break;
             case "duel": xmas_snow_net_open(_e.c, _e.n, _e.h); break;
             case "heist": xmas_gods_net_open(_e.c, _e.n); break;
             case "skate": xmas_skate_net_open(_e.c, _e.l, _e.n, _e.r, _e.i); break;

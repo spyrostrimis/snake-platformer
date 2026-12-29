@@ -3,7 +3,7 @@
 /// up as they are pressed in the window. Enter goes on, but only HOWTO_WAIT steps after a page has come, so nobody
 /// gets through it by hammering Enter. Esc skips them all and starts the game. A rematch doesn't show them again.
 ///
-/// To give a game these pages (see scr_xmas_snow_demo, the snowball duel's):
+/// To give a game these pages (see scr_xmas_snow_demo, the snowball duel's, and scr_xmas_race_demo, the race's):
 ///  - its start function puts a HissHowTo in its howto, when it was started from its card;
 ///  - its draw function starts with if (xmas_howto_draw(_ev)) return;
 ///  - online, its step starts with if (xmas_howto_net_step(_ev, _menu)) return; (on one PC xmas_event_step does it),
@@ -18,8 +18,9 @@
 /// _name: the game's. _pages: [{ title, text: [lines], keys: [{ acts: [the keys], label: [lines] }] }]. A pair of keys, left and
 /// right, can have an each: a word for the one away from the middle of the screen, and one for the one towards it.
 /// _demo(_page): makes the game that plays on a page: a struct with step(), draw_demo() (which fills HOWTO_W x HOWTO_H),
-/// and done (then it's made again), hint (a word in the window), quiet (no sounds), teacher (the player it shows)
-/// lit (steps each key still glows: left, right, jump, tongue, parry) and vain (a key that does nothing now, or "").
+/// and done (then it's made again), hint (a word in the window), quiet (no sounds), teacher (the player it shows),
+/// mirrored (the other player stands on the other side, so what is left for one is right for the other), lit (steps each key
+/// on its pages still glows: left, right, down, jump, tongue, parry) and vain (a key that does nothing now, or "").
 function HissHowTo(_name, _pages, _demo) constructor
 {
     name = _name;
@@ -221,11 +222,11 @@ function HissHowTo(_name, _pages, _demo) constructor
         draw_sprite_part_ext(spr_xmas_pad, (_lean != 0) ? 4 : 3, 45, 54, 34, 34, _px + 22.5 + _lean * 4, _py + 27, 0.5, 0.5, c_white, 1);
     };
 
-    /// True while player _pid's button for _act is pressed in the window. (The other player stands on the other side:
-    /// its left is the way the one in the window goes right.)
+    /// True while player _pid's button for _act is pressed in the window. (Where the other player stands on the other
+    /// side, its left is the way the one in the window goes right.)
     static glows = function(_pid, _act)
     {
-        if (_pid != demo.teacher) { if (_act == "left") _act = "right"; else if (_act == "right") _act = "left"; }
+        if (demo.mirrored && _pid != demo.teacher) { if (_act == "left") _act = "right"; else if (_act == "right") _act = "left"; }
         return demo.lit[$ _act] > 0;
     };
 

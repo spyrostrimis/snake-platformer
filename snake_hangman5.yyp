@@ -188,6 +188,7 @@
     {"id":{"name":"scr_xmas_hockey","path":"scripts/scr_xmas_hockey/scr_xmas_hockey.yy",},},
     {"id":{"name":"scr_xmas_howto","path":"scripts/scr_xmas_howto/scr_xmas_howto.yy",},},
     {"id":{"name":"scr_xmas_net","path":"scripts/scr_xmas_net/scr_xmas_net.yy",},},
+    {"id":{"name":"scr_xmas_race_demo","path":"scripts/scr_xmas_race_demo/scr_xmas_race_demo.yy",},},
     {"id":{"name":"scr_xmas_race_net","path":"scripts/scr_xmas_race_net/scr_xmas_race_net.yy",},},
     {"id":{"name":"scr_xmas_race","path":"scripts/scr_xmas_race/scr_xmas_race.yy",},},
     {"id":{"name":"scr_xmas_skate_net","path":"scripts/scr_xmas_skate_net/scr_xmas_skate_net.yy",},},

@@ -19,7 +19,7 @@ function xmas_events()
             name: "DOWNHILL HISS", kind: "Snowboard race", tests: "SPEED",
             about: "First down the mountain wins! Go through the red flags, and do tricks off the ramps, to get faster.",
             room: XROOM_RACE,
-            start: function() { xmas_race_start(); },
+            start: function() { xmas_race_start(true); },
             keys: function(_ks)
             {
                 // (On a controller the left stick always works too.)

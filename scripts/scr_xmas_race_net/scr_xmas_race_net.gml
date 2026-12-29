@@ -15,7 +15,7 @@
 /// Changing scr_xmas_race: another slope, speeds and times work online by themselves. Something new that one snake
 /// does to the other needs its part here. In both cases raise NET_VERSION (scr_net) and XRACE_VERSION together,
 /// as both copies must have the same slopes.
-#macro XRACE_VERSION 19         // the oldest NET_VERSION that can play it
+#macro XRACE_VERSION 22         // the oldest NET_VERSION that can play it
 #macro XRACE_LATE 12            // the most steps a snake is moved on for news that was late
 #macro XRACE_VIEW_W 800         // what the whole screen shows of the slope
 #macro XRACE_NEAR 380           // the friend's snake is heard this far away
@@ -23,27 +23,28 @@
 /// True if the friend's copy of the game doesn't know this race (or has other slopes).
 function xmas_race_net_old() { return obj_game.net.peer_version < XRACE_VERSION; }
 
-/// The host starts a race: from the room, or another one.
-function xmas_race_net_begin()
+/// The host starts a race: from the room (_learn: first both see how it's played), or another one.
+function xmas_race_net_begin(_learn = false)
 {
     with (obj_game)
     {
         if (xmas_race_net_old()) { play_sfx(sfx.wrong); return; }
         xmas.event_serial++;
         var _seed = irandom(1000000);
-        net_event({ t: "xw", k: "race", n: xmas.event_serial, c: character, s: _seed });
-        xmas_race_net_open(character, _seed, xmas.event_serial);
+        net_event({ t: "xw", k: "race", n: xmas.event_serial, c: character, s: _seed, h: _learn });
+        xmas_race_net_open(character, _seed, xmas.event_serial, _learn);
     }
 }
 
 /// Both PCs: the race begins. _first: the host's snake.
-function xmas_race_net_open(_first, _seed, _serial)
+function xmas_race_net_open(_first, _seed, _serial, _learn)
 {
     with (obj_game)
     {
         xmas_event_net_carry_on();
         xmas_race_free();
         xmas.race = new HissRaceOnline(_first, _seed, _serial);
+        if (_learn) xmas.race.howto = xmas_race_howto(_first, my_pid);
         state = "xrace";
         xmas_games_music(1.12);
     }
@@ -55,6 +56,7 @@ function xmas_race_net_step(_menu, _pause)
     with (obj_game)
     {
         var _r = xmas.race;
+        if (xmas_howto_net_step(_r, _menu)) return;
         if (xmas_event_net_paused(_r, _menu, _pause)) return;
         if (_r.phase != "over")
         {

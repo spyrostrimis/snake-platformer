@@ -56,6 +56,7 @@ function HissSnowDemo(_first, _me, _page) : HissSnow(_first) constructor
 {
     page = _page;
     teacher = _me;              // the snake that shows it; the other one is its rival
+    mirrored = true;            // the two stand face to face
     clock = 0;                  // steps since it began
     ticks = 0;                  // ... counting those left out in slow motion
     rest_t = 0;                 // steps since everything was shown
