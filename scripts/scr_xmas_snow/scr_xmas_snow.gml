@@ -54,18 +54,23 @@
 #macro SNOW_SLIDE 20            // ... of which the snow slides off in the last ones...
 #macro SNOW_CLEAR 90            // ... and steps after it until it can be blinded again
 
-/// Starts a duel (obj_game), from its card or for a rematch.
-function xmas_snow_start()
+/// Starts a duel (obj_game), from its card (_learn: first it shows how it's played) or for a rematch.
+function xmas_snow_start(_learn = false)
 {
     with (obj_game)
     {
         xmas.duel = new HissSnow(character);
+        if (_learn) xmas.duel.howto = xmas_snow_howto(character, 0);
         state = "xsnow";
         xmas_games_music(1.1);
     }
 }
 
-function xmas_snow_free() { obj_game.xmas.duel = undefined; }
+function xmas_snow_free()
+{
+    xmas_howto_end(obj_game.xmas.duel);
+    obj_game.xmas.duel = undefined;
+}
 
 /// One step of the state "xsnow" (obj_game). _pause: P, Esc or Start was pressed.
 function xmas_snow_step(_menu, _pause)
@@ -75,11 +80,12 @@ function xmas_snow_step(_menu, _pause)
 }
 
 /// Draws the duel over the whole screen (obj_game's Draw GUI, 640 x 360).
-function xmas_snow_draw() { obj_game.xmas.duel.draw(); }
+function xmas_snow_draw() { if (!xmas_howto_draw(obj_game.xmas.duel)) obj_game.xmas.duel.draw(); }
 
 /// A duel. _first: player 1's snake (0 Peto, 1 Sockee), on the left.
 function HissSnow(_first) : HissEvent() constructor
 {
+    text_size = 1;              // how big the snakes' names and words are
     play_t = 0;                 // steps played: where the baskets are
     end_t = 0;                  // steps since a basket was full
     drop_t = 0;                 // ... and since the plank broke (0: not yet)
@@ -128,6 +134,9 @@ function HissSnow(_first) : HissEvent() constructor
 
     static key_set = function(_p) { return control_set(_p.pid, 2); };
     static controls = function(_p) { return read_controls(_p.pid, 2); };
+
+    static chime = function(_name) { xmas_sfx(_name); };
+    static award = function(_who) { xmas_games_won(_who); };
 
     static tell = function(_p, _text, _col = c_white, _time = 60) { _p.note = _text; _p.note_t = _time; _p.note_col = _col; };
 
@@ -293,7 +302,7 @@ function HissSnow(_first) : HissEvent() constructor
             _p.let_go = false;
             _p.facing = _p.side;
             _p.hit_t = 0;
-            xmas_sfx("scrape");
+            chime("scrape");
             return;
         }
         _p.serve_t++;
@@ -489,7 +498,7 @@ function HissSnow(_first) : HissEvent() constructor
         _m.glow = 40;
         _m.shake = 45;
         puff(_m.x, _m.y, 18, make_colour_rgb(255, 230, 120), 3);
-        xmas_sfx("jingle");
+        chime("jingle");
         sound("smash");
         tell(_p, (_m.n >= SNOW_FILL) ? "FULL!" : ((_m.n == SNOW_FILL - 1) ? "ONE MORE!" : "GOT IT!"), make_colour_rgb(255, 230, 120), 70);
         if (_m.n < SNOW_FILL) { tell(snakes[_m.pid], (_m.n == SNOW_FILL - 1) ? "IT'S BREAKING!" : "CRACK!", make_colour_rgb(255, 150, 130), 50); return; }
@@ -554,14 +563,14 @@ function HissSnow(_first) : HissEvent() constructor
         _m.door = min(96, _m.door + 13);
         if (drop_t > 4) _m.snow = max(0, _m.snow - 0.03);
         if (_m.snow > 0) repeat (4) array_push(chunks, { x: _m.crate + random_range(-46, 46), y: SNOW_RAIL + random_range(4, 24), vx: random_range(-0.7, 0.7), vy: random_range(3, 7), r: random_range(6, 17) });
-        if (drop_t == 26) { shake = 26; xmas_sfx("boom"); sound("splash"); puff(_p.x, SNOW_FLOOR - 20, 50, c_white, 6); }
+        if (drop_t == 26) { shake = 26; chime("boom"); sound("splash"); puff(_p.x, SNOW_FLOOR - 20, 50, c_white, 6); }
         if (drop_t >= 26) _p.buried = min(1, _p.buried + 0.05);
         if (drop_t == 62) sound("pop");
         // Sparks for the winner.
         if (drop_t > 50 && drop_t mod 14 == 0) puff(snakes[winner].x + random_range(-90, 90), random_range(200, 380), 16, make_colour_hsv(irandom(255), 170, 255), 4);
         if (drop_t < 190) return;
         phase = "over";
-        xmas_games_won(snakes[winner].who);
+        award(snakes[winner].who);
     };
 
     // ---------- The body ----------
@@ -627,7 +636,8 @@ function HissSnow(_first) : HissEvent() constructor
 
     // ---------- Drawing ----------
 
-    static draw = function()
+    /// The duel itself, without the scores and the menus (640 x 360).
+    static draw_world = function()
     {
         var _m = matrix_get(matrix_world), _s = 640 / SNOW_W;
         var _ox = (shake > 0 && !paused) ? random_range(-1, 1) * shake * 0.12 : 0, _oy = (shake > 0 && !paused) ? random_range(-1, 1) * shake * 0.12 : 0;
@@ -651,6 +661,11 @@ function HissSnow(_first) : HissEvent() constructor
         for (var _i = 0; _i < 2; _i++) if (covered(snakes[_i])) draw_cover(snakes[_i]);
         for (var _i = 0; _i < 2; _i++) draw_note(snakes[_i]);
         matrix_set(matrix_world, _m);
+    };
+
+    static draw = function()
+    {
+        draw_world();
         if (phase == "over") { draw_over(); return; }
         for (var _i = 0; _i < 2; _i++) draw_score(snakes[_i]);
         if (paused) { draw_paused(); return; }
@@ -860,7 +875,7 @@ function HissSnow(_first) : HissEvent() constructor
         // Snow on its face.
         if (_p.blind_t > 0) for (var _k = -1; _k <= 1; _k++) draw_circle(_p.x + _p.facing * 6 + _k * 7, _p.y - 7 + abs(_k) * 3, 7, false);
         if (_p.serve_t > 0) draw_serve(_p);
-        else if (_p.note_t == 0 && winner < 0) hud_text(_p.x, _p.y - 50, label(_p.pid), 0.42, fa_center, _sn.colour);
+        else if (_p.note_t == 0 && winner < 0) hud_text(_p.x, _p.y - 34 - 16 * text_size, label(_p.pid), 0.42 * text_size, fa_center, _sn.colour);
     };
 
     /// The ball snake _p serves, the way it would fly now, and how hard the hit would be (as at a snowball cannon).
@@ -901,9 +916,9 @@ function HissSnow(_first) : HissEvent() constructor
     static draw_note = function(_p)
     {
         if (_p.note_t <= 0 || _p.buried > 0) return;
-        var _w = string_length(_p.note) * 9, _blind = covered(_p) && _p.blind_t > SNOW_SLIDE;
+        var _w = string_length(_p.note) * 9 * text_size, _blind = covered(_p) && _p.blind_t > SNOW_SLIDE;
         // (In the middle of the snow: where the snake is under it stays a secret.)
-        hud_text(_blind ? from_side(_p.pid, 296) : clamp(_p.x, _w + 4, SNOW_W - _w - 4), _blind ? 330 : max(190, _p.y - 58 - ((_p.serve_t > 0) ? 70 : 0)), _p.note, _blind ? 0.9 : 0.6, fa_center, _p.note_col, min(1, _p.note_t / 15));
+        hud_text(_blind ? from_side(_p.pid, 296) : clamp(_p.x, _w + 4, SNOW_W - _w - 4), _blind ? 330 : max(190, _p.y - 38 - 20 * text_size - ((_p.serve_t > 0) ? 70 : 0)), _p.note, _blind ? 0.9 * min(1.15, text_size) : 0.6 * text_size, fa_center, _p.note_col, min(1, _p.note_t / 15));
     };
 
     /// True if snow covers snake _p's side of the screen.

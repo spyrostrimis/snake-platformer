@@ -72,7 +72,7 @@ function xmas_net_init()
     {
         if (net_mode == "host" && state == "online" && xmas.room == XROOM_WORD) xmas_word_net_begin(_first_level);
         else if (net_mode == "host" && state == "online" && xmas.room == XROOM_RACE) xmas_race_net_begin();
-        else if (net_mode == "host" && state == "online" && xmas.room == XROOM_SNOW) xmas_snow_net_begin();
+        else if (net_mode == "host" && state == "online" && xmas.room == XROOM_SNOW) xmas_snow_net_begin(true);
         else if (net_mode == "host" && state == "online" && xmas.room == XROOM_GODS) xmas_gods_net_begin();
         else if (net_mode == "host" && state == "online" && xmas.room == XROOM_SKATE) xmas_skate_net_begin(_first_level);
         else if (net_mode == "host" && state == "online" && xmas.room == XROOM_WONDERLAND && !xmas.playing) xmas_start();
@@ -739,7 +739,7 @@ function xmas_event_net_event(_e)
         {
             case "start": xmas_word_net_open(_e.c, _e.l, _e.w, _e.n, _e.f); break;
             case "race": xmas_race_net_open(_e.c, _e.s, _e.n); break;
-            case "duel": xmas_snow_net_open(_e.c, _e.n); break;
+            case "duel": xmas_snow_net_open(_e.c, _e.n, _e.h); break;
             case "heist": xmas_gods_net_open(_e.c, _e.n); break;
             case "skate": xmas_skate_net_open(_e.c, _e.l, _e.n, _e.r, _e.i); break;
         }
@@ -747,7 +747,7 @@ function xmas_event_net_event(_e)
     }
     var _ev = xmas_event_online();
     if (is_undefined(_ev) || _ev.serial != _e.n) return;
-    if (_e.k == "room") xmas_event_net_close(); else _ev.heard(_e);
+    if (_e.k == "room") xmas_event_net_close(); else if (!xmas_howto_net_event(_ev, _e)) _ev.heard(_e);
 }
 
 /// Adds the game's part to a packet of _size bytes in _b (from _off). Returns its new size. (obj_game)

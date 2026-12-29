@@ -8,6 +8,7 @@
 /// state of obj_game's own, with a line in its Step and one in its Draw GUI (see "xrace", the snowboard race in
 /// scr_xmas_race, "xword", the word contest in scr_xmas_word, "xsnow", the snowball duel in scr_xmas_snow,
 /// "xgods", the temple heist in scr_xmas_gods, and "xskate", the ice-skating races in scr_xmas_skate, with the hockey match of scr_xmas_hockey). It is a struct made from HissEvent, below. At its end it calls xmas_games_won.
+/// Before it starts it can show how it's played: see scr_xmas_howto.
 
 /// The events, in the order of their cards. One without start() isn't ready: its card is a wrapped present.
 function xmas_events()
@@ -68,7 +69,7 @@ function xmas_events()
             name: "BEST SERVED COLD", kind: "Snowball duel", tests: "STRENGTH",
             about: "Serve snowballs over the net into the basket behind your rival. A full one brings the snow down on them!",
             room: XROOM_SNOW,
-            start: function() { xmas_snow_start(); },
+            start: function() { xmas_snow_start(true); },
             keys: function(_ks)
             {
                 var _st = set_uses_pad(_ks) ? "Stick / " : "", _l = act_text(_ks, "left"), _r = act_text(_ks, "right");
@@ -191,6 +192,7 @@ function xmas_games_music(_pitch)
 /// pressed; _again(): starts another go; _free(): frees it, on the way back to the cards.
 function xmas_event_step(_ev, _menu, _pause, _again, _free)
 {
+    if (xmas_howto_step(_ev, _menu, _free)) return;
     var _quit = false;
     var _unplugged = xmas_pad_missing(0) || xmas_pad_missing(1);    // (the event waits for the controller)
     if (_ev.paused)
@@ -226,6 +228,7 @@ function HissEvent() constructor
     over_t = 0;
     paused = false;
     winner = -1;                // the player (0 or 1) who won; 2: a dead heat
+    howto = undefined;          // the pages it shows before it starts (a HissHowTo), until they have been read
     bits = [];                  // snow and sparks flying: { x, y, vx, vy, life, full, size, col }
 
     /// Snow (or sparks) flies up at (_x, _y).
@@ -253,6 +256,9 @@ function HissEvent() constructor
 
     /// What player _pid is called on the screen.
     static label = function(_pid) { return "P" + string(_pid + 1); };
+
+    /// Online: how many steps ago the other PC sent what comes in now. (Each game online has its own.)
+    static late = function() { return 0; };
 
     static sound = function(_name) { obj_game.play_sfx(obj_game.sfx[$ _name]); };
 

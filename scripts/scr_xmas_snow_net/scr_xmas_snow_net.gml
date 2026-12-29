@@ -17,7 +17,7 @@
 /// Changing scr_xmas_snow: other speeds, sizes and times work online by themselves. Something new that one snake
 /// does to the other needs its part here. In both cases raise NET_VERSION (scr_net) and XSNOW_VERSION together,
 /// as a snowball has to fly the same way on both PCs.
-#macro XSNOW_VERSION 8          // the oldest NET_VERSION that can play it
+#macro XSNOW_VERSION 20         // the oldest NET_VERSION that can play it
 #macro XSNOW_LATE 12            // the most steps the clock counts for a slow connection
 #macro XSNOW_CATCH_UP 40        // the most steps a snowball is moved on for news that was late
 #macro XSNOW_WAIT 120           // steps a snowball waits in the basket for the other PC's word
@@ -25,25 +25,26 @@
 /// True if the friend's copy of the game doesn't know this duel (or has other snowballs).
 function xmas_snow_net_old() { return obj_game.net.peer_version < XSNOW_VERSION; }
 
-/// The host starts a duel: from the room, or a rematch.
-function xmas_snow_net_begin()
+/// The host starts a duel: from the room (_learn: first both see how it's played), or a rematch.
+function xmas_snow_net_begin(_learn = false)
 {
     with (obj_game)
     {
         if (xmas_snow_net_old()) { play_sfx(sfx.wrong); return; }
         xmas.event_serial++;
-        net_event({ t: "xw", k: "duel", n: xmas.event_serial, c: character });
-        xmas_snow_net_open(character, xmas.event_serial);
+        net_event({ t: "xw", k: "duel", n: xmas.event_serial, c: character, h: _learn });
+        xmas_snow_net_open(character, xmas.event_serial, _learn);
     }
 }
 
 /// Both PCs: the duel begins. _first: the host's snake.
-function xmas_snow_net_open(_first, _serial)
+function xmas_snow_net_open(_first, _serial, _learn)
 {
     with (obj_game)
     {
         xmas_event_net_carry_on();
         xmas.duel = new HissSnowOnline(_first, _serial);
+        if (_learn) xmas.duel.howto = xmas_snow_howto(_first, my_pid);
         state = "xsnow";
         xmas_games_music(1.1);
     }
@@ -55,6 +56,7 @@ function xmas_snow_net_step(_menu, _pause)
     with (obj_game)
     {
         var _d = xmas.duel;
+        if (xmas_howto_net_step(_d, _menu)) return;
         if (xmas_event_net_paused(_d, _menu, _pause)) return;
         if (_d.phase != "over")
         {
