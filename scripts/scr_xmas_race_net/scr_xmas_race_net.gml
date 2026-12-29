@@ -15,7 +15,7 @@
 /// Changing scr_xmas_race: another slope, speeds and times work online by themselves. Something new that one snake
 /// does to the other needs its part here. In both cases raise NET_VERSION (scr_net) and XRACE_VERSION together,
 /// as both copies must have the same slopes.
-#macro XRACE_VERSION 22         // the oldest NET_VERSION that can play it
+#macro XRACE_VERSION 23         // the oldest NET_VERSION that can play it
 #macro XRACE_LATE 12            // the most steps a snake is moved on for news that was late
 #macro XRACE_VIEW_W 800         // what the whole screen shows of the slope
 #macro XRACE_NEAR 380           // the friend's snake is heard this far away
@@ -64,7 +64,7 @@ function xmas_race_net_step(_menu, _pause)
             return;
         }
         _r.over_t++;
-        _r.move_bits();
+        _r.after();
         // (Not straight away: Enter's helpers, Space and A, are Jump too.)
         if (_r.over_t <= 70) return;
         if (_menu.back) xmas_event_net_leave(_r);
@@ -114,10 +114,13 @@ function HissRaceOnline(_first, _seed, _serial) : HissRace(_first, _seed) constr
     key_set = function(_p) { return "p1"; };
     label = function(_pid) { return (_pid == me) ? "YOU" : "FRIEND"; };
 
+    // (Down, both snakes celebrate on each PC by themselves: nothing more is sent of them.)
+    heard_near = function(_p) { return phase == "go" && (_p.pid == me || abs(_p.y - riders[me].y) < XRACE_NEAR); };
+
     race_move = move;
     move = function(_p)
     {
-        if (_p.pid != me) { move_peer(_p); return; }
+        if (_p.pid != me) { if (_p.time >= 0) celebrate(_p); else move_peer(_p); return; }
         var _racing = _p.time < 0;
         race_move(_p);
         if (!_racing || _p.time < 0) return;
@@ -183,6 +186,7 @@ function HissRaceOnline(_first, _seed, _serial) : HissRace(_first, _seed) constr
     static read = function(_b)
     {
         var _p = riders[1 - me], _was = _p.crash_t, _air = _p.air;
+        if (_p.time >= 0) return;
         _p.net_x = buffer_read(_b, buffer_f32);
         _p.net_y = buffer_read(_b, buffer_f32);
         _p.z = buffer_read(_b, buffer_f32);

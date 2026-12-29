@@ -176,7 +176,8 @@ function HissRaceDemo(_first, _me, _page) : HissRace(_first, 1) constructor
             case "low":
                 place(_me, 0, 0);
                 away(_it);
-                things([["log", -117, 330], ["log", 0, 335], ["log", 117, 330], ["rock", 0, 620], ["rock", -66, 640], ["rock", 72, 610]]);
+                logs(RACETO_Y + 330);
+                things([["rock", 0, 620], ["rock", -66, 640], ["rock", 72, 610]]);
                 break;
             case "tall":
                 place(_me, 0, 0);

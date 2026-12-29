@@ -209,7 +209,7 @@ function xmas_event_step(_ev, _menu, _pause, _again, _free)
             if (_menu.back) _quit = true;
             else if (_menu.ok) { obj_game.play_sfx(obj_game.sfx.select); _again(); return; }
         }
-        _ev.move_bits();
+        _ev.after();
     }
     else if (_pause || _unplugged) { _ev.paused = true; audio_pause_all(); }
     else _ev.step();
@@ -253,6 +253,9 @@ function HissEvent() constructor
             if (--_b.life <= 0) array_delete(bits, _i, 1);
         }
     };
+
+    /// One step while the results are shown.
+    static after = function() { move_bits(); };
 
     /// What player _pid is called on the screen.
     static label = function(_pid) { return "P" + string(_pid + 1); };

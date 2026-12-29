@@ -23,6 +23,8 @@
 #macro RACE_BACK 100            // how much of the slope behind a snake it sees
 #macro RACE_TAPE 43             // half the width of the tape before a ramp...
 #macro RACE_TAPE_UP 58          // ... and how far before it that is
+#macro RACE_LOG 0.88           // the logs' size...
+#macro RACE_LOG_STEP 131        // ... and how far apart they lie in a row: a snake fits through between two of them
 #macro RACE_ROW 200             // the things on the slope are kept in rows this high
 #macro RACE_BASE 5.0            // speed straight down
 #macro RACE_TUCK 6.3            // ... tucked
@@ -40,6 +42,8 @@
 #macro RACE_BLIZ_SLOW 0.4       // it leaves this much of the speed...
 #macro RACE_BLIZ_TIME 180       // ... for so many steps
 #macro RACE_WAIT 900            // steps the second snake still has once the first is down
+#macro RACE_PARTY 130           // the winner's lap is round a spot this far after the finish...
+#macro RACE_CHEER 180           // ... and it cheers there for at least so many steps before the results come
 
 /// Starts a race (obj_game), from its card (_learn: first it shows how it's played) or for another go.
 function xmas_race_start(_learn = false)
@@ -109,7 +113,10 @@ function HissRace(_first, _seed) : HissEvent() constructor
             item: -1, item_t: 0,                // its present; steps since it got it, counting down
             time: -1,           // its time in steps, once it's down
             cam_x: 0, cam_y: 0, shake: 0,
-            flap: 0,            // how much its hat streams behind it (0 to 1): while it's boosted
+            flap: 0,            // how much its hat streams behind it (0 to 1): while it's boosted, and on its lap
+            party_t: 0,         // steps since it began to celebrate (or to roll out) after the finish
+            lap: 0, lap_at: 0, lap_side: 1,     // how much of its victory lap it has done, in degrees; where on it it is; which way round
+            cheer_t: 0, cheers: 0, wave: 0,     // steps it has cheered; how many jumps; how high its tail waves (0 to 1)
             trail: [], note: "", note_t: 0, note_col: c_white,
         });
     }
@@ -195,6 +202,12 @@ function HissRace(_first, _seed) : HissEvent() constructor
     /// A ramp, still being built: there's a tape before it.
     static ramp = function(_x, _y) { put("ramp", _x, _y); put("tape", _x, _y - RACE_TAPE_UP); };
 
+    /// A row of three logs, without number _gap (-1: all of them).
+    static logs = function(_y, _gap = -1)
+    {
+        for (var _k = 0; _k < 3; _k++) if (_k != _gap) put("log", (_k - 1) * RACE_LOG_STEP, _y + (_k mod 2) * 5, RACE_LOG);
+    };
+
     /// Builds a part of the slope from _y down. Returns where it ends.
     static part = function(_kind, _y)
     {
@@ -210,11 +223,11 @@ function HissRace(_first, _seed) : HissEvent() constructor
                 return _y + 90;
 
             case "logs":
-                // Some rows leave a gap; the others have to be jumped.
+                // Some rows leave a wide gap; the others have to be jumped, or gone through between two logs.
                 for (var _i = 0; _i < 5; _i++)
                 {
                     var _gap = (_i mod 2 == 0) ? irandom(2) : -1;
-                    for (var _k = 0; _k < 3; _k++) if (_k != _gap) put("log", -117 + _k * 117, _y + (_k mod 2) * 5);
+                    logs(_y, _gap);
                     if (_gap >= 0) scatter("pine", _y + 120);
                     _y += 270;
                 }
@@ -286,7 +299,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
         }
         // (A snowman comes together again.)
         for (var _i = 0; _i < array_length(broken); _i++) if (broken[_i].hit_t > 0) broken[_i].hit_t--;
-        for (var _i = 0; _i < 2; _i++) { move(riders[_i]); riders[_i].flap = approach(riders[_i].flap, (riders[_i].boost_t > 0) ? 1 : 0, 0.12); }
+        for (var _i = 0; _i < 2; _i++) { move(riders[_i]); riders[_i].flap = approach(riders[_i].flap, (riders[_i].boost_t > 0 || on_lap(riders[_i])) ? 1 : 0, 0.12); }
         meet();
         move_balls();
         move_clods();
@@ -297,7 +310,17 @@ function HissRace(_first, _seed) : HissEvent() constructor
         var _a = riders[0], _b = riders[1];
         if (_a.time >= 0 || _b.time >= 0) first_t++;
         if (_a.time >= 0 && _b.time >= 0) end_t++;
-        if (end_t >= 110 || first_t >= RACE_WAIT) finish();
+        // (The winner does its lap and cheers before the results come.)
+        if (_a.time >= 0 && _b.time >= 0) { if (end_t >= 110 && (max(_a.cheer_t, _b.cheer_t) >= RACE_CHEER || end_t >= 700)) finish(); }
+        else if (first_t >= RACE_WAIT) finish();
+    };
+
+    /// One step while the results are shown: the winner goes on cheering behind them.
+    static after = function()
+    {
+        t++;
+        for (var _i = 0; _i < 2; _i++) if (riders[_i].time >= 0) { celebrate(riders[_i]); riders[_i].flap = approach(riders[_i].flap, on_lap(riders[_i]) ? 1 : 0, 0.12); }
+        move_bits();
     };
 
     /// The race is over: who won, and on to the results.
@@ -328,6 +351,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
         if (_p.dig_t > 0 && --_p.dig_t == RACE_TAIL_IN) dive(_p);
         if (_p.hit_t > 0) _p.hit_t--;
         if (_p.safe_t > 0) _p.safe_t--;
+        if (_p.time >= 0 && _p.y > RACE_LEN - 400) { celebrate(_p); return; }
         if (_p.crash_t > 0)
         {
             _p.crash_t--;
@@ -407,6 +431,96 @@ function HissRace(_first, _seed) : HissEvent() constructor
         camera(_p);
     };
 
+    // ---------- After the finish ----------
+
+    /// Whether snake _p has won, as far as is known by now. (Side by side: both have.)
+    static has_won = function(_p) { var _o = riders[1 - _p.pid]; return _p.time >= 0 && (_o.time < 0 || _p.time <= _o.time); };
+    static on_lap = function(_p) { return _p.party_t > 0 && _p.cheer_t == 0 && has_won(_p); };
+
+    /// Whether snake _p's cheering is heard. (On one PC always.)
+    static heard_near = function(_p) { return phase == "go"; };
+
+    /// One step of snake _p after the finish. The winner does a victory lap, a ring in the snow under the banner, then
+    /// it stops in the middle of it and cheers for as long as it's on the screen. The other one rolls out beside it.
+    static celebrate = function(_p)
+    {
+        if (++_p.party_t == 1)
+        {
+            static _none = ["crash_t", "safe_t", "boost_t", "slow_t", "face_t", "dig_t", "hit_t", "trick_t", "kick"];
+            for (var _i = 0; _i < array_length(_none); _i++) _p[$ _none[_i]] = 0;
+            _p.icy = false;
+            _p.tuck = false;
+            if (_p.air != "") _p.air = "hop";
+            _p.lap_side = (_p.x < 0) ? -1 : 1;
+        }
+        var _cy = RACE_LEN + RACE_PARTY, _won = has_won(_p), _tie = riders[0].time == riders[1].time;
+        var _to_x = 0, _to_y = _cy, _aim = 4.6;
+        if (_won && _p.lap < 350)
+        {
+            // Round and round goes the ring: it steers for a point on it a little ahead of itself.
+            var _at = darctan2(_p.lap_side * _p.x / 118, (_cy - _p.y) / 78);
+            if (_p.party_t > 1) _p.lap += angle_difference(_at, _p.lap_at);
+            _p.lap_at = _at;
+            _to_x = _p.lap_side * 118 * dsin(_at + 40);
+            _to_y = _cy - 78 * dcos(_at + 40);
+            if (_p.party_t mod 3 == 0) puff(_p.x - dsin(_p.ang) * 50, _p.y - dcos(_p.ang) * 50, 2, make_colour_hsv(irandom(255), 170, 255), 2);
+        }
+        else
+        {
+            if (_won) _to_x = _tie ? _p.pid * 90 - 45 : 0; else { _to_x = _p.lap_side * 140; _to_y += 50; }
+            var _far = point_distance(_p.x, _p.y, _to_x, _to_y);
+            _aim = min(4.6, _far * 0.07);
+            if (_far < 8 || (!_won && _p.y > _to_y)) _aim = 0;
+        }
+        _p.v = approach(_p.v, _aim, 0.14);
+        if (_aim > 0)
+        {
+            var _turn = clamp(angle_difference(darctan2(_to_x - _p.x, _to_y - _p.y), _p.ang), -6, 6);
+            _p.ang += _turn;
+            if (abs(_turn) > 1) _p.face = sign(_turn);
+        }
+        else
+        {
+            _p.ang += clamp(angle_difference(0, _p.ang), -5, 5);
+            if (!_won) _p.face = -_p.lap_side;          // (it looks at the winner)
+            else if (_p.v < 0.5) cheer(_p);
+        }
+        array_insert(_p.angs, 0, _p.ang);
+        array_pop(_p.angs);
+        _p.x = clamp(_p.x + dsin(_p.ang) * _p.v, -RACE_EDGE, RACE_EDGE);
+        _p.y += dcos(_p.ang) * _p.v;
+        if (_p.trick_t > 0) _p.trick_t--;
+        if (_p.air != "")
+        {
+            _p.z += _p.vz;
+            _p.vz -= 0.2;
+            if (_p.z <= 0 && _p.vz < 0) { _p.z = 0; _p.vz = 0; _p.air = ""; puff(_p.x, _p.y, 7); }
+        }
+        wake(_p);
+        camera(_p);
+    };
+
+    /// One step of the winner's cheering: a jump to one side, one to the other, its tail waving, then a big jump with a
+    /// trick, and so on; and fireworks over it.
+    static cheer = function(_p)
+    {
+        var _n = _p.cheer_t++ mod 180;
+        if (_p.cheer_t == 1) { tell(_p, "HURRAY!", make_colour_rgb(255, 230, 120), 100); if (heard_near(_p)) sound("oneup"); }
+        if (_n == 0 || _n == 34 || _n == 124)
+        {
+            _p.air = "hop";
+            _p.vz = (_n == 124) ? 4.4 : 3;
+            _p.face = -_p.face;
+            if (_n == 124) _p.trick_t = RACE_TRICK;
+            if (++_p.cheers <= 3 && heard_near(_p)) sound((_n == 124) ? "whip" : "jump");
+        }
+        _p.wave = (_n >= 68 && _n < 122) ? abs(dsin((_n - 68) / 54 * 540)) : 0;
+        if (_p.cheer_t mod 28 != 1) return;
+        var _x = random_range(-165, 165), _y = RACE_LEN + RACE_PARTY + random_range(-110, -20);
+        puff(_x, _y, 26, make_colour_hsv(irandom(255), 170, 255), 4.4);
+        puff(_x, _y, 8, c_white, 2);
+    };
+
     /// Its tracks, and the snow it throws up in a turn.
     static wake = function(_p)
     {
@@ -421,6 +535,13 @@ function HissRace(_first, _seed) : HissEvent() constructor
 
     static camera = function(_p)
     {
+        // (After the finish it stands still, over the whole ring of the victory lap.)
+        if (_p.party_t > 0)
+        {
+            _p.cam_x = lerp(_p.cam_x, 0, 0.05);
+            _p.cam_y = lerp(_p.cam_y, RACE_LEN - 175, 0.05);
+            return;
+        }
         _p.cam_x = lerp(_p.cam_x, clamp(_p.x * 0.6, -76, 76), 0.12);
         _p.cam_y = _p.y - RACE_HORIZON - RACE_BACK - _p.z * 0.35;        // (high in the air, the view rises a little)
     };
@@ -466,7 +587,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
                         if (_dx < 23 * _o.size && _dy < 9 && _p.z < 14 && _p.safe_t == 0) { crash(_p); return; }
                         break;
                     case "log":
-                        if (_cross && _dx < 56 && _p.z < 8 && _p.safe_t == 0) { crash(_p, 44, "JUMP!"); return; }
+                        if (_cross && _dx < 56 * _o.size && _p.z < 8 && _p.safe_t == 0) { crash(_p, 44, "JUMP!"); return; }
                         break;
                     case "snowman":
                         // It goes to pieces, and comes together again later.
@@ -665,7 +786,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
     static meet = function()
     {
         var _a = riders[0], _b = riders[1];
-        if (phase != "go" || bump_t > 0 || _a.crash_t > 0 || _b.crash_t > 0 || abs(_a.z - _b.z) > 20) return;
+        if (phase != "go" || bump_t > 0 || _a.time >= 0 || _b.time >= 0 || _a.crash_t > 0 || _b.crash_t > 0 || abs(_a.z - _b.z) > 20) return;
         if (abs(_a.y - _b.y) > 90 || abs(_a.x - _b.x) > 130) return;
         var _pa = body(_a), _pb = body(_b), _near = 25, _side = 0, _ia = 0, _ib = 0;
         for (var _i = 0; _i < 7; _i++) for (var _k = 0; _k < 7; _k++)
@@ -1091,7 +1212,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
             case "edge": draw_sprite_ext(_o.spr, 0, _x, _y, _o.size, 1, 0, c_white, _a); break;
             case "pine": draw_shadow(_x, _y, 22, _a); draw_sprite_ext(spr_xmas_pine, 0, _x, _y + 4, 1, 1, 0, c_white, _a); break;
             case "rock": draw_shadow(_x, _y, 26, _a); draw_sprite_ext(spr_xmas_rock, 0, _x, _y + 5, _o.size, _o.size, 0, c_white, _a); break;
-            case "log": draw_shadow(_x, _y + 2, 50, _a); draw_sprite_ext(spr_xmas_log, 0, _x, _y + 6, 1, 1, 0, c_white, _a); break;
+            case "log": draw_shadow(_x, _y + 2, 50 * _o.size, _a); draw_sprite_ext(spr_xmas_log, 0, _x, _y + 6, _o.size, _o.size, 0, c_white, _a); break;
             case "tape": draw_tape(_o, _x, _y, _a); break;
             case "ramp": draw_sprite_ext(spr_xmas_ramp, 0, _x, _y, 1, 1, 0, c_white, _a); break;
             case "snowman":
@@ -1233,9 +1354,10 @@ function HissRace(_first, _seed) : HissEvent() constructor
             _up = max(0, 1 - (_dt - RACE_TAIL_UP + 1) / 3);
             _in = (_up > 0) ? 0 : min(1, _p.dig_t / 8);
         }
-        var _f = (_p.air != "" || _p.boost_t > 0 || _p.hit_t > 0 || _p.time >= 0) ? 2 : ((t mod 170 < 8) ? 1 : 0);
+        _up = max(_up, _p.wave);
+        var _f = (_p.air != "" || _p.boost_t > 0 || _p.hit_t > 0 || has_won(_p)) ? 2 : ((t mod 170 < 8) ? 1 : 0);
         draw_sprite_ext(spr_xmas_board, _p.who, _x - _dx, _y - _z - _dy + 4, 1, 1, _p.ang, c_white, _a);
-        xmas_draw_snake(_p.who, _x, _y - _z, _p.ang, _p.face, _f, 1, _p.angs, _p.tuck ? 8 : 9, _p.tuck ? 44 : 28, _a, _up, _in, _p.flap);
+        xmas_draw_snake(_p.who, _x, _y - _z, _p.ang, _p.face, _f, 1, _p.angs, _p.tuck ? 8 : 9, (_p.party_t > 0) ? 28 * dcos(_p.ang) : (_p.tuck ? 44 : 28), _a, _up, _in, _p.flap);
         if (_in > 0) draw_dug(_x - dsin(_p.ang) * (55 + 8 * _in), _y - dcos(_p.ang) * (55 + 8 * _in), _in, _a);
         // (In a blizzard's cold.)
         if (_p.slow_t > 0) for (var _i = 0; _i < 6; _i++) draw_sprite_ext(spr_xmas_flake, 0, _x - _dx + dcos(t * 5 + _i * 60) * 24, _y - _z - _dy + dsin(t * 5 + _i * 60) * 30, 0.8, 0.8, t * 4, c_white, _a * min(1, _p.slow_t / 20));
@@ -1312,8 +1434,13 @@ function HissRace(_first, _seed) : HissEvent() constructor
             var _by = clamp((_b.y - _p.cam_y) * _s, 100, 300);
             if ((t div 6) mod 2 == 0) hud_text(clamp(_m + (_b.x - _p.cam_x) * _s, _ox + 30, _ox + _w - 30), _by - 26, "!", 0.8, fa_center, _snow ? make_colour_rgb(120, 215, 255) : make_colour_rgb(255, 90, 90));
         }
-        if (_p.note_t > 0) hud_text(_m, 176 - (1 - min(1, _p.note_t / 30)) * 14, _p.note, 0.5, fa_center, _p.note_col, min(1, _p.note_t / 15));
-        else if (_p.time >= 0) hud_text(_m, 178, race_time(_p.time), 0.5, fa_center, _gold);
+        if (_p.party_t > 0)
+        {
+            // (Higher up, clear of the victory lap.)
+            if (_p.note_t > 0) hud_text(_m, 88, _p.note, 0.5, fa_center, _p.note_col, min(1, _p.note_t / 15));
+            else hud_text(_m, 88, race_time(_p.time), 0.5, fa_center, _gold);
+        }
+        else if (_p.note_t > 0) hud_text(_m, 176 - (1 - min(1, _p.note_t / 30)) * 14, _p.note, 0.5, fa_center, _p.note_col, min(1, _p.note_t / 15));
         if (phase == "ready")
         {
             if (t < 30) hud_text(_m, 196, "GET READY!", 0.6, fa_center);
@@ -1361,7 +1488,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
             draw_triangle(_x - 5, _y + 7, _x + 4.5, _y + 8, _x - 5, _y + 15, false);
         }
         draw_set_colour(c_white);
-        hud_text(320, 8, race_time((phase == "ready") ? 0 : t), 0.5, fa_center);
+        hud_text(320, 8, race_time((phase == "ready") ? 0 : ((end_t > 0) ? max(riders[0].time, riders[1].time) : t)), 0.5, fa_center);
         draw_sprite_ext(spr_xmas_cup, 0, _x, 352, 0.5, 0.5, 0, c_white, 1);
         for (var _i = 0; _i < 2; _i++)
         {
