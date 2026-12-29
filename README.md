@@ -88,12 +88,13 @@ From 1 December to 6 January the title screen is decorated and its menu has **CH
 - **The snowball cannons:** Tongue climbs on, Left / Right / Up / Down aim, hold Tongue and let go to fire, Roll or Boost climbs off. The three Proud Wyverns bat some snowballs back (Parry sends them up again) and dodge others; one that is hit drops its ornament and flies off. The tree needs 5 ornaments, so hit the wyverns right above it.
 - **The Great Bell** is there instead of a door. When the tree has its ornaments it rings, the reindeer's shield breaks, and **DREADNOSE**, who holds the last letter, wakes up. With the phrase found, ring the bell to finish.
 
+- **The ending:** after Winter Wonderland, and after the hockey match (level 3 of the skating), `mus_toyland.ogg` plays once. When the results have been up for 12 seconds (`XMAS_END_WAIT` in `scr_xmas`; in Winter Wonderland Enter goes on sooner), snow rises over the screen and clears on the credits. From there Enter or Esc goes to WHERE TO?.
 - **The pages:** CHRISTMAS TIME (this PC or online) > *online only:* the online page, to host a room or join one > PICK YOUR SNAKES (who plays which snake, keyboard or controller, CHANGE KEYS) > WHERE TO? (Winter Wonderland or the Hiss-mas Games) > the cards of the games. Esc goes back one page, but from WHERE TO? to the main menu (online, that leaves the room). They are listed at `xmas_page` in `scr_xmas`.
 - **Online:** once both PCs are linked, both players see these pages. The host chooses the snakes and the game and goes from page to page; each player sets their own controls, and either one's Esc on the cards goes back for both. After a game they are back on the page it was chosen on. (2 PLAYERS > ONLINE has the usual room: there the host can choose a Christmas game with Up / Down too.) Both players need the same version of the game. If it isn't Christmas on the friend's PC, it arrives there with the host's game.
 - **The switch** is `XMAS_MODE` at the top of `scripts/scr_xmas/scr_xmas.gml`: `"auto"` (by this PC's date), `"on"` or `"off"`.
 - **The phrases** are in `xmas_phrases()` in the same script. They never touch the word list, the WORDS page or the unlocked words.
 - Everything is in the **Christmas** folder of the Asset Browser, `scr_xmas`, `scr_xmas_net` (the online part), `scr_xmas_games`, `scr_xmas_race`, `scr_xmas_race_net`, `scr_xmas_word`, `scr_xmas_word_net`, `scr_xmas_snow`, `scr_xmas_snow_net`, `scr_xmas_gods`, `scr_xmas_gods_net`, `scr_xmas_skate`, `scr_xmas_hockey` and `scr_xmas_skate_net` (the Hiss-mas Games) and `mus_xmas.ogg`; `obj_game` and `obj_player` only have a few `xmas_...` calls (listed at the top of `scr_xmas`). The level is the room `rm_winter_wonderland`: edit it in the Room Editor like the others.
-- The pictures are drawn by `art_src/make_xmas_art.py` and the music is made by `art_src/make_xmas_music.py`.
+- The pictures are drawn by `art_src/make_xmas_art.py` and the Christmas tune (`mus_xmas.ogg`) is made by `art_src/make_xmas_music.py`. The snowboard race has a song of its own, `mus_xrace.ogg`: it plays once from GO, and after two quiet seconds the Christmas tune comes back (`step_song` in `scr_xmas_race`).
 
 #### HISS-MAS GAMES
 
@@ -198,5 +199,5 @@ The notes and screenshots (`notes_shots/`) stay on your own PC, in the game's sa
 ## Credits
 
 - Game, art and code: Spyros Trimis, Can Dereli and Claude. All characters, levels and art are original; the art is drawn in code (`art_src/make_art.js`, SVG rendered with sharp).
-- Music: original tunes by Can Dereli, made for SNAGMAN.
+- Music: original tunes by Can Dereli, made for SNAGMAN. In CHRISTMAS TIME, "Toyland Platformer" (the ending) and "LT Taking its time" (the snowboard race) are by Spyros Trimis, and the Christmas theme is by Claude Code.
 - Text uses Comic Sans MS, already on Windows; no fonts are bundled. The chat's letters (with Turkish and Greek) are baked from Windows' Arial Bold into `spr_text_font` by `art_src/make_text_font.js`; the chat's emojis are drawn in `art_src/make_art.js`.

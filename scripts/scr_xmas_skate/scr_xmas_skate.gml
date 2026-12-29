@@ -160,6 +160,15 @@ function xmas_skate_again() { xmas_skate_start(min(obj_game.xmas.skate.level + 1
 
 function xmas_skate_free() { obj_game.xmas.skate = undefined; }
 
+/// The results of the hockey match (the last level): the ending's song, and after a while the credits (see "The ending" in
+/// scr_xmas), unless the players choose something else first. Called every step after over_t has counted.
+function xmas_skate_ending(_game)
+{
+    if (!_game.rules.hockey || _game.phase != "over") return;
+    if (_game.over_t == 1) xmas_song_once(XMAS_END_SONG);
+    if (_game.over_t >= XMAS_END_WAIT) xmas_outro_start();
+}
+
 /// One step of the state "xskate" (obj_game). _pause: P, Esc or Start was pressed.
 function xmas_skate_step(_menu, _pause)
 {
@@ -167,7 +176,9 @@ function xmas_skate_step(_menu, _pause)
     var _race = obj_game.xmas.skate;
     xmas_event_step(_race, _menu, _pause, xmas_skate_again, xmas_skate_free);
     // After a race a level's number starts that one, as on the cards' page.
-    if (_race != obj_game.xmas.skate || _race.phase != "over" || _race.over_t <= 70) return;
+    if (_race != obj_game.xmas.skate) return;
+    xmas_skate_ending(_race);
+    if (_race.phase != "over" || _race.over_t <= 70) return;
     for (var _i = 0; _i < array_length(xmas_skate_levels()); _i++) if (keyboard_check_pressed(ord("1") + _i)) { obj_game.play_sfx(obj_game.sfx.select); xmas_skate_start(_i); return; }
 }
 

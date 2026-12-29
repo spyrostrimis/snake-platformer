@@ -39,6 +39,8 @@
 #macro RACE_BLIZ_W (RACE_VIEW_W / 3)    // how wide a blizzard is
 #macro RACE_BLIZ_SLOW 0.4       // it leaves this much of the speed...
 #macro RACE_BLIZ_TIME 180       // ... for so many steps
+#macro RACE_SONG "mus_xrace.ogg"        // the song of the race: from GO, once...
+#macro RACE_SONG_REST 120       // ... then so many steps of quiet, and the Christmas tune
 #macro RACE_WAIT 900            // steps the second snake still has once the first is down
 
 /// Starts a race (obj_game), from its card or for another go.
@@ -49,7 +51,7 @@ function xmas_race_start()
         xmas_race_free();
         xmas.race = new HissRace(character, irandom(1000000));
         state = "xrace";
-        xmas_games_music(1.12);
+        stop_music();       // (its song comes at GO: see step_song)
     }
 }
 
@@ -68,7 +70,12 @@ function xmas_race_free()
 function xmas_race_step(_menu, _pause)
 {
     if (!is_undefined(xmas_event_online())) xmas_race_net_step(_menu, _pause);
-    else xmas_event_step(obj_game.xmas.race, _menu, _pause, xmas_race_start, xmas_race_free);
+    else
+    {
+        var _race = obj_game.xmas.race;
+        xmas_event_step(_race, _menu, _pause, xmas_race_start, xmas_race_free);
+        if (_race == obj_game.xmas.race) _race.step_song();
+    }
 }
 
 /// Draws the race over the whole screen (obj_game's Draw GUI, 640 x 360).
@@ -293,6 +300,20 @@ function HissRace(_first, _seed) : HissEvent() constructor
         if (_a.time >= 0 || _b.time >= 0) first_t++;
         if (_a.time >= 0 && _b.time >= 0) end_t++;
         if (end_t >= 110 || first_t >= RACE_WAIT) finish();
+    };
+
+    song = 0;                   // 0: not yet, 1: RACE_SONG plays, 2: the Christmas tune
+    quiet_t = 0;                // steps since the song ended
+
+    /// The music, every step (on the results too): the song at GO, a little quiet after it, then the Christmas tune.
+    static step_song = function()
+    {
+        if (paused || phase == "ready" || song == 2) return;
+        if (song == 0) { song = 1; xmas_song_once(RACE_SONG); return; }
+        if (obj_game.music_id != -1 && audio_is_playing(obj_game.music_id)) return;
+        if (++quiet_t < RACE_SONG_REST) return;
+        song = 2;
+        xmas_games_music(1.12);
     };
 
     /// The race is over: who won, and on to the results.

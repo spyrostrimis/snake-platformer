@@ -326,6 +326,7 @@ function xmas_games_back()
     with (obj_game)
     {
         if (music_id != -1) audio_sound_pitch(music_id, 1);
+        play_music("mus_xmas.ogg");     // (an event may have had a song of its own)
         menu_go("xmas_games");
     }
 }
