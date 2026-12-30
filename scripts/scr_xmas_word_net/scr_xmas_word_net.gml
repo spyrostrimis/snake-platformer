@@ -49,7 +49,7 @@ function xmas_word_net_open(_first, _at, _word, _serial, _fresh)
         xmas.contest = new HissWordOnline(_first, _at, _word, _serial);
         xmas.contest.howto = xmas_word_howto(_first, my_pid, _at, _fresh);
         state = "xword";
-        xmas_games_music(1.06);
+        xmas_games_music();
     }
 }
 

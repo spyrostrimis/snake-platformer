@@ -77,6 +77,7 @@
 #macro SKATE_DOWN 46            // ... or lies on the ice, after the boards...
 #macro SKATE_TAP 8              // ... less so many for each tap of Jump
 #macro SKATE_CRASH (0.8 * SKATE_BOOST)  // faster than this (4 fifths of the most there is) a snake falls at the boards...
+#macro SKATE_LAST_LAP 1.16     // the last lap: the music goes this much faster
 #macro SKATE_HALT 0.4           // ... else this is the speed they leave it
 #macro SKATE_PILE 54            // a pile of snow reaches so far along the boards, from its middle...
 #macro SKATE_HOLE 27            // ... and so wide is a hole, from its middle
@@ -178,7 +179,7 @@ function xmas_skate_start(_level = 0)
         xmas.skate = xmas_skate_levels()[_level].hockey ? new HissHockey(character, _level, !_rematch) : new HissSkate(character, _level);
         if (_learn) xmas.skate.howto = xmas_skate_howto(character, 0, _level);
         state = "xskate";
-        xmas_games_music(1.1);
+        xmas_games_music();
     }
 }
 
@@ -191,12 +192,11 @@ function xmas_skate_free()
     obj_game.xmas.skate = undefined;
 }
 
-/// The results of the hockey match (the last level): the ending's song, and after a while the credits (see "The ending" in
+/// The results of the hockey match (the last level): after a while the credits come (see "The ending" in
 /// scr_xmas), unless the players choose something else first. Called every step after over_t has counted.
 function xmas_skate_ending(_game)
 {
     if (!_game.rules.hockey || _game.phase != "over") return;
-    if (_game.over_t == 1) xmas_song_once(XMAS_END_SONG);
     if (_game.over_t >= XMAS_END_WAIT) xmas_outro_start();
 }
 
@@ -1635,7 +1635,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
             if (_lap == rules.laps - 1)
             {
                 tell(_p, "LAST LAP!", make_colour_rgb(255, 230, 120), 90);
-                if (!last_lap) { last_lap = true; chime("bell"); music(1.28); }
+                if (!last_lap) { last_lap = true; chime("bell"); music(SKATE_LAST_LAP); }
             }
             else tell(_p, "LAP " + string(_lap + 1), c_white, 45);
         }

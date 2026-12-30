@@ -627,20 +627,26 @@ function xmas_event_net_state()
     return _s == "xword" || _s == "xrace" || _s == "xsnow" || _s == "xgods" || _s == "xskate";
 }
 
+/// The Hiss-mas Game played now, on this PC or online, or undefined.
+function xmas_event_now()
+{
+    var _g = obj_game;
+    switch (_g.state)
+    {
+        case "xword": return _g.xmas.contest;
+        case "xrace": return _g.xmas.race;
+        case "xsnow": return _g.xmas.duel;
+        case "xgods": return _g.xmas.heist;
+        case "xskate": return _g.xmas.skate;
+    }
+    return undefined;
+}
+
 /// The Hiss-mas Game played online now, or undefined.
 function xmas_event_online()
 {
-    var _g = obj_game;
-    if (_g.net_mode == "") return undefined;
-    var _ev = undefined;
-    switch (_g.state)
-    {
-        case "xword": _ev = _g.xmas.contest; break;
-        case "xrace": _ev = _g.xmas.race; break;
-        case "xsnow": _ev = _g.xmas.duel; break;
-        case "xgods": _ev = _g.xmas.heist; break;
-        case "xskate": _ev = _g.xmas.skate; break;
-    }
+    if (obj_game.net_mode == "") return undefined;
+    var _ev = xmas_event_now();
     return (is_struct(_ev) && variable_struct_exists(_ev, "serial")) ? _ev : undefined;
 }
 

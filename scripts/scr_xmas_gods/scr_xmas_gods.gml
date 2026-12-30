@@ -116,7 +116,7 @@ function xmas_gods_start(_learn = false)
         xmas.heist = new HissGods(character);
         if (_learn) xmas.heist.howto = xmas_gods_howto(character, 0);
         state = "xgods";
-        xmas_games_music(1.04);
+        xmas_games_music();
     }
 }
 

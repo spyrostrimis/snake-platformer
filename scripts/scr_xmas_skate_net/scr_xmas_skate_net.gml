@@ -83,7 +83,7 @@ function xmas_skate_net_open(_first, _level, _serial, _seed, _intro, _learn)
         xmas.skate = xmas_skate_net_make(_first, _level, _serial, _seed, _intro, net_mode == "host");
         if (_learn) xmas.skate.howto = xmas_skate_howto(_first, my_pid, _level);
         state = "xskate";
-        xmas_games_music(1.1);
+        xmas_games_music();
     }
 }
 
@@ -497,7 +497,7 @@ function xmas_skate_net_make(_first, _level, _serial, _seed, _intro, _host)
             tick = _to;
             bits = _bits;
             marks = _marks;
-            if (!rules.hockey && last_lap) music(1.28);
+            if (!rules.hockey && last_lap) music(SKATE_LAST_LAP);
 
             _all = movers();
             for (var _i = 0; _i < array_length(_all); _i++)

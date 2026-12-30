@@ -51,7 +51,7 @@ function xmas_gods_net_open(_first, _serial, _learn)
         xmas.heist = new HissGodsOnline(_first, _serial);
         if (_learn) xmas.heist.howto = xmas_gods_howto(_first, my_pid);
         state = "xgods";
-        xmas_games_music(1.04);
+        xmas_games_music();
     }
 }
 

@@ -62,7 +62,7 @@ function xmas_snow_start(_learn = false)
         xmas.duel = new HissSnow(character);
         if (_learn) xmas.duel.howto = xmas_snow_howto(character, 0);
         state = "xsnow";
-        xmas_games_music(1.1);
+        xmas_games_music();
     }
 }
 

@@ -22,6 +22,9 @@ for (var _i = array_length(popups) - 1; _i >= 0; _i--)
     if (_p.life <= 0) array_delete(popups, _i, 1);
 }
 
+// Christmas: the winners' song, in the credits and on the results of the Hiss-mas Games.
+xmas_music_step();
+
 // Online chat (T) and developer notes (F3): the open box takes the keyboard (nothing below
 // reads keys, and the snake stands still). See scr_chat and scr_notes.
 chat_tick();
@@ -451,7 +454,7 @@ switch (state)
             if (level_index >= array_length(levels))
             {
                 state = "victory";
-                play_music("mus_clear.ogg");
+                xmas_clear_music();
             }
             else start_level();
         }

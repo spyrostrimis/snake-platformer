@@ -176,12 +176,26 @@ function xmas_games_setup()
     xmas.word_won = [];         // the levels of the word contest won since it was started: { at, who }
 }
 
-/// The Christmas tune for an event, at speed _pitch (1: as it is; xmas_games_back sets it back).
-function xmas_games_music(_pitch)
+/// The tune of the event that plays now, by obj_game's state ("" if there is none).
+function xmas_event_tune()
+{
+    switch (obj_game.state)
+    {
+        case "xrace": return "mus_xmas_race.ogg";
+        case "xword": return "mus_xmas_word.ogg";
+        case "xgods": return "mus_xmas_gods.ogg";
+        case "xsnow":
+        case "xskate": return "mus_xmas_ice.ogg";       // (the snowball duel, the skating races and the hockey match)
+    }
+    return "";
+}
+
+/// Plays the event's tune, at speed _pitch (1: as it is; xmas_games_back sets it back).
+function xmas_games_music(_pitch = 1)
 {
     with (obj_game)
     {
-        play_music("mus_xmas.ogg");
+        play_music(xmas_tune(xmas_event_tune()));
         if (music_id == -1) return;
         audio_sound_gain(music_id, music_gain(), 0);
         audio_sound_pitch(music_id, _pitch);

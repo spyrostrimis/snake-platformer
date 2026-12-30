@@ -41,8 +41,6 @@
 #macro RACE_BLIZ_W (RACE_VIEW_W / 3)    // how wide a blizzard is
 #macro RACE_BLIZ_SLOW 0.4       // it leaves this much of the speed...
 #macro RACE_BLIZ_TIME 180       // ... for so many steps
-#macro RACE_SONG "mus_xrace.ogg"        // the song of the race: from GO, once...
-#macro RACE_SONG_REST 120       // ... then so many steps of quiet, and the Christmas tune
 #macro RACE_WAIT 900            // steps the second snake still has once the first is down
 #macro RACE_PARTY 130           // the winner's lap is round a spot this far after the finish...
 #macro RACE_CHEER 180           // ... and it cheers there for at least so many steps before the results come
@@ -330,18 +328,14 @@ function HissRace(_first, _seed) : HissEvent() constructor
         move_bits();
     };
 
-    song = 0;                   // 0: not yet, 1: RACE_SONG plays, 2: the Christmas tune
-    quiet_t = 0;                // steps since the song ended
+    song = false;               // true once its tune has begun
 
-    /// The music, every step (on the results too): the song at GO, a little quiet after it, then the Christmas tune.
+    /// The music, every step: the race's tune begins at GO.
     static step_song = function()
     {
-        if (paused || phase == "ready" || song == 2) return;
-        if (song == 0) { song = 1; xmas_song_once(RACE_SONG); return; }
-        if (obj_game.music_id != -1 && audio_is_playing(obj_game.music_id)) return;
-        if (++quiet_t < RACE_SONG_REST) return;
-        song = 2;
-        xmas_games_music(1.12);
+        if (song || paused || phase == "ready") return;
+        song = true;
+        xmas_games_music();
     };
 
     /// The race is over: who won, and on to the results.

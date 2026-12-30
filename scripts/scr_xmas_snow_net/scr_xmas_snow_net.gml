@@ -46,7 +46,7 @@ function xmas_snow_net_open(_first, _serial, _learn)
         xmas.duel = new HissSnowOnline(_first, _serial);
         if (_learn) xmas.duel.howto = xmas_snow_howto(_first, my_pid);
         state = "xsnow";
-        xmas_games_music(1.1);
+        xmas_games_music();
     }
 }
 

@@ -936,7 +936,7 @@ skip_level = function()
     if (level_index >= array_length(levels))
     {
         state = "victory";
-        play_music("mus_clear.ogg");
+        xmas_clear_music();
     }
     else start_level();
 };
@@ -1270,7 +1270,7 @@ level_complete = function()
         _p.bonus = _p.out ? 0 : 1000 * _p.found_n + _time + max(0, MAX_MISSES - _p.wrong_n) * 500;
         _p.shown = 0;
     }
-    play_music("mus_clear.ogg");
+    xmas_clear_music();
     with (obj_player) { vx = 0; vy = 0; }
 };
 
@@ -1459,9 +1459,9 @@ net_apply_event = function(_e)
 
         case "state":
             state = _e.s;
-            if (state == "clear") { play_music("mus_clear.ogg"); with (obj_player) if (!remote) { vx = 0; vy = 0; } }
+            if (state == "clear") { xmas_clear_music(); with (obj_player) if (!remote) { vx = 0; vy = 0; } }
             else if (state == "gameover") stop_music();
-            else if (state == "victory") play_music("mus_clear.ogg");
+            else if (state == "victory") xmas_clear_music();
             break;
 
         case "say":

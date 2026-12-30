@@ -235,7 +235,7 @@ function xmas_word_start(_at = 0, _fresh = true)
         xmas.contest = new HissWord(character, _at, xmas_word_pick(_at));
         xmas.contest.howto = xmas_word_howto(character, 0, _at, _fresh);
         state = "xword";
-        xmas_games_music(1.06);
+        xmas_games_music();
     }
 }
 

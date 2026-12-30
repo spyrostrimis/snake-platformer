@@ -17,9 +17,9 @@
 /// scr_xmas_snow (the snowball duel), scr_xmas_gods (the temple heist), scr_xmas_skate and scr_xmas_hockey (the skating races and the hockey match), and scr_xmas_race_net, scr_xmas_word_net, scr_xmas_snow_net, scr_xmas_gods_net and scr_xmas_skate_net (the same online).
 ///
 /// What belongs to Christmas: these scripts, scr_xmas_net, the "Christmas" folder in the Asset Browser
-/// (obj_xmas_*, spr_xmas_*, ts_xmas*, the room) and mus_xmas.ogg. The rest of the game only calls:
-///     obj_game Create     xmas_init
-///     obj_game Step       xmas_menu_items, xmas_menu_step, xmas_snakes_step, xmas_games_menu_step,
+/// (obj_xmas_*, spr_xmas_*, ts_xmas*, the room), mus_xmas*.ogg and mus_toyland.ogg. The rest of the game only calls:
+///     obj_game Create     xmas_init, xmas_clear_music
+///     obj_game Step       xmas_music_step, xmas_clear_music, xmas_menu_items, xmas_menu_step, xmas_snakes_step, xmas_games_menu_step,
 ///                         xmas_keys_back, xmas_online_back, xmas_room_step, xmas_race_step,
 ///                         xmas_word_step, xmas_snow_step, xmas_gods_step, xmas_skate_step, xmas_event_net_idle,
 ///                         xmas_victory_step, xmas_outro_step, xmas_credits_step
@@ -31,7 +31,7 @@
 #macro XMAS_MAX_WRONG 7         // the most wrong letters in Winter Wonderland
 #macro XMAS_SONG "snagman_mb.ogg"      // the song of the CHRISTMAS TIME screen (see xmas_song)
 #macro XMAS_SONG_GAIN 0.6       // it's recorded louder than the game's own tunes
-#macro XMAS_END_SONG "mus_toyland.ogg"     // the song of the ending (see "The ending"), played once
+#macro XMAS_END_SONG "mus_toyland.ogg"     // the winners' song: the results, the ending and the credits (see xmas_music_step), played once
 #macro XMAS_END_WAIT 720        // steps the ending's results stay, before the credits come by themselves
 #macro OUTRO_RISE 100           // the snow on the way to the credits: steps it rises...
 #macro OUTRO_HOLD 20            // ... covers the whole screen...
@@ -75,6 +75,11 @@ function xmas_setup()
     xmas.ready = true;
 
     music_loops[$ "mus_xmas.ogg"] = [24.595455, 111.868182];    // (printed by art_src/make_xmas_music.py)
+    music_loops[$ "mus_xmas_wonderland.ogg"] = [49.380000, 94.734271];
+    music_loops[$ "mus_xmas_race.ogg"] = [8.279979, 93.611896];
+    music_loops[$ "mus_xmas_word.ogg"] = [9.760000, 95.093271];
+    music_loops[$ "mus_xmas_ice.ogg"] = [5.720000, 167.174896];
+    music_loops[$ "mus_xmas_gods.ogg"] = [50.980000, 175.215354];
     xmas.sfx =
     {
         // Jingle Bells, a note a bell.
@@ -442,6 +447,29 @@ function xmas_song()
     }
 }
 
+/// The Christmas music file _file, or the title's Christmas tune if this copy of the game doesn't have it.
+function xmas_tune(_file) { return file_exists(_file) ? _file : "mus_xmas.ogg"; }
+
+/// The music when a level is done, or the game is won: in Winter Wonderland the winners' song.
+function xmas_clear_music()
+{
+    with (obj_game) { if (xmas.playing) play_music(XMAS_END_SONG, false); else play_music("mus_clear.ogg"); }
+}
+
+/// Every step (obj_game): the winners' song plays, once, in the credits (at Christmas) and on the results of the
+/// Hiss-mas Games, on this PC and online. After them the Christmas tune comes back.
+function xmas_music_step()
+{
+    with (obj_game)
+    {
+        if (!xmas.on) return;
+        var _ev = xmas_event_now();
+        if (state == "credits" || (is_struct(_ev) && _ev.phase == "over")) play_music(XMAS_END_SONG, false);
+        // (In Winter Wonderland it goes on until the credits: see xmas_clear_music.)
+        else if (music_file == XMAS_END_SONG && state != "clear" && state != "victory" && is_undefined(_ev)) play_music("mus_xmas.ogg");
+    }
+}
+
 /// The CHRISTMAS TIME page: Up / Down chooses this PC or online, Enter goes on.
 function xmas_menu_step(_menu)
 {
@@ -712,19 +740,9 @@ function xmas_draw_victory()
 
 // ---------- The ending ----------
 //
-// After Winter Wonderland, and after the hockey match (the last level of the skating), XMAS_END_SONG plays, once. When
+// After Winter Wonderland, and after the hockey match (the last level of the skating), while XMAS_END_SONG plays: when
 // the results have been up for XMAS_END_WAIT steps, snow rises over the screen, and as it clears there are the credits
 // (the page ABOUT). From these, Enter or Esc goes to WHERE TO?. Online each PC does this by itself, still linked.
-
-/// Plays song _file from its beginning, once: then it's quiet.
-function xmas_song_once(_file)
-{
-    with (obj_game)
-    {
-        stop_music();
-        play_music(_file, false);
-    }
-}
 
 /// One step of the end of Winter Wonderland (obj_game). False if it isn't one: then it's the usual game's.
 function xmas_victory_step(_enter)
@@ -733,7 +751,6 @@ function xmas_victory_step(_enter)
     {
         if (!xmas.playing || state != "victory") return false;
         xmas.end_t++;
-        if (xmas.end_t == 1) xmas_song_once(XMAS_END_SONG);
         if (_enter || xmas.end_t >= XMAS_END_WAIT) xmas_outro_start();
         return true;
     }

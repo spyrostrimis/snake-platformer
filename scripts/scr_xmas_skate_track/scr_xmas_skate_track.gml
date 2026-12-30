@@ -102,7 +102,7 @@ function xmas_skate_track_start()
     {
         xmas.skate = new HissTrack(character);
         state = "xskate";
-        xmas_games_music(1.1);
+        xmas_games_music();
     }
 }
 
