@@ -420,6 +420,12 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
     static tapped = function(_p) { return SKATE_TAP; };
     /// How fast the ice under snake _p lets it go (1: as always).
     static smooth = function(_p) { return 1; };
+    /// What else moves on such a rink; whether the children have had enough of throwing; and how far out a snowball lets snake _p drift.
+    static more = function() {};
+    /// Keeps snake _p, which has just moved, out of a place where it doesn't want to go.
+    static keep_off = function(_p) {};
+    static kids_over = function() { return false; };
+    static drift_to = function(_p) { return SKATE_OUT; };
 
     /// The way from _from to _to along the round, the shorter way: ahead is more than 0.
     static ahead = function(_from, _to)
@@ -476,9 +482,10 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
             move_mugs();
             move_puddings();
             move_kids();
+            more();
             check_laps();
         }
-        else if (winner >= 0) { move_machine(); move_puddings(); move_kids(); step_end(); }
+        else if (winner >= 0) { move_machine(); move_puddings(); move_kids(); more(); step_end(); }
         if (rules.carousel) move_carousel();
         for (var _i = 0; _i < 2; _i++) body(snakes[_i]);
         move_bits();
@@ -580,6 +587,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         }
         _p.x += _p.vx;
         _p.y += _p.vy;
+        keep_off(_p);
         if (abs(_p.vx) > 0.6) _p.face = sign(_p.vx);
 
         // How far it has got.
@@ -628,7 +636,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         }
         else
         {
-            _off = approach(_off, clamp((SKATE_OUT - _sp.r) * 0.5, -SKATE_DRIFT, SKATE_DRIFT), 1.2);
+            _off = approach(_off, clamp((drift_to(_p) - _sp.r) * 0.5, -SKATE_DRIFT, SKATE_DRIFT), 1.2);
             if (t mod 5 == 0) spray(_p.x, _p.y, 1, c_white, 1.6, 14);
         }
         _p.h = _sp.ang + _off;
@@ -966,7 +974,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         {
             sound("squelch");
             spray(_p.x, _p.y, 34, c_white, 4.4);
-            tell(_p, "HEADFIRST!", _col, 70);
+            tell(_p, (_p.how == "under") ? choose("FLATTENED!", "SNOW PANCAKE!", "LIGHTS OUT!") : "HEADFIRST!", _col, 70);
         }
         if (winner >= 0) return;
         // The other one's fans go wild, and the judges like it.
@@ -1116,6 +1124,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         _p.vy = _head[1] - _p.y;
         _p.x = _head[0];
         _p.y = _head[1];
+        keep_off(_p);
         _p.z = 0;
         _p.h = darctan2(_p.y - _s[0][1], _p.x - _s[0][0]);
         if (abs(_p.x - _s[0][0]) > 3) _p.face = sign(_p.x - _s[0][0]);
@@ -1420,7 +1429,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
             tell(_p, choose("SNOWBALL!", "MY EYES!", "BRAIN FREEZE!"), make_colour_rgb(200, 230, 255), 50);
         }
         var _k = kids;
-        if (winner >= 0) { _k.wind = 0; return; }
+        if (winner >= 0 || kids_over()) { _k.wind = 0; return; }
         if (_k.go < 1)
         {
             if (lap_of(snakes[leader()]) < rules.kids) return;
@@ -1956,10 +1965,10 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
             var _b = snows[_i], _a = at(_b.to_x, _b.to_y), _s = _a[2], _q = _b.fly / SKATE_BALL_FLY, _r = lerp(8, 16, _q) * _s, _u = lerp(52, 24, _q) * _s;
             draw_set_colour(make_colour_rgb(24, 20, 80));
             draw_set_alpha(lerp(0.25, 0.5, _q));
-            draw_ellipse(_a[0] - _r, _a[1] - _r * 0.5, _a[0] + _r, _a[1] + _r * 0.5, false);
+            draw_ellipse(_a[0] - _r, _a[1] - _r * 0.5 * flat, _a[0] + _r, _a[1] + _r * 0.5 * flat, false);
             draw_set_colour(c_white);
             draw_set_alpha(((t div 4) mod 2 == 0) ? 0.95 : 0.55);
-            for (var _k = 0; _k < 4; _k++) draw_ellipse(_a[0] - _u - _k * 0.6, _a[1] - _u * 0.5 - _k * 0.6, _a[0] + _u + _k * 0.6, _a[1] + _u * 0.5 + _k * 0.6, true);
+            for (var _k = 0; _k < 4; _k++) draw_ellipse(_a[0] - _u - _k * 0.6, _a[1] - _u * 0.5 * flat - _k * 0.6, _a[0] + _u + _k * 0.6, _a[1] + _u * 0.5 * flat + _k * 0.6, true);
             draw_set_alpha(1);
         }
         draw_set_colour(c_white);
@@ -2211,6 +2220,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         var _out = _p.state == "out" && _p.out_t >= _p.fly && (_p.out_t < _p.fly + _p.stuck || (winner >= 0 && _p.how != "down"));
         if (_out && _p.how == "snow") { draw_stuck(_p); return; }
         if (_out && _p.how == "water") { draw_sunk(_p); return; }
+        if (_out && _p.how == "under") { draw_under(_p); return; }          // (only HissTrack has that)
         var _sn = obj_game.xmas.snakes[_p.who], _n = array_length(_p.segs), _won = winner == _p.pid && end_t > 24;
         var _alpha = (_p.safe_t > 0 && _p.safe_t < 900 && (t div 4) mod 2 == 0 && winner < 0) ? 0.55 : 1;
         var _go = (phase == "go") ? min(1, _p.pace / 3) : 0, _low = _p.tuck ? 5 : 0, _w = t * 0.16;

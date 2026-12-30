@@ -9,7 +9,13 @@
 ///     The closed way: under the hump, between the podium and the VIPs, from one side to the other: much shorter, but only SHORT_WIDE wide,
 ///         with a little snow beyond its red lines, and then deep snow, where a snake is stuck for long. A bar, striped yellow and black,
 ///         is in the way at each end: a snake has to jump over both. One that doesn't falls, and gets back on the track in front of
-///         the way's beginning, from both of them: so whoever fails at the second bar has been in there for nothing.
+///         the way's beginning, from both of them: so whoever fails at the second bar has been in there for nothing. Only a snake that
+///         steers right there gets into it; any other one stays on the track, however the ice carries it.
+///     The snowman: until the snake in front begins round GIANT_LAP the children throw snowballs from the left bend to the finish, as on
+///         rink 2, and build a huge snowman. Then they stop, and he comes alive: whoever skates by there gets his fist (but only a snake
+///         that has begun round GIANT_LAP itself: until then nothing of him touches the one behind). It rises over a
+///         snake and follows it, stops where the snake will be (the ring on the ice), and comes down. A snake under it lies under the
+///         snow for twice as long as a hole takes, or one and a half times with GIANT_TAPS taps of Jump, and the children cheer.
 ///
 /// The rules are those of the other rinks (HissSkate). They only know "how far along the round" and "how far from the
 /// middle", with the red lines at SKATE_IN and SKATE_OUT: place() and spot() make that fit the track, however wide it is there.
@@ -28,10 +34,23 @@
 #macro SHORT_SNOW 4             // ... with so much snow on each side, and then it's deep
 #macro SHORT_BAR 13             // a bar is so high, a snake has to be higher...
 #macro SHORT_FROM 36            // ... and so far it is from where the way leaves the track, and comes back to it
+#macro SHORT_WANT 20           // steps a snake that steered right may still go into it
 #macro SHORT_ROUGH 0.82         // the ice there isn't smooth: a snake is slower by this
-#macro SHORT_DOWN 95            // steps a snake lies there after a bar...
+#macro SHORT_DOWN 152           // steps a snake lies there after a bar...
 #macro SHORT_DEEP 205           // ... or is stuck in the deep snow...
 #macro SHORT_TAP 3              // ... less so many for each tap of Jump
+#macro GIANT_X -330             // where the snowman stands...
+#macro GIANT_Y 157
+#macro GIANT_LAP 4              // ... and the round of the snake in front in which he comes alive...
+#macro GIANT_WAKE 100           // ... which takes so many steps
+#macro GIANT_LIFT 26            // steps his fist rises and follows a snake...
+#macro GIANT_DROP 54            // ... and steps from when it stops until it hits the ice, there where the ring is...
+#macro GIANT_FALL 9             // ... of which it falls only in the last ones
+#macro GIANT_FIST 34            // so far from its middle it gets a snake
+#macro GIANT_MOOD 25            // with a snake in reach he strikes after so many steps, on average
+#macro GIANT_UNDER 201          // steps a snake is under the snow...
+#macro GIANT_TAP 11             // ... less so many for each tap of Jump...
+#macro GIANT_TAPS 5             // ... but only for the first ones
 #macro SHORT_P 100000           // places on it are "along the round" from here on (see HissTrack.spot)
 
 /// The track's rules (see xmas_skate_levels).
@@ -39,7 +58,7 @@ function xmas_skate_track_rules()
 {
     return
     {
-        name: "GRAY TEST TRACK", size: 1.2, laps: 6, crowd: 0, cocoa: 960, machine: 0, amok: 0, holes: 0, look: 1, carousel: false, puddings: 0, kids: 0, hockey: false,
+        name: "GRAY TEST TRACK", size: 1.2, laps: 6, crowd: 0, cocoa: 960, machine: 0, amok: 0, holes: 0, look: 1, carousel: false, puddings: 0, kids: 1, hockey: false,
         tip: "Up the hump, and over the bridge.", stand: [410, 780, 196, 2], tree: undefined, piles: [],
     };
 }
@@ -166,9 +185,14 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
 {
     line = xmas_skate_track_line();
     // The closed way: its line, the first and last piece of that beyond the red line of the track, how long it is between them, from
-    // where to where on the round it leads, its width as look() has it, where on it its bars are, and steps each of them still shakes.
-    short = { at: xmas_skate_track_short(), i1: 0, i2: 0, long: 0, from: 0, to: 0, l: { w: SHORT_WIDE * SKATE_TOUCH, snow: SHORT_SNOW }, bars: [0, 0], hit: [0, 0], rough: SHORT_ROUGH };
+    // where to where on the round it leads, its width as look() has it, where on it its bars are, steps each of them still shakes, and steps each snake may still go in.
+    short = { at: xmas_skate_track_short(), i1: 0, i2: 0, long: 0, from: 0, to: 0, l: { w: SHORT_WIDE * SKATE_TOUCH, snow: SHORT_SNOW }, bars: [0, 0], hit: [0, 0], rough: SHORT_ROUGH, want: [0, 0] };
     heaps = [];                 // piles of snow on the ice: { x, y, r }
+    // The snowman: wake (0 to 1: how far he has come alive), what his fist does (wait | lift | drop | back) and for how many steps, steps
+    // until he may strike again, whom he is after, where the fist comes down, with which arm (-1: the left one on the screen), steps the
+    // children still cheer, how often each snake has tapped Jump under the snow, and from where to where on the round he reaches.
+    giant = { neck: [0, 0, 0], awake: false, wake: 0, state: "wait", t: 0, cd: 0, who: 0, x: 0, y: 0, arm: -1, glee: 0, taps: [0, 0], from: (line.split2 + 2) * line.step, to: line.long - 20 };
+    posts = [];                 // where the children stand: see kid_at
     lap_long = line.long;
     flat = 1.7;
 
@@ -325,13 +349,39 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
     static home = function(_p)
     {
         if (_p.how == "bar") return place(short.from, SKATE_MID);
+        // (From under the snow: to the inner side.)
+        if (_p.how == "under") return onto(_p.p + 40, SKATE_IN + 36);
         if (_p.p < SHORT_P / 2) return onto(_p.p + ((_p.how == "water") ? 66 : 40), (_p.how == "water") ? SKATE_MID : clamp(spot(_p.x, _p.y).r, SKATE_IN + 36, SKATE_OUT - 36));
         var _q = _p.p - SHORT_P;
         return (_q < short.bars[0]) ? place(short.from, SKATE_MID) : place(SHORT_P + clamp(_q + 8, short.bars[0] + 14, short.bars[1] - 90), SKATE_MID);
     };
-    static tapped = function(_p) { return (_p.how == "bar" || _p.p > SHORT_P / 2) ? SHORT_TAP : SKATE_TAP; };
+    static tapped = function(_p)
+    {
+        if (_p.how == "under") return (++giant.taps[_p.pid] <= GIANT_TAPS) ? GIANT_TAP : 0;
+        return (_p.how == "bar" || _p.p > SHORT_P / 2) ? SHORT_TAP : SKATE_TAP;
+    };
 
     static smooth = function(_p) { return (_p.p > SHORT_P / 2) ? short.rough : 1; };
+
+    /// The closed way begins in a bend, and the ice carries a snake outwards there: only one that steers right goes in. Any other one gets
+    /// no farther than the outer red line (and the other's tongue can't pull it in: that lets go).
+    static keep_off = function(_p)
+    {
+        var _d = (_p.p > SHORT_P / 2) ? infinity : ahead(short.from, _p.p), _i = _p.pid;
+        if (_d < -150 || _d > 90) { short.want[_i] = 0; return; }
+        if (_p.state == "held") { short.want[_i] = 0; if (snakes[1 - _i].p > SHORT_P / 2) let_go(snakes[1 - _i]); }
+        else if (_p.steer > 0) short.want[_i] = SHORT_WANT;
+        else if (_p.steer < 0) short.want[_i] = 0;
+        else if (short.want[_i] > 0) short.want[_i]--;
+        if (short.want[_i] > 0) return;
+        var _m = beside(_p.x, _p.y), _over = _m.side - _m.l.w / 2 + 10;
+        if (_over <= 0) return;
+        var _nx = -dsin(_m.l.ang), _ny = dcos(_m.l.ang), _out = _p.vx * _nx + _p.vy * _ny;
+        if (_out > 0) { _p.vx -= _nx * _out; _p.vy -= _ny * _out; }
+        _over = min(_over, max(1.5, _out));
+        _p.x -= _nx * _over;
+        _p.y -= _ny * _over;
+    };
 
     /// The bars of the closed way, the deep snow beside it, and the pile on the island.
     static traps = function(_p, _sp)
@@ -371,6 +421,153 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
         return false;
     };
     static apart = function(_a, _b) { return abs(ahead(_a.p, _b.p)) > 300; };
+
+    // ---------- The children, and the snowman ----------
+
+    /// Where child _i is: the first three run to the fence, throw from there, and run back once the snowman is alive; the others build him:
+    /// one round of that is rolling a ball to him, lifting it up, and running back for the next one.
+    static kid_at = function(_i)
+    {
+        var _k = posts[_i], _q = kids.go * (1 - giant.wake);
+        if (_i > 2)
+        {
+            var _c = child_time(_i);
+            _q = (_c < 110) ? _c / 110 : ((_c < 140) ? 1 : 1 - (_c - 140) / 60);
+            _q = lerp(_q, 0, giant.wake);
+        }
+        _q = _q * _q * (3 - 2 * _q);
+        return [lerp(_k[0], _k[2], _q), lerp(_k[1], _k[3], _q)];
+    };
+    static child_time = function(_i) { return (phase == "ready") ? 0 : (t + _i * 67) mod 200; };
+    static kids_over = function() { return giant.awake; };
+
+    /// How much of the snowman stands, 0 to 1.
+    static built = function() { return giant.awake ? 1 : clamp(snakes[leader()].dist / ((GIANT_LAP - 1) * lap_long), 0, 1); };
+
+    /// Where snake _i will be in _time steps, if it just skates on: [how far along the round, how far from the middle]; undefined: not
+    /// where the children throw to and the snowman reaches.
+    static will_be = function(_i, _time)
+    {
+        var _p = snakes[_i];
+        if (_p.state != "skate" || _p.safe_t > 0 || _p.knock_t > 0 || _p.slip_t > 0 || _p.p > SHORT_P / 2) return undefined;
+        var _r = clamp(spot(_p.x, _p.y).r, SKATE_IN, SKATE_OUT), _to = _p.p, _v = point_distance(0, 0, _p.vx, _p.vy);
+        for (var _k = 0; _k < 8; _k++) { var _l = look(_to); _to += _v * _time / 8 / max(0.4, 1 - from_rules(_r, _l) * _l.bend); }
+        _to = _to mod lap_long;
+        return (_to > giant.from && _to < giant.to) ? [_to, _r] : undefined;
+    };
+    static snow_aim = function(_time)
+    {
+        var _one = irandom(1);
+        return will_be(_one, _time) ?? will_be(1 - _one, _time);
+    };
+
+    /// (A snake with snow in its eyes doesn't drift into the closed way.)
+    static drift_to = function(_p) { return (abs(ahead(short.from, _p.p)) < 170) ? SKATE_MID : SKATE_OUT; };
+
+    /// The snowman's step.
+    static more = function()
+    {
+        var _g = giant;
+        if (_g.glee > 0) _g.glee--;
+        if (!_g.awake)
+        {
+            // (The way past the children is shorter here than on rink 2: so they don't wait as long for the next one.)
+            if (kids.wind <= 0 && kids.cd > 1) kids.cd--;
+            if (winner >= 0 || lap_of(snakes[leader()]) < GIANT_LAP) return;
+            _g.awake = true;
+            _g.t = 0;
+            sound("growl");
+            chime("howl");
+        }
+        if (_g.wake < 1)
+        {
+            _g.wake = min(1, _g.wake + 1 / GIANT_WAKE);
+            shake = max(shake, 4);
+            if (t mod 4 == 0) spray(GIANT_X + random_range(-50, 50), GIANT_Y, 3, c_white, 3, random(150));
+            if (_g.wake >= 1) { sound("smash"); shake = 14; }
+            return;
+        }
+        _g.t++;
+        if (winner >= 0 && (_g.state == "lift" || _g.state == "drop")) { _g.state = "back"; _g.t = 0; }
+        switch (_g.state)
+        {
+            case "wait":
+                if (winner >= 0) break;
+                if (_g.cd > 0) { _g.cd--; break; }
+                if (irandom(GIANT_MOOD - 1) > 0) break;
+                _g.who = irandom(1);
+                if (!prey(_g.who)) _g.who = 1 - _g.who;
+                if (!prey(_g.who)) break;
+                _g.state = "lift";
+                _g.t = 0;
+                fist_to(0, 0, 1);
+                _g.arm = (_g.x < GIANT_X) ? -1 : 1;
+                sound("growl");
+                break;
+
+            case "lift":
+                fist_to(0, 0, 0.3);
+                if (_g.t < GIANT_LIFT) break;
+                // Now it stays over that place: whoever sees the ring can still get away.
+                fist_to(random_range(-12, 12), random_range(-12, 12), 1);
+                _g.state = "drop";
+                _g.t = 0;
+                sound("charge");
+                break;
+
+            case "drop":
+                if (_g.t == GIANT_DROP - GIANT_FALL) sound("whip");
+                if (_g.t < GIANT_DROP) break;
+                strike();
+                _g.state = "back";
+                _g.t = 0;
+                break;
+
+            case "back":
+                if (_g.t < 50) break;
+                _g.state = "wait";
+                _g.cd = 20;
+                break;
+        }
+    };
+
+    /// Whether he may touch snake _i: only once it has begun that round itself. And whether he can go for it now.
+    static fair_game = function(_i) { return lap_of(snakes[_i]) >= GIANT_LAP; };
+    static prey = function(_i) { return fair_game(_i) && will_be(_i, GIANT_LIFT + GIANT_DROP) != undefined; };
+
+    /// The fist goes over the place where the snake he's after will be when it comes down (_on farther along, _out farther out; _much: 1: at once).
+    static fist_to = function(_on, _out, _much)
+    {
+        var _g = giant, _to = will_be(_g.who, GIANT_DROP + ((_g.state == "lift") ? max(0, GIANT_LIFT - _g.t) : GIANT_LIFT));
+        if (_to == undefined) return;
+        var _l = look(_to[0] + _on), _far = _l.w / 2 - 14, _at = place(_to[0] + _on, to_rules(clamp(from_rules(_to[1], _l) + _out, -_far, _far), _l));
+        _g.x = lerp(_g.x, _at[0], _much);
+        _g.y = lerp(_g.y, _at[1], _much);
+    };
+
+    /// It hits the ice, and bursts into snow.
+    static strike = function()
+    {
+        var _g = giant;
+        shake = 16;
+        sound("smash");
+        chime("boom");
+        spray(_g.x, _g.y, 46, c_white, 5.5, 8);
+        for (var _i = 0; _i < 2; _i++)
+        {
+            var _p = snakes[_i];
+            if (_p.state == "out" || _p.safe_t > 0 || !fair_game(_i)) continue;
+            // (Its head, or just behind that.)
+            var _d = min(point_distance(_p.x, _p.y, _g.x, _g.y), point_distance(_p.segs[0][0], _p.segs[0][1], _g.x, _g.y));
+            if (_d > GIANT_FIST) { if (_d < 90) tell(_p, choose("MISSED ME!", "TOO SLOW, FROSTY!", "PHEW!"), make_colour_rgb(160, 255, 140), 50); continue; }
+            go_out(_p, "under", _p.x, _p.y);
+            _p.fly = 4;
+            _p.stuck = GIANT_UNDER;
+            _g.taps[_i] = 0;
+            _g.glee = 170;
+        }
+        if (_g.glee == 170) sound("oneup");
+    };
 
     // ---------- Drawing, all in gray ----------
 
@@ -473,18 +670,161 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
 
     /// What will stand inside the track, as plain shapes.
     static tag = function(_x, _y, _text) { hud_text(_x, _y, _text, 0.4, fa_center, c_white); };
+
+    /// A ball of snow on the screen.
+    static snow = function(_x, _y, _r) { draw_circle_colour(_x, _y, _r + 1.2, make_colour_rgb(150, 164, 196), make_colour_rgb(150, 164, 196), false); draw_circle_colour(_x - _r * 0.06, _y - _r * 0.06, _r, c_white, make_colour_rgb(208, 219, 240), false); };
+
+    /// His fist, _r big, the knuckles down.
+    static draw_fist = function(_x, _y, _r)
+    {
+        snow(_x, _y - _r * 0.2, _r);
+        for (var _i = 0; _i < 4; _i++) snow(_x + (_i - 1.5) * _r * 0.5, _y + _r * (0.52 - 0.06 * abs(_i - 1.5)), _r * 0.34);
+        snow(_x + _r * 0.72, _y + _r * 0.05, _r * 0.32);
+    };
+
+    /// The snowman, from the first ball to his hat; and alive, with arms and fists of snow. (See draw_arm for the one he strikes with.)
     static draw_snowman = function(_o)
     {
-        var _x = _o.sx, _y = _o.sy;
-        draw_shadow(_x, _y, 50);
-        draw_set_colour(make_colour_rgb(188, 150, 152));
-        draw_circle(_x, _y - 32, 38, false);
-        draw_circle(_x, _y - 86, 27, false);
-        draw_line_width(_x - 34, _y - 52, _x - 62, _y - 72, 5);
-        draw_line_width(_x + 34, _y - 52, _x + 62, _y - 72, 5);
+        var _g = giant, _a = _g.wake, _m = built(), _x = _o.sx, _y = _o.sy, _big = 1 + 0.05 * _a, _dark = make_colour_rgb(40, 40, 54);
+        if (_a > 0 && _a < 1) _x += dsin(t * 67) * 3;
+        var _q1 = clamp(_m / 0.35, 0, 1), _q2 = clamp((_m - 0.35) / 0.3, 0, 1), _q3 = clamp((_m - 0.65) / 0.2, 0, 1), _breath = dsin(t * 3) * 1.5 * _a;
+        var _r1 = lerp(10, 44, _q1) * _big, _r2 = lerp(8, 33, _q2) * _big, _r3 = lerp(6, 24, _q3) * _big;
+        var _lean = (_g.state == "lift" || _g.state == "drop") ? _g.arm * 7 : 0;
+        var _y1 = _y - _r1 * 0.84, _y2 = _y1 - _r1 * 0.72 - _r2 * 0.62 - _breath, _y3 = _y2 - _r2 * 0.74 - _r3 * 0.66 - _breath, _x2 = _x + _lean * 0.6, _x3 = _x + _lean;
+        draw_shadow(_x, _y, _r1 * 1.25);
+        _g.neck = [_x2, _y2, _r2];
+        snow(_x, _y1, _r1);
+        if (_q2 > 0) snow(_x2, _y2, _r2);
+        // The arms: sticks, then snow.
+        if (_m > 0.85 && _a < 0.5)
+        {
+            draw_set_colour(make_colour_rgb(98, 66, 44));
+            for (var _k = -1; _k <= 1; _k += 2)
+            {
+                draw_line_width(_x2 + _k * _r2 * 0.8, _y2 - 4, _x2 + _k * (_r2 + 26), _y2 - 22, 4);
+                draw_line_width(_x2 + _k * (_r2 + 16), _y2 - 16, _x2 + _k * (_r2 + 20), _y2 - 30, 3);
+            }
+        }
+        if (_a >= 0.5) for (var _k = -1; _k <= 1; _k += 2)
+        {
+            if (_k == _g.arm && _g.state != "wait") continue;
+            var _q = (_a - 0.5) * 2, _cheer = (_g.glee > 0) ? abs(dsin(t * 9)) * 30 : 0;
+            for (var _i = 1; _i <= 3; _i++) snow(_x2 + _k * (_r2 * 0.8 + _i * 7 * _q), _y2 - 8 + _i * 10 - _cheer * _i / 3, 11 * _q);
+            draw_fist(_x2 + _k * (_r2 + 24) * _q, _y2 + 32 - _cheer, 19 * _q);
+        }
+        if (_m > 0.35 && _m > 0.75) for (var _i = 0; _i < 3; _i++) { draw_set_colour(_dark); draw_circle(_x2, _y2 - _r2 * 0.35 + _i * _r2 * 0.42, 3, false); }
+        if (_q3 > 0) snow(_x3, _y3, _r3);
+        if (_m > 0.9)
+        {
+            // His face: friendly, until he's alive.
+            for (var _k = -1; _k <= 1; _k += 2)
+            {
+                if (_a > 0.3) { draw_set_colour(merge_colour(_dark, make_colour_rgb(255, 90, 20), min(1, (_a - 0.3) * 3))); draw_circle(_x3 + _k * 9, _y3 - 5, 5, false); draw_set_colour(c_white); draw_circle(_x3 + _k * 9, _y3 - 5, 1.8, false); draw_set_colour(_dark); draw_line_width(_x3 + _k * 16, _y3 - 15, _x3 + _k * 4, _y3 - 9, 4); }
+                else { draw_set_colour(_dark); draw_circle(_x3 + _k * 8, _y3 - 5, 3, false); }
+            }
+            draw_set_colour(_dark);
+            if (_a > 0.3) { draw_ellipse(_x3 - 11, _y3 + 8, _x3 + 11, _y3 + 19 + dsin(t * 5) * 2, false); draw_set_colour(c_white); for (var _i = -1; _i <= 1; _i++) draw_triangle(_x3 + _i * 6 - 3, _y3 + 9, _x3 + _i * 6 + 3, _y3 + 9, _x3 + _i * 6, _y3 + 14, false); }
+            else for (var _i = -2; _i <= 2; _i++) draw_circle(_x3 + _i * 4.5, _y3 + 12 - abs(_i) * 1.4, 1.6, false);
+            var _nose = (_g.arm == 1) ? 1 : -1;
+            draw_set_colour(make_colour_rgb(240, 128, 36));
+            draw_circle(_x3, _y3 + 1, 4.5, false);
+            draw_triangle(_x3, _y3 - 3.5, _x3, _y3 + 5.5, _x3 + _nose * 24, _y3 + 4, false);
+        }
+        if (_m > 0.95)
+        {
+            // A scarf, and a top hat.
+            var _by = _y3 - _r3 * 0.78;
+            draw_set_colour(make_colour_rgb(206, 50, 60));
+            draw_ellipse(_x3 - _r3 * 0.95, _y3 + _r3 * 0.72, _x3 + _r3 * 0.95, _y3 + _r3 * 1.18, false);
+            draw_line_width(_x3 + _r3 * 0.6, _y3 + _r3, _x3 + _r3 * 0.8 + dsin(t * 4) * 2, _y3 + _r3 * 1.9, 8);
+            draw_set_colour(_dark);
+            draw_ellipse(_x3 - _r3 * 0.95, _by - 5, _x3 + _r3 * 0.95, _by + 5, false);
+            draw_rectangle(_x3 - _r3 * 0.6, _by - 24, _x3 + _r3 * 0.6, _by, false);
+            draw_set_colour(make_colour_rgb(206, 50, 60));
+            draw_rectangle(_x3 - _r3 * 0.6, _by - 8, _x3 + _r3 * 0.6, _by - 3, false);
+        }
         draw_set_colour(c_white);
-        tag(_x, _y - 42, "SNOWMAN");
+        if (_g.awake && _a < 1 && (t div 6) mod 3 != 0) hud_text(_x, _y3 - 74, "HE'S ALIVE!", 0.7, fa_center, make_colour_rgb(255, 120, 60));
     };
+
+    /// Where his fist will come down: a shadow that gets darker, and a ring, red as soon as it stays there.
+    static draw_ring = function()
+    {
+        var _g = giant;
+        if (_g.state != "lift" && _g.state != "drop") return;
+        var _set = _g.state == "drop", _q = _set ? _g.t / GIANT_DROP : 0;
+        draw_set_colour(make_colour_rgb(24, 20, 80));
+        draw_set_alpha(_set ? lerp(0.25, 0.6, _q) : 0.18);
+        draw_primitive_begin(pr_trianglefan);
+        for (var _i = 0; _i <= 24; _i++) { var _r = GIANT_FIST * lerp(0.6, 1, _q), _a = at(_g.x + dcos(_i * 15) * _r, _g.y + dsin(_i * 15) * _r); draw_vertex(_a[0], _a[1]); }
+        draw_primitive_end();
+        draw_set_colour(_set ? make_colour_rgb(255, 60, 50) : c_white);
+        draw_set_alpha(((t div 4) mod 2 == 0) ? 1 : 0.6);
+        var _u = GIANT_FIST + (_set ? 0 : 20 * (1 - _g.t / GIANT_LIFT));
+        for (var _i = 0; _i < 24; _i++) { var _a = at(_g.x + dcos(_i * 15) * _u, _g.y + dsin(_i * 15) * _u), _b = at(_g.x + dcos(_i * 15 + 15) * _u, _g.y + dsin(_i * 15 + 15) * _u); draw_line_width(_a[0], _a[1], _b[0], _b[1], _set ? 4 : 2.5); }
+        draw_set_alpha(1);
+        draw_set_colour(c_white);
+    };
+
+    /// The arm he strikes with: it grows out of his shoulder as far as the snake is.
+    static draw_arm = function()
+    {
+        var _g = giant;
+        if (_g.wake < 1 || _g.state == "wait") return;
+        var _x1 = _g.neck[0] + _g.arm * _g.neck[2] * 0.8, _y1 = _g.neck[1] - 6, _rest = [_x1 + _g.arm * 24, _y1 + 38], _up = at(_g.x, _g.y, 120), _down = at(_g.x, _g.y, 14), _x2, _y2, _r = 30;
+        if (_g.state == "lift") { var _q = _g.t / GIANT_LIFT; _q = _q * _q * (3 - 2 * _q); _x2 = lerp(_rest[0], _up[0], _q); _y2 = lerp(_rest[1], _up[1], _q) - dsin(180 * _q) * 40; _r = lerp(19, 38, _q); }
+        else if (_g.state == "drop")
+        {
+            var _q = clamp((_g.t - GIANT_DROP + GIANT_FALL) / GIANT_FALL, 0, 1), _ready = clamp(_g.t / (GIANT_DROP - GIANT_FALL), 0, 1);
+            _x2 = _up[0] + dsin(t * 83) * 1.6 * _ready * (1 - _q);
+            _y2 = lerp(_up[1] - _ready * 16, _down[1], _q * _q);
+            _r = lerp(38, 32, _q);
+        }
+        else
+        {
+            // The fist has burst: a new arm grows.
+            var _q = _g.t / 50;
+            _x2 = lerp(_x1, _rest[0], _q);
+            _y2 = lerp(_y1, _rest[1], _q);
+            _r = 19 * _q;
+        }
+        var _long = point_distance(_x1, _y1, _x2, _y2), _n = max(2, ceil(_long / 13)), _bow = min(50, _long * 0.3);
+        for (var _i = 0; _i < _n; _i++) { var _q = _i / _n; snow(lerp(_x1, _x2, _q), lerp(_y1, _y2, _q) - dsin(180 * _q) * _bow, lerp(11, _r * 0.55, _q)); }
+        draw_fist(_x2, _y2, _r);
+    };
+
+    /// Snake _p under the snow: a flat heap, its hat on that, and the tip of its tail.
+    static draw_under = function(_p)
+    {
+        var _sn = obj_game.xmas.snakes[_p.who], _a = at(_p.x, _p.y), _s = _a[2], _x = _a[0], _y = _a[1] + 14 * _s, _tap = giant.taps[_p.pid], _move = dsin(t * 11) * 2 * _s;
+        draw_sprite_ext(_sn.tail, 0, _x - 34 * _s, _y - (16 + dsin(t * 13) * 4) * _s, 0.9 * _s, 0.9 * _s, 30 + dsin(t * 13) * 20, c_white, 1);
+        draw_sprite_ext(spr_xmas_heap, 0, _x, _y, 0.56 * _s, 0.42 * _s + _move * 0.004, 0, c_white, 1);
+        draw_sprite_ext(spr_xmas_hat, _p.who, _x + 6 * _s, _y - 36 * _s - _move, _s, _s, 8, c_white, 1);
+        if (_tap >= GIANT_TAPS || winner >= 0) return;
+        draw_tap(_p, _x, _y - 78 * _s);
+        for (var _i = 0; _i < GIANT_TAPS; _i++) { draw_set_colour((_i < _tap) ? make_colour_rgb(120, 230, 110) : make_colour_rgb(70, 80, 110)); draw_circle(_x + (_i - (GIANT_TAPS - 1) / 2) * 9, _y + 7, 3.2, false); }
+        draw_set_colour(c_white);
+    };
+
+    /// Child _i.
+    static draw_child = function(_i)
+    {
+        var _k = kids, _g = giant, _w = kid_at(_i), _a = at(_w[0], _w[1]), _s = 0.68 * _a[2] * size, _n = t + _i * 37, _up = false, _hop = max(0, dsin(_n * 5)) * 1.5, _ball = 0, _high = false, _glee = _g.glee > 0;
+        if (_i < 3) for (var _j = 0; _j < 2; _j++) if (snakes[_j].slip == 2 && snakes[_j].slip_t > 0) _glee = true;
+        if (_glee) { _up = true; _hop = abs(dsin(_n * 14)) * 9; }
+        else if (_g.awake) { if (_g.wake < 1) _hop = abs(dsin(_n * 18)) * 5; }
+        else if (_i > 2)
+        {
+            var _c = child_time(_i);
+            if (_c < 110) _ball = 0.6 + _c / 110; else if (_c < 140) { _up = true; _high = true; _ball = 1.6; } else _hop = abs(dsin(_n * 18)) * 4;
+        }
+        else if (_k.go < 1) _hop = abs(dsin(_n * 18)) * 5;
+        else if (_k.wind > 0 && _k.who == _i) { _up = true; _high = true; _ball = 1; _hop = (1 - _k.wind / SKATE_BALL_WIND) * 4; }
+        draw_shadow(_a[0], _a[1], 10, 0.22);
+        draw_sprite_ext(spr_xmas_chick, ((_i mod 2) * 2) + (_up ? 1 : 0), _a[0], _a[1] - _hop, _s, _s, 0, c_white, 1);
+        if (_ball > 0) draw_sprite_ext(spr_xmas_snowball, 0, _a[0] + (_high ? 0 : 6 + 5 * _ball), _a[1] - _hop - (_high ? 24 + 4 * _ball : 4 * _ball), 0.5 * _ball, 0.5 * _ball, _n * 6, c_white, 1);
+    };
+
     static draw_merry = function(_o)
     {
         var _x = _o.sx, _y = _o.sy, _col = make_colour_rgb(188, 150, 152);
@@ -601,11 +941,14 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
         stroke(reds[1], 3, make_colour_rgb(196, 60, 70));
         draw_isle();
         draw_ice();
+        draw_ring();
 
         // What moves, among what stands there (already in order), from far to near.
         var _all = [];
         for (var _i = 0; _i < 2; _i++) array_push(_all, { y: snakes[_i].y, f: draw_skater, a: snakes[_i] });
         for (var _i = 0; _i < array_length(mugs); _i++) if (mugs[_i].fly <= 0) array_push(_all, { y: mugs[_i].y, f: draw_mug, a: mugs[_i] });
+        for (var _i = 0; _i < array_length(posts); _i++) array_push(_all, { y: kid_at(_i)[1], f: draw_child, a: _i });
+        for (var _i = 0; _i < array_length(snows); _i++) array_push(_all, { y: snows[_i].y, f: draw_snow, a: snows[_i] });
         array_sort(_all, function(_a, _b) { return sign(_a.y - _b.y); });
         var _k = 0, _n = array_length(_all), _f;
         for (var _i = 0; _i < array_length(things); _i++)
@@ -616,6 +959,8 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
         }
         while (_k < _n) { _f = _all[_k].f; _f(_all[_k].a); _k++; }
         for (var _i = 0; _i < 2; _i++) draw_tongue(snakes[_i]);
+        draw_arm();
+        if (giant.glee > 0 && (giant.glee div 8) mod 4 != 0) for (var _i = 2; _i < 5; _i += 2) { var _w = kid_at(_i), _a = at(_w[0], _w[1]); hud_text(_a[0], _a[1] - 50, "HOORAY!", 0.5, fa_center, make_colour_rgb(255, 230, 120)); }
         for (var _i = 0; _i < array_length(mugs); _i++) if (mugs[_i].fly > 0) draw_flying(mugs[_i]);
         for (var _i = 0; _i < array_length(bits); _i++)
         {
@@ -730,7 +1075,7 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
     things = [];
     for (var _k = 0; _k < 2; _k++) for (var _i = 0; _i < line.n; _i += 4) array_push(things, { y: walls[_k][min(_i + 2, line.n - 1)][3], f: draw_boards, i: _i, side: _k });
     var _put = function(_x, _y, _f) { var _a = at(_x, _y); array_push(things, { y: _y, f: _f, sx: _a[0], sy: _a[1] }); };
-    _put(-330, 90, draw_snowman);
+    _put(GIANT_X, GIANT_Y, draw_snowman);
     _put(355, 70, draw_merry);
     _put(48, 118, draw_podium);
     _put(48, 366, draw_vip);
@@ -754,6 +1099,14 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
     seats = [];
     for (var _row = 1; _row >= 0; _row--) for (var _x = rules.stand[0] + 12 + _row * 14; _x < rules.stand[1] - 6; _x += 29)
         array_push(seats, { x: _x, y: 188 - _row * 20, s: 0.6, who: irandom(1), kid: false, odd: irandom(359), gear: "" });
+
+    // The children: three at the inner boards of the left bend (from beside the snowman), and three who build him: [x, y] from, and to.
+    for (var _i = 0; _i < 3; _i++)
+    {
+        var _k = round((giant.from + 110 + _i * 55) / line.step), _q = line.at[_k], _e = edge(_k, -(_q.w / 2 + _q.snow + TRACK_BOARD + 16), 0);
+        array_push(posts, [GIANT_X - 74 - _i * 18, GIANT_Y - 40 + _i * 14, _e[5], _e[3]]);
+    }
+    array_push(posts, [GIANT_X + 108, GIANT_Y - 56, GIANT_X + 58, GIANT_Y - 4], [GIANT_X + 96, GIANT_Y + 22, GIANT_X + 50, GIANT_Y + 14], [GIANT_X - 60, GIANT_Y - 88, GIANT_X - 56, GIANT_Y - 6]);
 
     // The start: the inner lane's line is farther back.
     grid = [-110, -50];
