@@ -18,7 +18,7 @@
 /// Changing scr_xmas_gods: other numbers work online by themselves. Something new that one snake does to the other, or
 /// that is on one side of the column, needs its part here. In both cases raise NET_VERSION (scr_net) and XGODS_VERSION
 /// together, as both PCs must have the same rules.
-#macro XGODS_VERSION 15         // the oldest NET_VERSION that can play it
+#macro XGODS_VERSION 25         // the oldest NET_VERSION that can play it
 #macro XGODS_LATE 12            // the most steps the clock counts for a slow connection
 #macro XGODS_SKIP 4             // so many steps a clock here may be off before it's put right
 #macro XGODS_STATES ["awake", "yawn", "sleep", "hit"]
@@ -29,25 +29,27 @@
 /// True if the friend's copy of the game doesn't know this heist (or has other rules).
 function xmas_gods_net_old() { return obj_game.net.peer_version < XGODS_VERSION; }
 
-/// The host starts a heist: from the room, or a rematch.
-function xmas_gods_net_begin()
+/// The host starts a heist: from the room (_learn: first both see how it's played), or a rematch.
+function xmas_gods_net_begin(_learn = false)
 {
     with (obj_game)
     {
         if (xmas_gods_net_old()) { play_sfx(sfx.wrong); return; }
         xmas.event_serial++;
-        net_event({ t: "xw", k: "heist", n: xmas.event_serial, c: character });
-        xmas_gods_net_open(character, xmas.event_serial);
+        net_event({ t: "xw", k: "heist", n: xmas.event_serial, c: character, h: _learn });
+        xmas_gods_net_open(character, xmas.event_serial, _learn);
     }
 }
 
 /// Both PCs: the heist begins. _first: the host's snake.
-function xmas_gods_net_open(_first, _serial)
+function xmas_gods_net_open(_first, _serial, _learn)
 {
     with (obj_game)
     {
         xmas_event_net_carry_on();
+        xmas_gods_free();
         xmas.heist = new HissGodsOnline(_first, _serial);
+        if (_learn) xmas.heist.howto = xmas_gods_howto(_first, my_pid);
         state = "xgods";
         xmas_games_music(1.04);
     }
@@ -59,6 +61,7 @@ function xmas_gods_net_step(_menu, _pause)
     with (obj_game)
     {
         var _h = xmas.heist;
+        if (xmas_howto_net_step(_h, _menu)) return;
         if (xmas_event_net_paused(_h, _menu, _pause)) return;
         if (_h.phase != "over")
         {

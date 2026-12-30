@@ -107,18 +107,24 @@
 #macro GODS_ITEM_LIFE 540       // steps it stays
 #macro GODS_LEAP 660            // steps the reindeer cookie works (the pepper: PEPPER_LONG)
 
-/// Starts a heist (obj_game), from its card or for a rematch.
-function xmas_gods_start()
+/// Starts a heist (obj_game), from its card (_learn: first it shows how it's played) or for a rematch.
+function xmas_gods_start(_learn = false)
 {
     with (obj_game)
     {
+        xmas_gods_free();
         xmas.heist = new HissGods(character);
+        if (_learn) xmas.heist.howto = xmas_gods_howto(character, 0);
         state = "xgods";
         xmas_games_music(1.04);
     }
 }
 
-function xmas_gods_free() { obj_game.xmas.heist = undefined; }
+function xmas_gods_free()
+{
+    xmas_howto_end(obj_game.xmas.heist);
+    obj_game.xmas.heist = undefined;
+}
 
 /// One step of the state "xgods" (obj_game). _pause: P, Esc or Start was pressed.
 function xmas_gods_step(_menu, _pause)
@@ -128,7 +134,7 @@ function xmas_gods_step(_menu, _pause)
 }
 
 /// Draws the heist over the whole screen (obj_game's Draw GUI, 640 x 360).
-function xmas_gods_draw() { obj_game.xmas.heist.draw(); }
+function xmas_gods_draw() { if (!xmas_howto_draw(obj_game.xmas.heist)) obj_game.xmas.heist.draw(); }
 
 /// The colour of the gem and the diamonds of god _god (0 Frost, 1 Holly, 2 Yule, 3 Night).
 function xmas_god_colour(_god)
@@ -220,6 +226,9 @@ function HissGods(_first) : HissEvent() constructor
     static key_set = function(_p) { return control_set(_p.pid, 2); };
     static controls = function(_p) { return read_controls(_p.pid, 2); };
 
+    /// The sounds that only the Hiss-mas Games have. (The pages that show how it's played have their own.)
+    static chime = function(_name) { xmas_sfx(_name); };
+
     static tell = function(_p, _text, _col = c_white, _time = 60) { _p.note = _text; _p.note_t = _time; _p.note_col = _col; };
 
     // ---------- Playing ----------
@@ -290,7 +299,7 @@ function HissGods(_first) : HissEvent() constructor
         }
         if (t == GODS_QUAKE)
         {
-            xmas_sfx("boom");
+            chime("boom");
             rouse();
         }
     };
@@ -494,7 +503,7 @@ function HissGods(_first) : HissEvent() constructor
     {
         shake = 12;
         puff(gem_x(_p.pid), gem_y(), 26, xmas_god_colour(_k), 4);
-        xmas_sfx("glass");
+        chime("glass");
         sound("boss_hit");
         tell(_p, "BULLSEYE!", make_colour_rgb(160, 255, 140), 50);
     };
@@ -621,7 +630,7 @@ function HissGods(_first) : HissEvent() constructor
     {
         var _p = snakes[_pid];
         shake = 34;
-        xmas_sfx("boom");
+        chime("boom");
         switch (_god)
         {
             case 0:
@@ -778,7 +787,7 @@ function HissGods(_first) : HissEvent() constructor
             {
                 _l.fire--;
                 if (_l.fire > GODS_BURN && _l.fire mod 4 == 0) puff(_x + random_range(-_l.half, _l.half), _l.y, 1, make_colour_rgb(120, 100, 110), 1.6);
-                if (_l.fire == GODS_BURN) { shake = max(shake, 16); xmas_sfx("boom"); sound("hiss"); puff(_x, _l.y, 26, make_colour_rgb(255, 170, 60), 4.4); }
+                if (_l.fire == GODS_BURN) { shake = max(shake, 16); chime("boom"); sound("hiss"); puff(_x, _l.y, 26, make_colour_rgb(255, 170, 60), 4.4); }
                 scorch(_l, _x);
                 if (burning(_l) && _l.fire mod 7 == 0) puff(_x + random_range(-_l.half, _l.half), _l.y - 14, 1, make_colour_rgb(255, 170, 60), 1.6);
             }
@@ -980,7 +989,7 @@ function HissGods(_first) : HissEvent() constructor
                     if (is_undefined(landing(_g.pid, _g.x, 6, _g.y + 10 - _g.vy, _g.y + 10))) break;
                     // It breaks.
                     puff(_g.x, _g.y + 6, 20, thing_colour(_g), 3.2);
-                    if (_g.kind == "gem") xmas_sfx("glass"); else sound("squelch");
+                    if (_g.kind == "gem") chime("glass"); else sound("squelch");
                     _gone = true;
                     break;
 
@@ -1089,7 +1098,7 @@ function HissGods(_first) : HissEvent() constructor
         if (end_t < 40 && end_t mod 4 == 0) puff(from_side(_lose.pid, random(GODS_HOME)), GODS_FLOOR, 3, c_white, 2);
         if (end_t == 40)
         {
-            xmas_sfx("boom");
+            chime("boom");
             sound("smash");
             for (var _i = 0; _i < array_length(plats); _i++) if (plats[_i].pid == _lose.pid) plat_falls(plats[_i]);
             for (var _k = 0; _k < 3; _k++) puff(from_side(_lose.pid, 16 + _k * 32), GODS_FLOOR, 14, c_white, 3.6);
@@ -1311,7 +1320,7 @@ function HissGods(_first) : HissEvent() constructor
         sound("die");
         puff(_x, _y, 24, (_god < 0) ? make_colour_rgb(190, 230, 255) : xmas_god_colour(_god), 4);
         for (var _i = 0; _i < array_length(_sack); _i++) puff(_x, _y, 10, xmas_god_colour(_sack[_i]), 5);
-        if (array_length(_sack) > 0) xmas_sfx("glass");
+        if (array_length(_sack) > 0) chime("glass");
     };
 
     /// The body follows like a rope, and lies on the platforms (as update_body in obj_player); in a parry it's a shield.
@@ -1352,9 +1361,39 @@ function HissGods(_first) : HissEvent() constructor
     static draw = function()
     {
         var _m = matrix_get(matrix_world), _s = 640 / GODS_W, _j = (shake > 0 && !paused) ? min(shake, 30) * 0.07 : 0;
-        // (The sky and the mist were painted for 960 x 540.)
         var _jx = random_range(-_j, _j), _jy = random_range(-_j, _j);
-        var _world = matrix_multiply(matrix_build(_jx, _jy, 0, 0, 0, 0, _s, _s, 1), _m), _far = matrix_multiply(matrix_build(_jx, _jy, 0, 0, 0, 0, 640 / 960, 640 / 960, 1), _m);
+        draw_field(matrix_multiply(matrix_build(_jx, _jy, 0, 0, 0, 0, _s, _s, 1), _m), matrix_multiply(matrix_build(_jx, _jy, 0, 0, 0, 0, 640 / 960, 640 / 960, 1), _m));
+        matrix_set(matrix_world, _m);
+        if (phase == "over") { draw_over(); return; }
+        for (var _i = 0; _i < 2; _i++) draw_score(snakes[_i]);
+        if (paused) { draw_paused(); return; }
+        if (phase == "ready")
+        {
+            draw_set_colour(c_black);
+            draw_set_alpha(0.55);
+            draw_roundrect_ext(82, 56, 558, 190, 20, 20, false);
+            draw_set_alpha(1);
+            draw_set_colour(c_white);
+            // (Higher than in the other games: the gods sleep below it.)
+            var _w = matrix_get(matrix_world);
+            matrix_set(matrix_world, matrix_multiply(matrix_build(0, -56, 0, 0, 0, 0, 1, 1, 1), _w));
+            draw_ready();
+            matrix_set(matrix_world, _w);
+            hud_text(320, 66, "GODS REST YE MERRY", 0.55, fa_center, make_colour_rgb(160, 255, 200));
+            body_text(320, 170, "Tongue the gem of a sleeping god, and carry the diamond home to your Christmas tree!", c_white, fa_center);
+        }
+        else if (winner >= 0) { if (end_t > 60) xmas_rainbow_text(320, 104, "SLEEP IN HEAVENLY PIECES!", 0.8); }
+        else if (!is_undefined(wrath[0]) || !is_undefined(wrath[1]))
+        {
+            for (var _i = 0; _i < 2; _i++) if (!is_undefined(wrath[_i])) draw_wrath(_i);
+        }
+        else if (play_t < 110) hud_text(320, 60, "THE GODS ARE AWAKE!", 0.8, fa_center, make_colour_rgb(255, 210, 90), min(1, (110 - play_t) / 20));
+    };
+
+    /// All there is on the stage. _world is the matrix for its 1200 x 675, and _far for what was painted for 960 x 540: the
+    /// sky and the mist.
+    static draw_field = function(_world, _far)
+    {
         matrix_set(matrix_world, _far);
         draw_back();
         matrix_set(matrix_world, _world);
@@ -1388,31 +1427,6 @@ function HissGods(_first) : HissEvent() constructor
             draw_gem(lerp(_f.x, _to[0], _q), lerp(_f.y, _to[1], _q) - dsin(180 * _q) * 50, _f.god, 1 - 0.3 * _q);
         }
         for (var _i = 0; _i < 2; _i++) draw_note(snakes[_i]);
-        matrix_set(matrix_world, _m);
-        if (phase == "over") { draw_over(); return; }
-        for (var _i = 0; _i < 2; _i++) draw_score(snakes[_i]);
-        if (paused) { draw_paused(); return; }
-        if (phase == "ready")
-        {
-            draw_set_colour(c_black);
-            draw_set_alpha(0.55);
-            draw_roundrect_ext(82, 56, 558, 190, 20, 20, false);
-            draw_set_alpha(1);
-            draw_set_colour(c_white);
-            // (Higher than in the other games: the gods sleep below it.)
-            var _w = matrix_get(matrix_world);
-            matrix_set(matrix_world, matrix_multiply(matrix_build(0, -56, 0, 0, 0, 0, 1, 1, 1), _w));
-            draw_ready();
-            matrix_set(matrix_world, _w);
-            hud_text(320, 66, "GODS REST YE MERRY", 0.55, fa_center, make_colour_rgb(160, 255, 200));
-            body_text(320, 170, "Tongue the gem of a sleeping god, and carry the diamond home to your Christmas tree!", c_white, fa_center);
-        }
-        else if (winner >= 0) { if (end_t > 60) xmas_rainbow_text(320, 104, "SLEEP IN HEAVENLY PIECES!", 0.8); }
-        else if (!is_undefined(wrath[0]) || !is_undefined(wrath[1]))
-        {
-            for (var _i = 0; _i < 2; _i++) if (!is_undefined(wrath[_i])) draw_wrath(_i);
-        }
-        else if (play_t < 110) hud_text(320, 60, "THE GODS ARE AWAKE!", 0.8, fa_center, make_colour_rgb(255, 210, 90), min(1, (110 - play_t) / 20));
     };
 
     /// Which god is furious on player _pid's side, and what it's up to.

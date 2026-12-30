@@ -185,6 +185,7 @@
     {"id":{"name":"scr_util","path":"scripts/scr_util/scr_util.yy",},},
     {"id":{"name":"scr_word_rules","path":"scripts/scr_word_rules/scr_word_rules.yy",},},
     {"id":{"name":"scr_xmas_games","path":"scripts/scr_xmas_games/scr_xmas_games.yy",},},
+    {"id":{"name":"scr_xmas_gods_demo","path":"scripts/scr_xmas_gods_demo/scr_xmas_gods_demo.yy",},},
     {"id":{"name":"scr_xmas_gods_net","path":"scripts/scr_xmas_gods_net/scr_xmas_gods_net.yy",},},
     {"id":{"name":"scr_xmas_gods","path":"scripts/scr_xmas_gods/scr_xmas_gods.yy",},},
     {"id":{"name":"scr_xmas_hockey","path":"scripts/scr_xmas_hockey/scr_xmas_hockey.yy",},},
