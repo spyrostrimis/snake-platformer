@@ -10,7 +10,7 @@
 /// Right to the outside; in the bends the ice carries them outwards. Down tucks (faster, but turns less), Jump hops.
 ///     The edges: beyond a red line the ice is dusted with snow, which slows a snake a lot, and then come the boards: a
 ///         snake that hits them at full speed falls, a slower one comes almost to a halt. Here and there snow has buried
-///         the railing and pours down onto the ice, up to the red line: into that a snake always goes, headfirst.
+///         the railing and pours down inside them: into that a snake always goes, headfirst.
 ///     Thin ice: in a few round places it cracks as the first snake goes over it, and breaks behind that one. Then it is a
 ///         hole into the lake: go round it, or jump. After a while it freezes over, and thin ice comes up somewhere else.
 ///     Bump: steering into the other snake sends it sliding, into whatever is there.
@@ -44,13 +44,14 @@
 #macro SKATE_S (206 * size)     // the rink's straights go from -this to this; a half circle at each end
 #macro SKATE_WALL_IN (104 * size)       // how far from the middle line the inner boards are...
 #macro SKATE_IN (149 * size)    // ... the inner red line...
-#macro SKATE_OUT (274 * size)   // ... the outer red line...
+#macro SKATE_OUT (red_out * size)       // ... the outer red line (274, or nearer on some rinks: see xmas_skate_levels)...
 #macro SKATE_WALL_OUT (298 * size)      // ... and the outer boards
 #macro SKATE_GATE (2 * SKATE_S + pi * SKATE_MID + 118 * size)   // where on the round the gate is
 #macro SKATE_MID (212 * size)   // a round is measured here...
 #macro SKATE_LAP lap_long      // ... and so long (about 2156 at size 1; 20 is 1 m, so 108 m)
 #macro SKATE_LINE (-68 * size) // the start line of the outer lane, before the finish line...
-#macro SKATE_STAGGER (100 * size)       // ... and how much farther back the inner lane's is, as its way round the bends is shorter
+#macro SKATE_SPLIT (SKATE_MID - (274 - red_out) / 2 * size)      // ... the line between the two lanes...
+#macro SKATE_STAGGER (0.8 * (SKATE_OUT - SKATE_IN))      // ... and how much farther back the inner lane's is, as its way round the bends is shorter
 #macro SKATE_ROOM 8             // a snake this near to the boards hits them
 #macro SKATE_SIZE 1.15          // the snakes' size
 #macro SKATE_BASE 4.3           // speed...
@@ -112,7 +113,8 @@
 #macro SKATE_BALL_WIND 20       // ... and steps a child lifts it before
 #macro SKATE_WIND 80            // steps the carousel spins faster, until the pudding is off
 
-/// The rinks, from easy to hard. size: how big; tip: shown before the start; stand: where the penguins sit, on the screen:
+/// The rinks, from easy to hard. size: how big; red_out: how far from the middle line the outer red line is, at size 1 (the snow
+/// goes from there to the boards, at 298); tip: shown before the start; stand: where the penguins sit, on the screen:
 /// [from x, to x, the foot's y, rows] (as in the pictures); tree: the big tree there, [x, size]; crowd: how many penguins
 /// watch, about (-1: a full house of supporters); look: the picture of the rink; carousel: true if it's in the middle; kids: the round of the snake in front in which the
 /// children come to the fence with their snowballs (0: never); puddings:
@@ -124,13 +126,13 @@ function xmas_skate_levels()
     static _all =
     [
         {
-            name: "THE NEIGHBOURHOOD RINK", size: 1, laps: 8, crowd: 14, cocoa: 1080, machine: 4, amok: 840, holes: 2, look: 0, carousel: false, puddings: 0, kids: 0, hockey: false,
+            name: "THE NEIGHBOURHOOD RINK", size: 1, red_out: 274, laps: 8, crowd: 14, cocoa: 1080, machine: 4, amok: 840, holes: 2, look: 0, carousel: false, puddings: 0, kids: 0, hockey: false,
             tip: "Stay between the red lines, and mind the thin ice.",
             stand: [234, 726, 186, 4], tree: [790, 0.3],
             piles: [[196, -1], [770, 1], [985, 1], [1400, 1], [1960, -1]],
         },
         {
-            name: "THE WINTER FAIR", size: 1.12, laps: 8, crowd: 28, cocoa: 960, machine: 5, amok: 720, holes: 3, look: 1, carousel: true, puddings: 360, kids: 3, hockey: false,
+            name: "THE WINTER FAIR", size: 1.12, red_out: 256, laps: 8, crowd: 28, cocoa: 960, machine: 5, amok: 720, holes: 3, look: 1, carousel: true, puddings: 360, kids: 3, hockey: false,
             tip: "Watch the shadows: puddings, and later snowballs!",
             stand: [234, 726, 186, 4], tree: [796, 0.3],
             piles: [[220, -1], [862, 1], [1103, 1], [1568, 1], [2195, -1]],
@@ -281,6 +283,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
     level = _level;
     rules = _rules ?? xmas_skate_levels()[_level];
     size = rules.size;
+    red_out = rules[$ "red_out"] ?? 274;
     lap_long = 4 * SKATE_S + 2 * pi * SKATE_MID;
     flat = 1;                   // how much rounder than on the usual rinks things that lie on the ice look (from higher up)
     end_t = 0;                  // steps since the first one got home
@@ -316,7 +319,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
     inside = irandom(1);        // who starts in the inner lane; the other one starts ahead of it (see SKATE_STAGGER)
     for (var _i = 0; _i < 2; _i++)
     {
-        var _x = SKATE_LINE - 24 - ((_i == inside) ? SKATE_STAGGER : 0), _y = ((_i == inside) ? 181 : 243) * size;
+        var _x = SKATE_LINE - 24 - ((_i == inside) ? SKATE_STAGGER : 0), _y = (SKATE_SPLIT + ((_i == inside) ? SKATE_IN : SKATE_OUT)) / 2;
         var _p =
         {
             pid: _i, who: (_i == 0) ? _first : 1 - _first,
@@ -1867,14 +1870,14 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         };
         draw_set_colour(c_white);
         draw_set_alpha(0.85);
-        _flat(-SKATE_S, SKATE_MID - 1.6, -28 * size, SKATE_MID + 1.6);
+        _flat(-SKATE_S, SKATE_SPLIT - 1.6, -28 * size, SKATE_SPLIT + 1.6);
         // (The numbers' strokes: from the left, from the top, to the right, to the bottom.)
         static _strokes = [
             [[8, 0, 14, 40], [3, 4, 8, 10], [2, 34, 20, 40]],
             [[0, 0, 22, 6], [16, 6, 22, 17], [0, 17, 22, 23], [0, 23, 6, 34], [0, 34, 22, 40]]];
         for (var _i = 0; _i < 2; _i++)
         {
-            var _x = SKATE_LINE - ((_i == 0) ? SKATE_STAGGER : 0), _r1 = (_i == 0) ? SKATE_IN : SKATE_MID, _r2 = (_i == 0) ? SKATE_MID : SKATE_OUT;
+            var _x = SKATE_LINE - ((_i == 0) ? SKATE_STAGGER : 0), _r1 = (_i == 0) ? SKATE_IN : SKATE_SPLIT, _r2 = (_i == 0) ? SKATE_SPLIT : SKATE_OUT;
             _flat(_x - 2.5, _r1, _x + 2.5, _r2);
             var _nx = _x + 14 * size, _ny = (_r1 + _r2) / 2 - 20 * size;
             for (var _n = 0; _n < array_length(_strokes[_i]); _n++)

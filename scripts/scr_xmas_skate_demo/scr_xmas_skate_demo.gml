@@ -340,9 +340,9 @@ function HissSkateDemo(_first, _me, _page, _level) : HissSkate(_first, _level) c
                 zoom_to = 0.68;
                 rules.kids = 1;
                 kids.go = 1;
-                put(_me, -40 - SKATE_BASE * 108, 222);
+                put(_me, -40 - SKATE_BASE * 108, 204);
                 away(_it);
-                fall_to = [-40, 222];
+                fall_to = [-40, 204];
                 break;
         }
         it_r = spot(_it.x, _it.y).r;
@@ -637,7 +637,7 @@ function HissSkateDemo(_first, _me, _page, _level) : HissSkate(_first, _level) c
                 else
                 {
                     hint = seen ? "MISSED YOU!" : ((array_length(snows) > 0) ? "OUT OF THE RING!" : "ANOTHER ONE...");
-                    glide(_p, _c, (array_length(snows) > 0 || seen) ? 296 : 222);
+                    glide(_p, _c, (array_length(snows) > 0 || seen) ? 272 : 204);
                     if (seen) over(60);
                 }
                 break;

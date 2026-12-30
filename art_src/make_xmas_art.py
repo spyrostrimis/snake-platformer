@@ -1429,7 +1429,7 @@ save("spr_xmas_godmagic_0", 160, 40, "".join(f'<g transform="rotate({a} 20 20)">
 # the 960 x 540 screen and a size, exactly as at() in scr_xmas_skate does (its SKATE_ numbers must be the same).
 # From the middle line outwards: the inner boards, a ring dusted with snow, a red line, the ice they race on, a red
 # line, another dusted ring, the outer boards.
-RINK_S, RINK_IN, RINK_OUT = 206, 149, 274       # half its straights; the two red lines
+RINK_S, RINK_IN, RINK_OUT = 206, 149, 274       # half its straights; the two red lines (the second rink's outer one is nearer: see below)
 RINK_WALL_IN, RINK_WALL_OUT = 104, 298          # the boards
 RINK_GATE = (-140, -96)                         # the gate in the boards at the back, from gx to gx
 # The other rinks (rink(1), rink(2) and their pictures) are 1.12 times as big and seen from as much farther away: so their outlines are the
@@ -1705,8 +1705,9 @@ def rink(look=0):
 
 
 save("spr_xmas_rink_0", 1440, 810, rink())
-RINK_LOOK = RINK_LOOKS[1]
+RINK_LOOK, RINK_OUT = RINK_LOOKS[1], 256        # (red_out in xmas_skate_levels: more snow on the outside)
 save("spr_xmas_rink_1", 1440, 810, rink(1))
+RINK_OUT = 274
 RINK_LOOK = RINK_LOOKS[2]
 save("spr_xmas_rink_2", 1440, 810, rink(2))
 RINK_LOOK = RINK_LOOKS[0]
