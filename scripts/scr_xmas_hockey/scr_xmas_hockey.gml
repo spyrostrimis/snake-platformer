@@ -1,4 +1,4 @@
-/// HISS-MAS HOCKEY: the third level of ROCKIN' AROUND THE HISS-MAS TREE (see scr_xmas_skate), a hockey match for two snakes
+/// HISS-MAS HOCKEY: the fourth level of ROCKIN' AROUND THE HISS-MAS TREE (see scr_xmas_skate), a hockey match for two snakes
 /// on one PC (or online: see scr_xmas_skate_net), on the rink of the winter fair, with the stand full. First to 3 goals wins; after 3 minutes it ends as it stands,
 /// a draw too.
 ///

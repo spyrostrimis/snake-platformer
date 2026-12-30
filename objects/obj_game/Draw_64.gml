@@ -375,7 +375,7 @@ switch (state)
                     var _mine = snakes[_my_c];
                     // (In the Hiss-mas Games the snakes are alike; the word contest and the skating have their own levels, the race, the duel and the heist none.)
                     var _contest = xmas.room == XROOM_WORD, _race = xmas.room == XROOM_RACE, _duel = xmas.room == XROOM_SNOW, _heist = xmas.room == XROOM_GODS, _rink = xmas.room == XROOM_SKATE;
-                    body_text(320, 240, _rink ? "Both snakes are alike: two skating races, and a hockey match!" : (_heist ? "Both snakes are alike: the first with " + string(GODS_WIN) + " diamonds on its tree wins!" : (_duel ? "Both snakes jump twice: the first to fill the other's basket wins!" : (_race ? "Both snakes are as fast: the first one down the mountain wins!" : (_contest ? "Both snakes move alike: the first to fill the word wins!" : _mine.nice + ": " + string_replace(_mine.power, "C:", act_text("p1", "boost") + ":"))))), c_white, fa_center);
+                    body_text(320, 240, _rink ? "Both snakes are alike: three skating races, and a hockey match!" : (_heist ? "Both snakes are alike: the first with " + string(GODS_WIN) + " diamonds on its tree wins!" : (_duel ? "Both snakes jump twice: the first to fill the other's basket wins!" : (_race ? "Both snakes are as fast: the first one down the mountain wins!" : (_contest ? "Both snakes move alike: the first to fill the word wins!" : _mine.nice + ": " + string_replace(_mine.power, "C:", act_text("p1", "boost") + ":"))))), c_white, fa_center);
                     if (_n.role == "host")
                     {
                         if (_blink) hud_text(320, 258, "ENTER: START THE GAME", 0.45, fa_center, make_colour_rgb(160, 255, 140));

@@ -3,8 +3,10 @@
 ///     1: the neighbourhood's, at dusk, with the children's snowman in the middle.
 ///     2: the town's winter fair, at night: a bit bigger, with a carousel in the middle, whose penguins throw Christmas
 ///        puddings, and twice as many penguins in the stand.
-///     3: no race but a hockey match, on the fair's rink: HissHockey, in scr_xmas_hockey.
-/// Parked for now (xmas_skate_parked), and not in the game: the big final, a third race under floodlights, with a full house.
+///     3: the snowman speedway: a longer and harder track, with a bridge, a closed way and a snowman who comes alive: HissTrack, in
+///        scr_xmas_skate_track.
+///     4: no race but a hockey match, on the fair's rink: HissHockey, in scr_xmas_hockey.
+/// Parked for now (xmas_skate_parked), and not in the game: the big final, another race under floodlights, with a full house.
 ///
 /// The snakes skate by themselves, anticlockwise, and follow the rink. Left steers to the snowman (the short way round),
 /// Right to the outside; in the bends the ice carries them outwards. Down tucks (faster, but turns less), Jump hops.
@@ -138,6 +140,12 @@ function xmas_skate_levels()
             piles: [[220, -1], [862, 1], [1103, 1], [1568, 1], [2195, -1]],
         },
         {
+            // (Another track, and more that is only there: HissTrack, in scr_xmas_skate_track. fill: how full its stands are.)
+            name: "THE SNOWMAN SPEEDWAY", size: 1.2, laps: 6, crowd: 0, fill: 0.8, cocoa: 960, machine: 0, amok: 0, holes: 3, look: 1, carousel: true, puddings: 0, kids: 1, hockey: false, track: true,
+            tip: "Jump over both bars, and mind the big fist!",
+            stand: [404, 786, 199, 3], tree: undefined, piles: [],
+        },
+        {
             name: "HISS-MAS HOCKEY", size: 1.2, laps: 0, crowd: 28, cocoa: 0, machine: 0, amok: 0, holes: 0, look: 1, carousel: true, puddings: 0, kids: 0, hockey: true,
             tip: "", stand: [234, 726, 186, 4], tree: [796, 0.3], piles: [],
         },
@@ -172,13 +180,21 @@ function xmas_skate_learn(_level)
     }
 }
 
+/// Level _level: a race, or the hockey match (_intro: with its intro). _first: player 1's snake.
+function xmas_skate_make(_first, _level, _intro)
+{
+    var _rules = xmas_skate_levels()[_level];
+    if (_rules.hockey) return new HissHockey(_first, _level, _intro);
+    return (_rules[$ "track"] ?? false) ? new HissTrack(_first, _level) : new HissSkate(_first, _level);
+}
+
 /// Starts a race, or the hockey match (obj_game), from its card or for another go. (A rematch in hockey starts without its intro.)
 function xmas_skate_start(_level = 0)
 {
     with (obj_game)
     {
         var _rematch = xmas.skate != undefined && xmas.skate.level == _level, _learn = xmas_skate_learn(_level);
-        xmas.skate = xmas_skate_levels()[_level].hockey ? new HissHockey(character, _level, !_rematch) : new HissSkate(character, _level);
+        xmas.skate = xmas_skate_make(character, _level, !_rematch);
         if (_learn) xmas.skate.howto = xmas_skate_howto(character, 0, _level);
         state = "xskate";
         xmas_games_music();
@@ -207,7 +223,7 @@ function xmas_skate_step(_menu, _pause)
 {
     if (!is_undefined(xmas_event_online())) { xmas_skate_net_step(_menu, _pause); return; }
     var _race = obj_game.xmas.skate;
-    xmas_event_step(_race, _menu, _pause, (_race.level == SKATE_TEST) ? xmas_skate_track_start : xmas_skate_again, xmas_skate_free);
+    xmas_event_step(_race, _menu, _pause, xmas_skate_again, xmas_skate_free);
     // After a race a level's number starts that one, as on the cards' page.
     if (_race != obj_game.xmas.skate) return;
     xmas_skate_ending(_race);
@@ -1784,6 +1800,13 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         for (var _i = 0; _i < array_length(near); _i++) draw_fan(near[_i], false);
         for (var _i = 0; _i < array_length(mugs); _i++) if (mugs[_i].fly > 0) draw_flying(mugs[_i]);
 
+        draw_bits();
+        for (var _i = 0; _i < 2; _i++) draw_note(snakes[_i]);
+    };
+
+    /// The snow, sparks and so on that fly about, and the snow that falls gently.
+    static draw_bits = function()
+    {
         for (var _i = 0; _i < array_length(bits); _i++)
         {
             var _b = bits[_i];
@@ -1791,12 +1814,10 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
             draw_set_alpha(_b.life / _b.full);
             draw_circle(_b.x, _b.y, _b.size, false);
         }
-        // Snow, falling gently.
         draw_set_colour(c_white);
         draw_set_alpha(0.55);
         for (var _i = 0; _i < 60; _i++) draw_circle((_i * 71.9 + sin(t * 0.01 + _i) * 24 + SKATE_W) mod SKATE_W, (_i * 47.3 + t * (0.4 + (_i mod 4) * 0.15)) mod SKATE_H, 1 + (_i mod 3) * 0.6, false);
         draw_set_alpha(1);
-        for (var _i = 0; _i < 2; _i++) draw_note(snakes[_i]);
     };
 
     /// A penguin that watches (see xmas_skate_crowd and xmas_skate_supporter). _wave: the snake in front goes by.

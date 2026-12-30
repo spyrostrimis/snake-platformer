@@ -1,15 +1,16 @@
-/// ROCKIN' AROUND THE HISS-MAS TREE, HOW TO PLAY: the pages before the two skating races (see scr_xmas_howto), for
+/// ROCKIN' AROUND THE HISS-MAS TREE, HOW TO PLAY: the pages before the skating races (see scr_xmas_howto), for
 /// somebody who has never played such a game. The race in their window is the real one (HissSkate), so it always shows the
 /// rules, speeds and sizes as they are in scr_xmas_skate; only what happens on the rink is put there by hand, and its two snakes
 /// are played by the scripts below. The snake of the player at this PC is the one that shows how it's done.
 ///
-/// Before rink 1 come the pages up to COCOA, before rink 2 only what is new there (the hockey match has none yet).
+/// Before rink 1 come the pages up to COCOA, before the others only what is new there (the hockey match has none yet). The track of the
+/// third one has its own race in the window: HissTrackDemo, at the end.
 /// A page has a few short scenes, one after another: scenes_of lists them, set_up sets a scene up, teach and rival say
 /// what the two snakes press in it, and over ends it. Where a snake is on the round is told as in the race: 0 is the
 /// finish line, in the middle of the near side, and before it it's less than 0.
 
 /// The pages.
-enum SKATETO { STEER, LINES, BUMP, ICE, MACHINE, COCOA, PUDDING, SNOW }
+enum SKATETO { STEER, LINES, BUMP, ICE, MACHINE, COCOA, PUDDING, SNOW, TRACK, BARS, GIANT }
 
 /// The pages before level _level. _first: player 1's snake; _me: the player whose snake shows it (online: this PC's).
 function xmas_skate_howto(_first, _me, _level)
@@ -66,10 +67,28 @@ function xmas_skate_howto(_first, _me, _level)
                    "the ring! If one hits you, you can't steer, and you drift to the outer red line."],
             keys: [{ acts: ["left", "right"], label: ["OUT OF", "THE RING"] }],
         },
+        {
+            title: "UP, OVER AND ROUND", at: 2,
+            text: ["This track goes over a bridge, with the penguins under it. Then it splits: left, on the inside,",
+                   "is the shorter way, but it's narrow. Don't run into the pile of snow between the two!"],
+            keys: [{ acts: ["left", "right"], label: ["INSIDE:", "SHORTER"] }],
+        },
+        {
+            title: "THE CLOSED WAY", at: 2,
+            text: ["After the finish line, hold right: that's a much shorter way! But jump over both bars, and stay",
+                   "on the ice. If you hit a bar, you fall, and you have to start again from its beginning."],
+            keys: [{ acts: ["right"], label: ["HOLD: INTO", "THE CLOSED WAY"] }, { acts: ["jump"], label: ["OVER THE BARS"] }],
+        },
+        {
+            title: "THE SNOWMAN", at: 2,
+            text: ["The children build him. Begin lap " + string(GIANT_LAP) + ", and he comes alive, and after you! Get out of the red",
+                   "ring before his fist comes down. Under the snow, tap jump " + string(GIANT_TAPS) + " times to get out sooner."],
+            keys: [{ acts: ["left", "right"], label: ["OUT OF", "THE RING"] }, { acts: ["jump"], label: ["TAP: GET OUT", "SOONER"] }],
+        },
     ];
     var _pages = [], _nos = [];
     for (var _i = 0; _i < array_length(_all); _i++) if (_all[_i].at == _level) { array_push(_pages, _all[_i]); array_push(_nos, _i); }
-    return new HissHowTo("ROCKIN' AROUND THE HISS-MAS TREE", _pages, method({ first: _first, me: _me, nos: _nos, level: _level }, function(_page) { return new HissSkateDemo(first, me, nos[_page], level); }));
+    return new HissHowTo("ROCKIN' AROUND THE HISS-MAS TREE", _pages, method({ first: _first, me: _me, nos: _nos, level: _level }, function(_page) { return (nos[_page] >= SKATETO.TRACK) ? new HissTrackDemo(first, me, nos[_page], level) : new HissSkateDemo(first, me, nos[_page], level); }));
 }
 
 /// The race in the window of page _page (a SKATETO), on the rink of level _level.
@@ -748,5 +767,284 @@ function HissSkateDemo(_first, _me, _page, _level) : HissSkate(_first, _level) c
     phase = "go";
     t = 1;
     long_t = 0;                 // steps something has gone on (see teach)
+    set_up(0);
+}
+
+/// The same for the pages of the third level, on its track (scr_xmas_skate_track). (What does the same as in HissSkateDemo has its name.)
+function HissTrackDemo(_first, _me, _page, _level) : HissTrack(_first, _level) constructor
+{
+    page = _page;
+    teacher = _me;
+    mirrored = false;
+    done = false;
+    quiet = false;
+    hint = "";
+    vain = "";
+    lit = { left: 0, right: 0, down: 0, jump: 0, tongue: 0, parry: 0 };
+    ticks = 0;
+    scene_no = 0;
+    scene = "";
+    scene_t = 0;
+    close_t = -1;
+    slow = false;
+    seen = false;
+    zoom = 1;
+    zoom_to = 1;
+    cam_x = 0;
+    cam_y = 0;
+    cam_to = undefined;
+
+    label = function(_pid) { return (_pid != teacher) ? "RIVAL" : "YOU"; };
+    key_set = function(_pid) { return ""; };
+    sound = function(_name) { if (!quiet) obj_game.play_sfx(obj_game.sfx[$ _name]); };
+    chime = function(_name) { if (!quiet) xmas_sfx(_name); };
+    music = function(_pitch) {};
+    award = function(_who) {};
+    check_laps = function() {};
+    snow_aim = function(_time) { return undefined; };
+
+    controls = function(_p)
+    {
+        var _c = { left: false, right: false, down: false, jump_pressed: false, tongue: false, tongue_held: false };
+        if (_p.pid != teacher) { follow(_p, _c, 1); return _c; }
+        teach(_p, _c);
+        if (_c.left) lit.left = 4;
+        if (_c.right) lit.right = 4;
+        if (_c.jump_pressed) lit.jump = (_p.state == "out") ? 5 : 16;
+        return _c;
+    };
+
+    race_step = step;
+    step = function()
+    {
+        ticks++;
+        if (slow && ticks mod 2 == 0) return;
+        if (lit.left > 0) lit.left--;
+        if (lit.right > 0) lit.right--;
+        if (lit.jump > 0) lit.jump--;
+        scene_t++;
+        ice_t = 999;
+        cocoa_t = 999;
+        kids.cd = 999;
+        giant.cd = 999;
+        race_step();
+        look_on(0.1);
+        if (close_t > 0) close_t--;
+        if (close_t != 0 && scene_t < 800) return;
+        if (scene_no + 1 < array_length(scenes_of())) set_up(scene_no + 1); else done = true;
+    };
+
+    // ---------- The scenes ----------
+
+    static scenes_of = function()
+    {
+        static _all = [["bridge", "split"], ["over", "hit"], ["punch", "dodge"]];
+        return _all[page - SKATETO.TRACK];
+    };
+
+    static set_up = function(_no)
+    {
+        scene_no = _no;
+        scene = scenes_of()[_no];
+        scene_t = 0;
+        close_t = -1;
+        slow = false;
+        seen = false;
+        hint = "";
+        shake = 0;
+        holes = [];
+        snows = [];
+        marks = [];
+        bits = [];
+        cheer = [0, 0];
+        cards.t = 0;
+        short.want = [0, 0];
+        short.hit = [0, 0];
+        zoom_to = 0.72;
+        cam_to = undefined;
+        // (The snowman stands there from the start on his own page, and is alive.)
+        var _alive = page == SKATETO.GIANT, _me = snakes[teacher], _it = snakes[1 - teacher];
+        giant.awake = _alive;
+        giant.wake = _alive ? 1 : 0;
+        giant.state = "wait";
+        giant.t = 0;
+        giant.glee = 0;
+        giant.taps = [0, 0];
+        switch (scene)
+        {
+            case "bridge":
+                zoom_to = 0.42;
+                put(_me, 1440, SKATE_MID - 26);
+                put(_it, 1400, SKATE_MID + 26);
+                break;
+            case "split":
+                put(_me, 2420, SKATE_MID - 26);
+                put(_it, 2420, SKATE_MID + 26);
+                break;
+            case "over":
+                zoom_to = 0.6;
+                put(_me, -80, SKATE_MID + 24);
+                put(_it, -80, SKATE_MID - 28);
+                break;
+            case "hit":
+                zoom_to = 0.6;
+                put(_me, -80, SKATE_MID);
+                put(_it, lap_long / 2, SKATE_MID);
+                break;
+            case "punch":
+            case "dodge":
+                zoom_to = 0.62;
+                put(_me, 3 * lap_long + giant.from - 170, SKATE_MID);
+                put(_it, 2 * lap_long + 1500, SKATE_MID);
+                break;
+        }
+        zoom = zoom_to;
+        look_on(1);
+    };
+
+    static put = function(_p, _along, _r)
+    {
+        static _none = ["z", "vz", "draft", "knock_t", "slip", "slip_t", "slip_v", "spin", "rail_t", "safe_t", "buffer", "blink", "cold_t", "boost_t", "lick_t", "lick_cd", "tired_t", "tow_t", "note_t", "out_t", "steer"];
+        for (var _i = 0; _i < array_length(_none); _i++) _p[$ _none[_i]] = 0;
+        var _at = place(_along, _r);
+        _p.x = _at[0];
+        _p.y = _at[1];
+        _p.h = _at[2];
+        _p.pace = SKATE_BASE;
+        _p.vx = dcos(_p.h) * SKATE_BASE;
+        _p.vy = dsin(_p.h) * SKATE_BASE;
+        _p.p = spot(_p.x, _p.y).p;
+        _p.dist = _along;
+        _p.state = "skate";
+        _p.how = "";
+        _p.tuck = false;
+        _p.dust = false;
+        _p.goo = false;
+        _p.fast = false;
+        _p.old_x = _p.x;
+        _p.old_y = _p.y;
+        if (abs(_p.vx) > 0.6) _p.face = sign(_p.vx);
+        for (var _k = 0; _k < array_length(_p.segs); _k++) { var _s = place(_along - (_k + 1) * 13, _r); _p.segs[_k] = [_s[0], _s[1], 0]; }
+    };
+
+    static over = function(_n) { if (close_t < 0) close_t = _n; };
+    static stuck = function(_p) { return _p.state == "out" && _p.out_t < _p.fly + _p.stuck; };
+    static tap = function(_p, _c)
+    {
+        if (!stuck(_p) || _p.out_t < _p.fly + 12) return false;
+        _c.jump_pressed = scene_t mod 11 == 0;
+        return true;
+    };
+
+    // ---------- What the two do ----------
+
+    /// Snake _p steers to the place (_x, _y).
+    static head_for = function(_p, _c, _x, _y)
+    {
+        if (_p.state != "skate" || _p.knock_t > 0) return;
+        var _d = angle_difference(darctan2(_y - _p.y, _x - _p.x), _p.h);
+        if (_d < -5) _c.left = true; else if (_d > 5) _c.right = true;
+    };
+
+    /// Snake _p follows the track, _out from its middle (-1: the inner red line, 1: the outer one, about); where that splits, it takes the way on that side.
+    static follow = function(_p, _c, _out)
+    {
+        var _q = (along(spot(_p.x, _p.y).p) + 65) mod lap_long, _l = look(_q), _side = _out * 14;
+        if (_q > line.split1 * line.step && _q < line.split2 * line.step) _side = (_out > 0) ? (_l.w - _l.up) / 2 : (_l.low - _l.w) / 2;
+        head_for(_p, _c, _l.x - dsin(_l.ang) * _side, _l.y + dcos(_l.ang) * _side);
+    };
+
+    /// Snake _p takes the closed way. How far along it it is (less than 0: not there yet).
+    static cut = function(_p, _c)
+    {
+        var _q = beside_short(_p.x, _p.y).q, _to = short.at[clamp(short.i1 + round((_q + 60) / 5), 0, array_length(short.at) - 1)];
+        if (_q > short.bars[1] + 30 || spot(_p.x, _p.y).p < short.from - 130) follow(_p, _c, 0); else head_for(_p, _c, _to.x, _to.y);
+        if (_p.p < SHORT_P / 2 && _q < 20 && _q > -110) _c.right = true;
+        return _q;
+    };
+
+    static teach = function(_p, _c)
+    {
+        var _d = _p.dist, _g = giant;
+        switch (scene)
+        {
+            case "bridge":
+                hint = (_d < 1700) ? "UP THE RAMP..." : ((_d < 2150) ? "... OVER THE PENGUINS..." : "... AND DOWN AGAIN");
+                follow(_p, _c, -1);
+                if (_d > 2420) over(1);
+                break;
+
+            case "split":
+                hint = (_d < 2660) ? "NOW IT SPLITS" : ((_d < 3080) ? "THE INNER WAY IS NARROW..." : "... BUT SHORTER!");
+                follow(_p, _c, -1);
+                if (_d > 3260) over(1);
+                break;
+
+            case "over":
+            case "hit":
+                var _q = cut(_p, _c), _in = _p.p > SHORT_P / 2, _bar = (_q < short.bars[0]) ? 0 : 1;
+                if (_p.state == "out" && _p.how == "bar") seen = true;
+                if (scene == "over")
+                {
+                    hint = !_in ? ((_d < 500) ? "HOLD RIGHT..." : "WAY AHEAD!") : ((_q < short.bars[0] + 30) ? "JUMP!" : ((_q < 210) ? "STAY ON THE ICE..." : "... AND JUMP AGAIN!"));
+                    slow = _in && _p.z > 0;
+                }
+                else hint = !seen ? (_in ? ((_q > 190) ? "AND IF YOU HIT A BAR?" : "INTO THE CLOSED WAY...") : "HOLD RIGHT...") : (tap(_p, _c) ? "TAP JUMP TO GET UP!" : ((_p.state == "out") ? "BONK!" : "BACK TO THE BEGINNING!"));
+                if (_p.state == "skate" && _in && _p.z <= 0 && _q > short.bars[_bar] - 55 && _q < short.bars[_bar] && (scene == "over" || _bar == 0)) _c.jump_pressed = true;
+                if (scene == "over" && !_in && _d > 1100) over(20);
+                if (scene == "hit" && seen && _p.state == "skate") over(50);
+                break;
+
+            case "punch":
+            case "dodge":
+                if (scene_t == 26)
+                {
+                    _g.who = teacher;
+                    _g.state = "lift";
+                    _g.t = 0;
+                    fist_to(0, 0, 1);
+                    _g.arm = (_g.x < GIANT_X) ? -1 : 1;
+                    sound("growl");
+                }
+                if (_g.state == "back") seen = true;
+                slow = _g.state == "drop";
+                hint = !seen ? ((_g.state == "drop") ? ((scene == "punch") ? "RED: IT COMES DOWN THERE!" : "OUT OF THE RING!") : "HERE HE COMES...") : ((scene == "dodge") ? "MISSED YOU!" : ((_g.taps[teacher] >= GIANT_TAPS) ? "THAT'S ALL YOU CAN DO..." : (tap(_p, _c) ? "TAP JUMP " + string(GIANT_TAPS) + " TIMES!" : (stuck(_p) ? "BOOM!" : "... AND ON YOU GO!"))));
+                if (scene == "dodge" && _g.state == "drop" && _g.t > 5) { if (beside(_g.x, _g.y).side > 0) _c.left = true; else _c.right = true; }
+                else follow(_p, _c, 0);
+                if (seen && _p.state == "skate") over((scene == "dodge") ? 60 : 40);
+                break;
+        }
+    };
+
+    // ---------- Drawing ----------
+
+    static look_on = function(_much)
+    {
+        var _p = snakes[teacher], _to = at(_p.x + _p.vx * 10, _p.y + _p.vy * 6);
+        zoom = lerp(zoom, zoom_to, _much);
+        var _w = HOWTO_W / 2 / zoom, _h = HOWTO_H / 2 / zoom;
+        cam_x = clamp(lerp(cam_x, _to[0], _much), _w, SKATE_W - _w);
+        // (The snowman's page looks up a bit, to him.)
+        cam_y = clamp(lerp(cam_y, _to[1] - ((page == SKATETO.GIANT) ? 50 : 14), _much), _h, SKATE_H - _h);
+    };
+
+    static draw_demo = function()
+    {
+        var _m = matrix_get(matrix_world), _j = shake * 0.1;
+        draw_clear(make_colour_rgb(28, 24, 76));
+        matrix_set(matrix_world, matrix_multiply(matrix_build(HOWTO_W / 2 - cam_x * zoom + random_range(-_j, _j), HOWTO_H / 2 - cam_y * zoom + random_range(-_j, _j), 0, 0, 0, 0, zoom, zoom, 1), _m));
+        draw_rink();
+        matrix_set(matrix_world, _m);
+        if (slow) hud_text(HOWTO_W / 2, HOWTO_H - 15, "SLOW MOTION", 0.28, fa_center, make_colour_rgb(190, 210, 255));
+        if (scene_no == 0 || scene_t > 10) return;
+        draw_set_colour(c_black);
+        draw_set_alpha(1 - scene_t / 11);
+        draw_rectangle(-1, -1, HOWTO_W + 1, HOWTO_H + 1, false);
+        draw_set_alpha(1);
+        draw_set_colour(c_white);
+    };
+
+    phase = "go";
+    t = 1;
     set_up(0);
 }

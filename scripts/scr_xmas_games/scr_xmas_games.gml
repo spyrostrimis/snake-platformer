@@ -121,10 +121,10 @@ function xmas_events()
         },
         {
             name: "ROCKIN' AROUND THE HISS-MAS TREE", kind: "Skating & hockey", tests: "BALANCE",
-            about: "Two races of 8 rounds: mind the snow, the boards and the thin ice! Then a hockey match.",
-            levels: 3,      // (two rinks, and the hockey match)
+            about: "Three races: mind the snow, the boards, the thin ice and the snowman! Then a hockey match.",
+            levels: 4,      // (three races, and the hockey match)
             room: XROOM_SKATE,
-            start: function(_level = 0) { if (_level == SKATE_TEST) xmas_skate_track_start(); else xmas_skate_start(_level); },
+            start: function(_level = 0) { xmas_skate_start(_level); },
             keys: function(_ks)
             {
                 var _st = set_uses_pad(_ks) ? "Stick / " : "";
@@ -426,8 +426,6 @@ function xmas_games_menu_step(_menu)
             // Enter plays; so does the number of a level, if the event has levels.
             var _e = _all[xmas.event], _level = _menu.ok ? 0 : -1;
             if (variable_struct_exists(_e, "levels")) for (var _i = 0; _i < _e.levels; _i++) if (keyboard_check_pressed(ord("1") + _i)) _level = _i;
-            // (4: the gray test of a new skating track, only on one PC. See scr_xmas_skate_track.)
-            if (!_online && _e[$ "room"] == XROOM_SKATE && keyboard_check_pressed(ord("4"))) _level = SKATE_TEST;
             if (_level < 0) return;
             if (!variable_struct_exists(_e, "start") || xmas_pad_missing(0) || xmas_pad_missing(1) || (_online && (!variable_struct_exists(_e, "room") || xmas_room_old(_e.room)))) { xmas.note_t = 150; play_sfx(sfx.wrong); return; }
             xmas_sfx("jingle");

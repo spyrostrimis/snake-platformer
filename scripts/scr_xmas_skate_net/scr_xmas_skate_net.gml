@@ -19,7 +19,7 @@
 /// But a new variable that a step changes and needs again must be in the lists below (XSKATE_SNAKE and so on), or the friend's
 /// PC doesn't hear of it. In both cases raise NET_VERSION (scr_net) and XSKATE_VERSION together, as both copies
 /// must play the same way.
-#macro XSKATE_VERSION 29        // the oldest NET_VERSION that can play it
+#macro XSKATE_VERSION 30        // the oldest NET_VERSION that can play it
 #macro XSKATE_SPARE 1           // steps the friend's keys should be early...
 #macro XSKATE_TUNE 50           // ... and how many steps it looks at that, before it changes how far ahead it plays
 #macro XSKATE_STALL 45          // the most steps the friend's PC plays ahead of the host's news
@@ -33,7 +33,7 @@
 #macro XSKATE_HELD 127
 
 // What a step changes, as "name:type". f: a number, i: a whole number (up to 32767), b: true or false, s: a text, e: one of XSKATE_WORDS.
-#macro XSKATE_WORDS ["", "skate", "held", "out", "snow", "water", "down", "intro", "ready", "go", "over", "free", "snake", "bumble", "keeper", "ref", "net", "idle", "fetch", "carry", "chase", "hug", "home", "off", "in", "amok", "leave", "done"]
+#macro XSKATE_WORDS ["", "skate", "held", "out", "snow", "water", "down", "intro", "ready", "go", "over", "free", "snake", "bumble", "keeper", "ref", "net", "idle", "fetch", "carry", "chase", "hug", "home", "off", "in", "amok", "leave", "done", "bar", "under", "wait", "lift", "drop", "back"]
 #macro XSKATE_BOTH "phase:e t:f winner:i end_t:i time:f shake:i"
 #macro XSKATE_SNAKE "x:f y:f z:f vx:f vy:f vz:f h:f pace:f p:f dist:f spin:f state:e face:i knock_t:i blink:i cold_t:i falls:i note_t:i"
 #macro XSKATE_RACER "how:e out_t:i fly:i stuck:i hop:i tuck:b steer:i draft:f fast:b dust:b goo:b rail_t:i safe_t:i slip:i slip_t:i slip_v:f boost_t:f buffer:i from_x:f from_y:f to_x:f to_y:f lick_t:i lick_a:f lick_far:f lick_cd:i tired_t:i tip_x:f tip_y:f tow_t:i tow_a:f tow_r:f tow_side:i laps:i"
@@ -48,6 +48,7 @@
 #macro XSKATE_KIDS "go:f cd:i who:i wind:i"
 #macro XSKATE_SNOW "x:f y:f z:f from_x:f from_y:f from_z:f to_x:f to_y:f fly:i"
 #macro XSKATE_BALL "x:f y:f z:f vx:f vy:f vz:f from_x:f from_y:f from_z:f to_x:f to_y:f look:i age:i up:b hit_t:i"
+#macro XSKATE_GIANT "awake:b wake:f state:e t:i cd:i who:i x:f y:f arm:i glee:i"
 #macro XSKATE_MATCH "clock_t:i stop_t:i scorer:i zoom:f wipe:f lift:f crack:i"
 #macro XSKATE_PUCK "x:f y:f z:f vx:f vy:f vz:f state:e who:i turn:f spin:f by:i free_t:i shot:i lob:f"
 #macro XSKATE_REF "x:f y:f face:i up:i on:b walk:b"
@@ -170,9 +171,9 @@ function xmas_skate_net_io_nums(_b, _w, _array)
 function xmas_skate_net_make(_first, _level, _serial, _seed, _intro, _host)
 {
     // (The same seed makes the same crowd, the same thin ice...)
-    var _chance = irandom(2147483646), _hockey = xmas_skate_levels()[_level].hockey;
+    var _chance = irandom(2147483646);
     random_set_seed(_seed);
-    var _game = _hockey ? new HissHockey(_first, _level, _intro) : new HissSkate(_first, _level);
+    var _game = xmas_skate_make(_first, _level, _intro);
     random_set_seed(_chance);
     with (_game)
     {
@@ -420,6 +421,13 @@ function xmas_skate_net_make(_first, _level, _serial, _seed, _intro, _host)
             xmas_skate_net_io_all(_b, _w, balloons, XSKATE_BALL);
             xmas_skate_net_io(_b, _w, kids, XSKATE_KIDS);
             xmas_skate_net_io_all(_b, _w, snows, XSKATE_SNOW);
+            if (rules[$ "track"] ?? false)
+            {
+                xmas_skate_net_io(_b, _w, giant, XSKATE_GIANT);
+                xmas_skate_net_io_nums(_b, _w, giant.taps);
+                xmas_skate_net_io_nums(_b, _w, short.hit);
+                xmas_skate_net_io_nums(_b, _w, short.want);
+            }
             // The judges' cards.
             if (_w) buffer_write(_b, buffer_u8, cards.t); else cards.t = real(buffer_read(_b, buffer_u8));
             if (cards.t > 0) for (var _i = 0; _i < 3; _i++)

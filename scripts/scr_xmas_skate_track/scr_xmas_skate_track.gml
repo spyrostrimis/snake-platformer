@@ -1,5 +1,4 @@
-/// A gray test of a new skating track for ROCKIN' AROUND THE HISS-MAS TREE (see scr_xmas_skate), to try its shape before
-/// there are pictures of it. On the page of the HISS-MAS GAMES: 4 on the skating's card (only on one PC).
+/// THE SNOWMAN SPEEDWAY, the third level of ROCKIN' AROUND THE HISS-MAS TREE (see scr_xmas_skate): a race on a longer and harder track.
 ///
 /// It's no oval: from the start over a hump in the middle, round the right side, up a ramp and along a raised track at the
 /// back, with the stand under it, and down again on the left. It's TRACK_WIDE snakes wide, and the snow beyond the red lines
@@ -19,7 +18,6 @@
 ///
 /// The rules are those of the other rinks (HissSkate). They only know "how far along the round" and "how far from the
 /// middle", with the red lines at SKATE_IN and SKATE_OUT: place() and spot() make that fit the track, however wide it is there.
-#macro SKATE_TEST 99            // its number, instead of a level's
 #macro TRACK_LEN 2000           // the camera: how much it magnifies...
 #macro TRACK_FAR 2262           // ... how far away it is...
 #macro TRACK_HIGH 1730          // ... how high...
@@ -53,14 +51,43 @@
 #macro GIANT_TAPS 5             // ... but only for the first ones
 #macro SHORT_P 100000           // places on it are "along the round" from here on (see HissTrack.spot)
 
-/// The track's rules (see xmas_skate_levels).
-function xmas_skate_track_rules()
+/// The rules of level _level, which has this track (see xmas_skate_levels), for HissTrack. (The thin ice only comes when the track is there.)
+function xmas_skate_track_rules(_level)
 {
-    return
+    var _rules = variable_clone(xmas_skate_levels()[_level]);
+    _rules.holes = 0;
+    return _rules;
+}
+
+/// Penguins in a stand, sitting close, in families, with a part of the seats empty here and there: from _x1 to _x2 in the first row, whose
+/// floor is at _y, _rows rows, each _in shorter at both ends and _up higher, a seat each _gap, _s their size; _fill: how full it is (0 to 1).
+/// As xmas_skate_crowd has them, and row.
+function xmas_skate_seats(_x1, _x2, _y, _rows, _in, _up, _gap, _s, _fill)
+{
+    var _all = [];
+    for (var _row = _rows - 1; _row >= 0; _row--)
     {
-        name: "GRAY TEST TRACK", size: 1.2, laps: 6, crowd: 0, cocoa: 960, machine: 0, amok: 0, holes: 0, look: 1, carousel: false, puddings: 0, kids: 1, hockey: false,
-        tip: "Up the hump, and over the bridge.", stand: [410, 780, 196, 2], tree: undefined, piles: [],
-    };
+        var _n = floor((_x2 - _x1 - _row * _in * 2) / _gap) + 1, _from = (_x1 + _x2 - (_n - 1) * _gap) / 2, _left = 0, _who = 0, _kin = 0;
+        // (Which seats are empty: as many in each row, and hardly ever two side by side.)
+        var _empty = array_create(_n, false), _free = round(_n * (1 - _fill)), _tries = 0;
+        while (_free > 0)
+        {
+            var _i = irandom(_n - 1);
+            if (_empty[_i] || (++_tries < 60 && ((_i > 0 && _empty[_i - 1]) || (_i < _n - 1 && _empty[_i + 1])))) continue;
+            _empty[_i] = true;
+            _free--;
+        }
+        for (var _i = 0; _i < _n; _i++)
+        {
+            // (A family: a grown-up, small ones, and mostly another grown-up.)
+            if (_left <= 0) { _kin = irandom_range(2, 4); _left = _kin; _who = irandom(1); }
+            var _kid = _left < _kin && (_left > 1 || irandom(2) == 0);
+            _left--;
+            if (_empty[_i]) continue;
+            array_push(_all, { x: _from + _i * _gap + random_range(-1.5, 1.5), y: _y - _row * _up, s: (_kid ? random_range(0.74, 0.88) : 1) * _s, who: _who, kid: _kid, odd: irandom(359), gear: "", row: _row });
+        }
+    }
+    return _all;
 }
 
 /// The middle line of the track, all the way round, in even steps: at: an array of { x, y, w (from red line to red line), snow (how
@@ -169,19 +196,8 @@ function xmas_skate_track_short()
     return _line;
 }
 
-/// Starts the test (obj_game), from the card or for another go.
-function xmas_skate_track_start()
-{
-    with (obj_game)
-    {
-        xmas.skate = new HissTrack(character);
-        state = "xskate";
-        xmas_games_music();
-    }
-}
-
-/// The race on it. _first: player 1's snake.
-function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rules()) constructor
+/// The race on it. _first: player 1's snake; _level: which level it is.
+function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_rules(_level)) constructor
 {
     line = xmas_skate_track_line();
     // The closed way: its line, the first and last piece of that beyond the red line of the track, how long it is between them, from
@@ -195,8 +211,6 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
     posts = [];                 // where the children stand: see kid_at
     lap_long = line.long;
     flat = 1.7;
-
-    static award = function(_who) {};           // (only a test: it doesn't count for the cup)
 
     // ---------- The track ----------
 
@@ -468,6 +482,7 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
     static more = function()
     {
         var _g = giant;
+        for (var _i = 0; _i < 2; _i++) if (short.hit[_i] > 0) short.hit[_i]--;
         if (_g.glee > 0) _g.glee--;
         if (!_g.awake)
         {
@@ -569,182 +584,131 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
         if (_g.glee == 170) sound("oneup");
     };
 
-    // ---------- Drawing, all in gray ----------
+    // ---------- Drawing ----------
+    // The picture (spr_xmas_track) has all that lies flat, and what is behind it. What stands on the track comes in parts, so that a snake
+    // can be before one and behind the next (spr_xmas_trackparts, see xmas_skate_track_parts). Both are twice as big as the screen, and
+    // made for just this track: see "The third level" in art_src/make_xmas_art.py.
 
-    /// A shape of _points ([x, y] on the screen), for things that bulge outwards.
-    static shape = function(_points, _col)
-    {
-        draw_set_colour(_col);
-        draw_primitive_begin(pr_trianglefan);
-        for (var _i = 0; _i < array_length(_points); _i++) draw_vertex(_points[_i][0], _points[_i][1]);
-        draw_primitive_end();
-        draw_set_colour(c_white);
-    };
+    /// Part _p of the sheet, moved by (_x, _y), _k its size.
+    static draw_part = function(_p, _x = 0, _y = 0, _k = 1) { if (_p != undefined) draw_sprite_part_ext(spr_xmas_trackparts, 0, _p[0], _p[1], _p[2], _p[3], _x + _p[4] * _k, _y + _p[5] * _k, _k / 2, _k / 2, c_white, 1); };
 
-    /// The ground between two lines beside the middle one (_a and _b: see edge).
-    static band = function(_a, _b, _col)
-    {
-        draw_set_colour(_col);
-        draw_primitive_begin(pr_trianglestrip);
-        for (var _i = 0; _i <= line.n; _i++)
-        {
-            var _k = _i mod line.n;
-            draw_vertex(_a[_k][0], _a[_k][1]);
-            draw_vertex(_b[_k][0], _b[_k][1]);
-        }
-        draw_primitive_end();
-        draw_set_colour(c_white);
-    };
+    static draw_start = function() {};          // (it's in the picture)
+    static draw_boards = function(_o) { draw_part(_o.part); };
+    static draw_mound = function(_o) { draw_part(parts.mound[_o.look], _o.sx, _o.sy, _o.s); };
+    static draw_podium = function(_o) { draw_part(parts.podium, _o.sx, _o.sy); };
 
-    static stroke = function(_a, _wide, _col)
-    {
-        draw_set_colour(_col);
-        for (var _i = 0; _i < line.n; _i++) { var _q = _a[_i], _w = _a[(_i + 1) mod line.n]; if (_q[4] < 0 || _w[4] < 0) draw_line_width(_q[0], _q[1], _w[0], _w[1], _wide * _q[2]); }
-        draw_set_colour(c_white);
-    };
-
-    /// The start: a line for each lane, the inner lane's farther back, the line between the lanes, and the finish.
-    static draw_start = function()
-    {
-        var _flat = function(_p1, _r1, _p2, _r2, _col)
-        {
-            var _a = place(_p1, _r1), _b = place(_p2, _r1), _c = place(_p2, _r2), _d = place(_p1, _r2);
-            shape([at(_a[0], _a[1]), at(_b[0], _b[1]), at(_c[0], _c[1]), at(_d[0], _d[1])], _col);
-        };
-        draw_set_alpha(0.85);
-        for (var _i = 0; _i < 8; _i++) for (var _k = 0; _k < 3; _k++)
-            _flat(_k * 11, lerp(SKATE_IN, SKATE_OUT, _i / 8), _k * 11 + 11, lerp(SKATE_IN, SKATE_OUT, (_i + 1) / 8), ((_i + _k) mod 2 == 0) ? c_white : make_colour_rgb(60, 64, 72));
-        for (var _i = 0; _i < 2; _i++) _flat(grid[_i] - 2, (_i == 0) ? SKATE_IN : SKATE_MID, grid[_i] + 2, (_i == 0) ? SKATE_MID : SKATE_OUT, c_white);
-        for (var _i = -16; _i < -1; _i++) _flat(_i * 10, SKATE_MID - 1.5, _i * 10 + 10, SKATE_MID + 1.5, c_white);
-        draw_set_alpha(1);
-    };
-
-    /// A piece of the boards: from _b.i on, on the inner (0) or outer (1) side. (There are none where the closed way begins and ends.)
-    static draw_boards = function(_b)
-    {
-        var _w = walls[_b.side], _n = line.n;
-        for (var _k = _b.i; _k < _b.i + 4; _k++)
-        {
-            var _q = _w[_k mod _n], _v = _w[(_k + 1) mod _n];
-            if (max(_q[4], _v[4]) >= 0) continue;
-            draw_primitive_begin(pr_trianglestrip);
-            draw_vertex_colour(_q[0], _q[1] - 10 * _q[2], make_colour_rgb(236, 238, 242), 1);
-            draw_vertex_colour(_q[0], _q[1], make_colour_rgb(178, 184, 194), 1);
-            draw_vertex_colour(_v[0], _v[1] - 10 * _v[2], make_colour_rgb(236, 238, 242), 1);
-            draw_vertex_colour(_v[0], _v[1], make_colour_rgb(178, 184, 194), 1);
-            draw_primitive_end();
-            draw_set_colour(make_colour_rgb(84, 90, 102));
-            draw_line_width(_q[0], _q[1] - 18 * _q[2], _v[0], _v[1] - 18 * _v[2], 1.4);
-            if (_k == _b.i) draw_line_width(_q[0], _q[1], _q[0], _q[1] - 18 * _q[2], 1.4);
-        }
-        draw_set_colour(c_white);
-    };
-
-    /// Half a bar of the closed way (no. _o.i): striped, from its post to the middle.
+    /// Half a bar of the closed way, and its post: the near one has a lamp.
     static draw_bar = function(_o)
     {
-        var _shake = (short.hit[_o.i] > 0) ? dsin(short.hit[_o.i] * 47) * short.hit[_o.i] * 0.07 : 0, _black = make_colour_rgb(34, 32, 38), _yellow = make_colour_rgb(255, 204, 36);
-        var _foot = at(_o.x1, _o.y1), _top = at(_o.x1, _o.y1, SHORT_BAR + 5), _end = at(_o.x2, _o.y2), _s = _foot[2];
-        draw_set_colour(make_colour_rgb(30, 30, 90));
-        draw_set_alpha(0.3);
-        draw_line_width(_foot[0] + 3, _foot[1], _end[0] + 3, _end[1], 5 * _s);
-        draw_set_alpha(1);
-        draw_set_colour(_black);
-        draw_line_width(_foot[0], _foot[1] + 1, _top[0], _top[1], 6 * _s);
-        for (var _k = 0; _k < 4; _k++)
-        {
-            var _a = at(lerp(_o.x1, _o.x2, _k / 4), lerp(_o.y1, _o.y2, _k / 4), SHORT_BAR - 2 + _shake), _b = at(lerp(_o.x1, _o.x2, (_k + 1) / 4), lerp(_o.y1, _o.y2, (_k + 1) / 4), SHORT_BAR - 2 + _shake);
-            draw_set_colour(_black);
-            draw_line_width(_a[0], _a[1], _b[0], _b[1], 10 * _s);
-            draw_set_colour(((_k mod 2) == 0) ? _yellow : _black);
-            draw_line_width(_a[0], _a[1], _b[0], _b[1], 7.5 * _s);
-        }
-        // The lamp on the post.
-        draw_set_colour(((t div 24) mod 2 == 0) ? make_colour_rgb(255, 150, 30) : make_colour_rgb(150, 84, 30));
-        draw_circle(_top[0], _top[1] - 2 * _s, 4 * _s, false);
+        var _n = _o.i * 2 + _o.near, _hit = short.hit[_o.i];
+        draw_part(parts.post[_n]);
+        draw_part(parts.bar[_n], 0, (_hit > 0) ? dsin(_hit * 47) * _hit * 0.07 : 0);
+        if (!_o.near) return;
+        var _on = (t div 24) mod 2 == 0;
+        if (_on) { draw_set_alpha(0.35); draw_set_colour(make_colour_rgb(255, 170, 40)); draw_circle(_o.sx, _o.sy, 8, false); draw_set_alpha(1); }
+        draw_set_colour(make_colour_rgb(42, 26, 48));
+        draw_circle(_o.sx, _o.sy, 4.4, false);
+        draw_set_colour(_on ? make_colour_rgb(255, 214, 90) : make_colour_rgb(190, 104, 30));
+        draw_circle(_o.sx, _o.sy, 3.2, false);
         draw_set_colour(c_white);
     };
 
-    /// A pile of snow.
-    static draw_heap = function(_o) { draw_sprite_ext(spr_xmas_heap, 0, _o.sx, _o.sy, _o.s * _o.flip, _o.s * 0.8, 0, c_white, 1); };
+    /// The carousel (it only turns here).
+    static move_carousel = function() { fair.turn = (fair.turn + fair.spin) mod 360; };
+    static draw_merry = function(_o)
+    {
+        var _m = matrix_get(matrix_world);
+        matrix_set(matrix_world, matrix_multiply(matrix_build(_o.sx, _o.sy, 0, 0, 0, 0, 0.82, 0.82, 1), _m));
+        draw_carousel(0, 0);
+        matrix_set(matrix_world, _m);
+    };
 
-    /// What will stand inside the track, as plain shapes.
-    static tag = function(_x, _y, _text) { hud_text(_x, _y, _text, 0.4, fa_center, c_white); };
+    /// The VIPs in their own stand: the back, the second row, its floor, the first row, and the front with the sign.
+    static draw_vip = function(_o)
+    {
+        for (var _row = 2; _row >= 0; _row--)
+        {
+            draw_part(parts.vip[2 - _row], _o.sx, _o.sy);
+            for (var _i = 0; _i < array_length(vips); _i++) if (vips[_i].row == _row - 1) draw_fan(vips[_i], false);
+        }
+    };
 
-    /// A ball of snow on the screen.
-    static snow = function(_x, _y, _r) { draw_circle_colour(_x, _y, _r + 1.2, make_colour_rgb(150, 164, 196), make_colour_rgb(150, 164, 196), false); draw_circle_colour(_x - _r * 0.06, _y - _r * 0.06, _r, c_white, make_colour_rgb(208, 219, 240), false); };
+    /// The penguins in the stand under the raised part. They rise as the snake in front goes by over them.
+    static draw_crowd = function()
+    {
+        var _lead = snakes[leader()], _at = at(_lead.x, _lead.y), _by = _lead.state == "skate" && _lead.y < -200 && phase == "go";
+        for (var _i = 0; _i < array_length(seats); _i++) draw_fan(seats[_i], _by && abs(_at[0] - seats[_i].x) < 50);
+        if (cards.t <= 0) return;
+        for (var _k = 0; _k < 3; _k++)
+        {
+            var _s = seats[clamp(cards.seats[_k], 0, array_length(seats) - 1)], _up = min(1, (130 - cards.t) / 8, cards.t / 8), _y = _s.y - 20 - 14 * _up;
+            draw_set_alpha(_up);
+            draw_set_colour(make_colour_rgb(42, 26, 48));
+            draw_roundrect_ext(_s.x - 15, _y - 10, _s.x + 15, _y + 10, 5, 5, false);
+            draw_set_colour(c_white);
+            draw_roundrect_ext(_s.x - 13.4, _y - 8.4, _s.x + 13.4, _y + 8.4, 4, 4, false);
+            draw_set_alpha(1);
+            hud_text(_s.x, _y - 8, cards.text[_k], 0.4, fa_center, make_colour_rgb(255, 120, 110), _up);
+        }
+    };
+
+    /// Balls of snow, each [x, y, how big] on the screen, that hang together: with one line round all of them.
+    static draw_balls = function(_all)
+    {
+        for (var _i = 0; _i < array_length(_all); _i++) { var _b = _all[_i], _k = (max(0, _b[2]) + 1.8) / 95; draw_sprite_ext(spr_xmas_giant, 0, _b[0], _b[1], _k, _k, 0, c_white, 1); }
+        for (var _i = 0; _i < array_length(_all); _i++) { var _b = _all[_i], _k = max(0, _b[2]) / 90; draw_sprite_ext(spr_xmas_giant, 1, _b[0], _b[1], _k, _k, 0, c_white, 1); }
+    };
 
     /// His fist, _r big, the knuckles down.
     static draw_fist = function(_x, _y, _r)
     {
-        snow(_x, _y - _r * 0.2, _r);
-        for (var _i = 0; _i < 4; _i++) snow(_x + (_i - 1.5) * _r * 0.5, _y + _r * (0.52 - 0.06 * abs(_i - 1.5)), _r * 0.34);
-        snow(_x + _r * 0.72, _y + _r * 0.05, _r * 0.32);
+        if (_r < 1) return;
+        draw_balls([[_x, _y - _r * 0.2, _r]]);
+        draw_balls([[_x + _r * 0.78, _y + _r * 0.02, _r * 0.34]]);
+        for (var _i = 0; _i < 4; _i++) draw_balls([[_x + (_i - 1.5) * _r * 0.5, _y + _r * (0.52 - 0.06 * abs(_i - 1.5)), _r * 0.35]]);
     };
 
     /// The snowman, from the first ball to his hat; and alive, with arms and fists of snow. (See draw_arm for the one he strikes with.)
     static draw_snowman = function(_o)
     {
-        var _g = giant, _a = _g.wake, _m = built(), _x = _o.sx, _y = _o.sy, _big = 1 + 0.05 * _a, _dark = make_colour_rgb(40, 40, 54);
+        var _g = giant, _a = _g.wake, _m = built(), _x = _o.sx, _y = _o.sy, _big = 1 + 0.05 * _a;
         if (_a > 0 && _a < 1) _x += dsin(t * 67) * 3;
         var _q1 = clamp(_m / 0.35, 0, 1), _q2 = clamp((_m - 0.35) / 0.3, 0, 1), _q3 = clamp((_m - 0.65) / 0.2, 0, 1), _breath = dsin(t * 3) * 1.5 * _a;
-        var _r1 = lerp(10, 44, _q1) * _big, _r2 = lerp(8, 33, _q2) * _big, _r3 = lerp(6, 24, _q3) * _big;
+        var _r1 = lerp(10, 44, _q1) * _big, _r2 = lerp(8, 33, _q2) * _big, _r3 = lerp(6, 25, _q3) * _big;
         var _lean = (_g.state == "lift" || _g.state == "drop") ? _g.arm * 7 : 0;
         var _y1 = _y - _r1 * 0.84, _y2 = _y1 - _r1 * 0.72 - _r2 * 0.62 - _breath, _y3 = _y2 - _r2 * 0.74 - _r3 * 0.66 - _breath, _x2 = _x + _lean * 0.6, _x3 = _x + _lean;
-        draw_shadow(_x, _y, _r1 * 1.25);
+        draw_shadow(_x, _y, _r1 * 1.3);
         _g.neck = [_x2, _y2, _r2];
-        snow(_x, _y1, _r1);
-        if (_q2 > 0) snow(_x2, _y2, _r2);
+        draw_balls([[_x, _y1, _r1]]);
+        // (Snow lies round his foot.)
+        for (var _i = -1; _i <= 1; _i += 2) draw_part(parts.mound[1 + _i], _x + _i * _r1 * 0.72, _y + 3, _r1 / 62);
         // The arms: sticks, then snow.
-        if (_m > 0.85 && _a < 0.5)
-        {
-            draw_set_colour(make_colour_rgb(98, 66, 44));
-            for (var _k = -1; _k <= 1; _k += 2)
-            {
-                draw_line_width(_x2 + _k * _r2 * 0.8, _y2 - 4, _x2 + _k * (_r2 + 26), _y2 - 22, 4);
-                draw_line_width(_x2 + _k * (_r2 + 16), _y2 - 16, _x2 + _k * (_r2 + 20), _y2 - 30, 3);
-            }
-        }
+        if (_m > 0.85 && _a < 0.5) for (var _k = -1; _k <= 1; _k += 2) draw_sprite_ext(spr_xmas_giant, 7, _x2 + _k * _r2 * 0.75, _y2 - 5, _k * 0.44, 0.44, _k * 8, c_white, 1);
+        if (_q2 > 0) draw_balls([[_x2, _y2, _r2]]);
+        if (_m > 0.75) for (var _i = 0; _i < 3; _i++) draw_sprite_ext(spr_xmas_giant, 8, _x2, _y2 - _r2 * 0.3 + _i * _r2 * 0.42, 0.038, 0.038, 0, c_white, 1);
         if (_a >= 0.5) for (var _k = -1; _k <= 1; _k += 2)
         {
             if (_k == _g.arm && _g.state != "wait") continue;
-            var _q = (_a - 0.5) * 2, _cheer = (_g.glee > 0) ? abs(dsin(t * 9)) * 30 : 0;
-            for (var _i = 1; _i <= 3; _i++) snow(_x2 + _k * (_r2 * 0.8 + _i * 7 * _q), _y2 - 8 + _i * 10 - _cheer * _i / 3, 11 * _q);
+            var _q = (_a - 0.5) * 2, _cheer = (_g.glee > 0) ? abs(dsin(t * 9)) * 30 : 0, _arm = [];
+            for (var _i = 0; _i <= 3; _i++) array_push(_arm, [_x2 + _k * (_r2 * 0.8 + _i * 7 * _q), _y2 - 8 + _i * 10 - _cheer * _i / 3, 11 * _q]);
+            draw_balls(_arm);
             draw_fist(_x2 + _k * (_r2 + 24) * _q, _y2 + 32 - _cheer, 19 * _q);
         }
-        if (_m > 0.35 && _m > 0.75) for (var _i = 0; _i < 3; _i++) { draw_set_colour(_dark); draw_circle(_x2, _y2 - _r2 * 0.35 + _i * _r2 * 0.42, 3, false); }
-        if (_q3 > 0) snow(_x3, _y3, _r3);
+        var _s = _r3 / 90;
+        if (_q3 > 0) draw_balls([[_x3, _y3, _r3]]);
         if (_m > 0.9)
         {
             // His face: friendly, until he's alive.
-            for (var _k = -1; _k <= 1; _k += 2)
-            {
-                if (_a > 0.3) { draw_set_colour(merge_colour(_dark, make_colour_rgb(255, 90, 20), min(1, (_a - 0.3) * 3))); draw_circle(_x3 + _k * 9, _y3 - 5, 5, false); draw_set_colour(c_white); draw_circle(_x3 + _k * 9, _y3 - 5, 1.8, false); draw_set_colour(_dark); draw_line_width(_x3 + _k * 16, _y3 - 15, _x3 + _k * 4, _y3 - 9, 4); }
-                else { draw_set_colour(_dark); draw_circle(_x3 + _k * 8, _y3 - 5, 3, false); }
-            }
-            draw_set_colour(_dark);
-            if (_a > 0.3) { draw_ellipse(_x3 - 11, _y3 + 8, _x3 + 11, _y3 + 19 + dsin(t * 5) * 2, false); draw_set_colour(c_white); for (var _i = -1; _i <= 1; _i++) draw_triangle(_x3 + _i * 6 - 3, _y3 + 9, _x3 + _i * 6 + 3, _y3 + 9, _x3 + _i * 6, _y3 + 14, false); }
-            else for (var _i = -2; _i <= 2; _i++) draw_circle(_x3 + _i * 4.5, _y3 + 12 - abs(_i) * 1.4, 1.6, false);
-            var _nose = (_g.arm == 1) ? 1 : -1;
-            draw_set_colour(make_colour_rgb(240, 128, 36));
-            draw_circle(_x3, _y3 + 1, 4.5, false);
-            draw_triangle(_x3, _y3 - 3.5, _x3, _y3 + 5.5, _x3 + _nose * 24, _y3 + 4, false);
+            draw_sprite_ext(spr_xmas_giant, (_a > 0.3) ? 3 : 2, _x3, _y3, _s, _s, 0, c_white, 1);
+            draw_sprite_ext(spr_xmas_giant, 4, _x3, _y3, ((_g.arm == 1) ? 1 : -1) * _s, _s, 0, c_white, 1);
         }
         if (_m > 0.95)
         {
             // A scarf, and a top hat.
-            var _by = _y3 - _r3 * 0.78;
-            draw_set_colour(make_colour_rgb(206, 50, 60));
-            draw_ellipse(_x3 - _r3 * 0.95, _y3 + _r3 * 0.72, _x3 + _r3 * 0.95, _y3 + _r3 * 1.18, false);
-            draw_line_width(_x3 + _r3 * 0.6, _y3 + _r3, _x3 + _r3 * 0.8 + dsin(t * 4) * 2, _y3 + _r3 * 1.9, 8);
-            draw_set_colour(_dark);
-            draw_ellipse(_x3 - _r3 * 0.95, _by - 5, _x3 + _r3 * 0.95, _by + 5, false);
-            draw_rectangle(_x3 - _r3 * 0.6, _by - 24, _x3 + _r3 * 0.6, _by, false);
-            draw_set_colour(make_colour_rgb(206, 50, 60));
-            draw_rectangle(_x3 - _r3 * 0.6, _by - 8, _x3 + _r3 * 0.6, _by - 3, false);
+            draw_sprite_ext(spr_xmas_giant, 5, _x3, _y3 + 1, _s, _s, dsin(t * 4) * 1.5, c_white, 1);
+            draw_sprite_ext(spr_xmas_giant, 6, _x3, _y3 - _r3 * 0.74, _s * 1.02, _s * 1.02, (_a > 0 && _a < 1) ? dsin(t * 31) * 8 : 0, c_white, 1);
         }
-        draw_set_colour(c_white);
-        if (_g.awake && _a < 1 && (t div 6) mod 3 != 0) hud_text(_x, _y3 - 74, "HE'S ALIVE!", 0.7, fa_center, make_colour_rgb(255, 120, 60));
+        if (_g.awake && _a < 1 && (t div 6) mod 3 != 0) hud_text(_x, _y3 - 86, "HE'S ALIVE!", 0.7, fa_center, make_colour_rgb(255, 120, 60));
     };
 
     /// Where his fist will come down: a shadow that gets darker, and a ring, red as soon as it stays there.
@@ -789,7 +753,9 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
             _r = 19 * _q;
         }
         var _long = point_distance(_x1, _y1, _x2, _y2), _n = max(2, ceil(_long / 13)), _bow = min(50, _long * 0.3);
-        for (var _i = 0; _i < _n; _i++) { var _q = _i / _n; snow(lerp(_x1, _x2, _q), lerp(_y1, _y2, _q) - dsin(180 * _q) * _bow, lerp(11, _r * 0.55, _q)); }
+        var _all = [];
+        for (var _i = 0; _i < _n; _i++) { var _q = _i / _n; array_push(_all, [lerp(_x1, _x2, _q), lerp(_y1, _y2, _q) - dsin(180 * _q) * _bow, lerp(11, _r * 0.55, _q)]); }
+        draw_balls(_all);
         draw_fist(_x2, _y2, _r);
     };
 
@@ -825,122 +791,15 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
         if (_ball > 0) draw_sprite_ext(spr_xmas_snowball, 0, _a[0] + (_high ? 0 : 6 + 5 * _ball), _a[1] - _hop - (_high ? 24 + 4 * _ball : 4 * _ball), 0.5 * _ball, 0.5 * _ball, _n * 6, c_white, 1);
     };
 
-    static draw_merry = function(_o)
+    /// The track with all that is on it.
+    static draw_rink = function()
     {
-        var _x = _o.sx, _y = _o.sy, _col = make_colour_rgb(188, 150, 152);
-        draw_shadow(_x, _y, 58);
-        draw_set_colour(merge_colour(_col, c_black, 0.25));
-        draw_ellipse(_x - 52, _y - 20, _x + 52, _y + 14, false);
-        draw_rectangle(_x - 5, _y - 70, _x + 5, _y - 4, false);
-        shape([[_x, _y - 112], [_x + 56, _y - 64], [_x, _y - 52], [_x - 56, _y - 64]], _col);
-        tag(_x, _y - 84, "CAROUSEL");
-    };
-    static draw_podium = function(_o)
-    {
-        var _x = _o.sx, _y = _o.sy;
-        draw_set_colour(make_colour_rgb(196, 190, 146));
-        draw_rectangle(_x - 48, _y - 24, _x - 16, _y, false);
-        draw_rectangle(_x - 16, _y - 38, _x + 16, _y, false);
-        draw_rectangle(_x + 16, _y - 18, _x + 48, _y, false);
-        draw_set_colour(c_white);
-        tag(_x, _y - 18, "PODIUM");
-    };
-    static draw_vip = function(_o)
-    {
-        var _x = _o.sx, _y = _o.sy;
-        for (var _i = 1; _i >= 0; _i--)
-        {
-            draw_set_colour(merge_colour(make_colour_rgb(142, 178, 146), c_black, _i * 0.15));
-            draw_rectangle(_x - 66 + _i * 5, _y - 26 - _i * 24, _x + 66 - _i * 5, _y - _i * 24, false);
-        }
-        draw_set_colour(c_white);
-        tag(_x, _y - 22, "VIP");
-    };
-
-    /// The closed way under the hump: the snow round it, its ice, and its lines. (The track's ice comes over its ends.)
-    static draw_short = function()
-    {
-        for (var _k = 0; _k < 2; _k++)
-        {
-            draw_set_colour((_k == 0) ? make_colour_rgb(240, 242, 247) : make_colour_rgb(140, 148, 158));
-            draw_primitive_begin(pr_trianglestrip);
-            for (var _i = max(0, short.i1 - 8), _to = min(array_length(short.at) - 1, short.i2 + 8); _i <= _to; _i++) { var _q = shorts[_i]; draw_vertex(_q[_k][0], _q[_k][1]); draw_vertex(_q[_k + 2][0], _q[_k + 2][1]); }
-            draw_primitive_end();
-        }
-        for (var _i = 0; _i < array_length(short_lines); _i++) { var _w = short_lines[_i]; draw_set_colour(_w[4]); draw_line_width(_w[0], _w[1], _w[2], _w[3], _w[5]); }
-        draw_set_colour(c_white);
-        var _c = at(38, 234);
-        tag(_c[0], _c[1] - 8, "CLOSED");
-    };
-
-    /// The island of snow where the track splits, on the ice.
-    static draw_isle = function()
-    {
-        for (var _i = 0; _i < array_length(isle) - 1; _i++)
-        {
-            var _a = isle[_i], _b = isle[_i + 1];
-            draw_primitive_begin(pr_trianglestrip);
-            for (var _k = 0; _k < 4; _k++) { var _q = (_k < 2) ? _a : _b; draw_vertex_colour(_q[_k mod 2][0], _q[_k mod 2][1], make_colour_rgb(240, 242, 247), 1); }
-            draw_primitive_end();
-        }
-        draw_set_colour(make_colour_rgb(196, 60, 70));
-        for (var _i = 0; _i < array_length(isle) - 1; _i++) for (var _k = 0; _k < 2; _k++) { var _a = isle[_i][_k], _b = isle[_i + 1][_k]; draw_line_width(_a[0], _a[1], _b[0], _b[1], 3 * _a[2]); }
-        draw_set_colour(c_white);
-    };
-
-    /// The sky, the town, the ground, and what is under the raised part.
-    static draw_far = function()
-    {
-        draw_set_colour(make_colour_rgb(70, 74, 88));
-        draw_rectangle(0, 0, SKATE_W, 110, false);
-        for (var _i = 0; _i < 24; _i++)
-        {
-            var _h = 30 + (_i * 37) mod 22, _x = _i * 40;
-            draw_set_colour(((_i mod 2) == 0) ? make_colour_rgb(104, 108, 122) : make_colour_rgb(118, 122, 136));
-            draw_rectangle(_x, 106 - _h, _x + 38, 112, false);
-            draw_triangle(_x, 106 - _h, _x + 38, 106 - _h, _x + 19, 90 - _h, false);
-        }
-        draw_set_colour(make_colour_rgb(206, 210, 220));
-        draw_rectangle(0, 108, SKATE_W, SKATE_H, false);
-        // The stand, and the penguins.
-        for (var _i = 1; _i >= 0; _i--)
-        {
-            draw_set_colour(merge_colour(make_colour_rgb(128, 122, 142), c_black, _i * 0.18));
-            draw_rectangle(rules.stand[0] - 6 + _i * 4, 174 - _i * 20, rules.stand[1] + 6 - _i * 4, 197 - _i * 20, false);
-        }
-        draw_set_colour(c_white);
-        for (var _i = 0; _i < array_length(seats); _i++) draw_fan(seats[_i], false);
-        // The raised part stands on posts, and is that thick.
-        draw_set_colour(make_colour_rgb(92, 98, 110));
-        for (var _i = line.up1 + 4; _i <= line.up2; _i += 13)
-        {
-            var _q = walls[0][_i], _g = feet[_i];
-            if (_g[1] - _q[1] > 12) draw_line_width(_q[0], _q[1], _q[0], _g[1], 4);
-        }
-        draw_primitive_begin(pr_trianglestrip);
-        for (var _i = line.up1; _i <= line.up2; _i++) { var _q = walls[0][_i], _g = feet[_i]; draw_vertex(_q[0], _q[1] - 1); draw_vertex(_q[0], min(_g[1], _q[1] + 8)); }
-        draw_primitive_end();
-        draw_set_colour(c_white);
-    };
-
-    static draw = function()
-    {
-        var _m = matrix_get(matrix_world), _s = 640 / SKATE_W;
-        var _ox = (shake > 0 && !paused) ? random_range(-1, 1) * shake * 0.12 : 0, _oy = (shake > 0 && !paused) ? random_range(-1, 1) * shake * 0.12 : 0;
-        draw_clear(make_colour_rgb(70, 74, 88));
-        matrix_set(matrix_world, matrix_multiply(matrix_build(_ox, _oy, 0, 0, 0, 0, _s, _s, 1), _m));
-        if (!paused) for (var _i = 0; _i < 2; _i++) if (short.hit[_i] > 0) short.hit[_i]--;
-        draw_far();
-        band(walls[0], walls[1], make_colour_rgb(240, 242, 247));
-        draw_short();
-        band(reds[0], reds[1], make_colour_rgb(140, 148, 158));
-        draw_set_colour(make_colour_rgb(255, 226, 60));
-        for (var _i = 0; _i < array_length(widths); _i++) { var _w = widths[_i]; draw_line_width(_w[0], _w[1], _w[2], _w[3], 1.3); }
-        draw_set_colour(c_white);
-        stroke(reds[0], 3, make_colour_rgb(196, 60, 70));
-        stroke(reds[1], 3, make_colour_rgb(196, 60, 70));
-        draw_isle();
+        draw_sprite_ext(spr_xmas_track, 0, 0, 0, SKATE_W / sprite_get_width(spr_xmas_track), SKATE_H / sprite_get_height(spr_xmas_track), 0, c_white, 1);
+        draw_wheel(318, 62, 0.52);
+        draw_crowd();
+        draw_part(parts.under);
         draw_ice();
+        for (var _i = 0; _i < 2; _i++) if (snakes[_i].state != "out" && !snowy(spot(snakes[_i].x, snakes[_i].y))) draw_mirror(snakes[_i]);
         draw_ring();
 
         // What moves, among what stands there (already in order), from far to near.
@@ -962,26 +821,8 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
         draw_arm();
         if (giant.glee > 0 && (giant.glee div 8) mod 4 != 0) for (var _i = 2; _i < 5; _i += 2) { var _w = kid_at(_i), _a = at(_w[0], _w[1]); hud_text(_a[0], _a[1] - 50, "HOORAY!", 0.5, fa_center, make_colour_rgb(255, 230, 120)); }
         for (var _i = 0; _i < array_length(mugs); _i++) if (mugs[_i].fly > 0) draw_flying(mugs[_i]);
-        for (var _i = 0; _i < array_length(bits); _i++)
-        {
-            var _b = bits[_i];
-            draw_set_colour(_b.col);
-            draw_set_alpha(_b.life / _b.full);
-            draw_circle(_b.x, _b.y, _b.size, false);
-        }
-        draw_set_colour(c_white);
-        draw_set_alpha(1);
+        draw_bits();
         for (var _i = 0; _i < 2; _i++) draw_note(snakes[_i]);
-        matrix_set(matrix_world, _m);
-        if (phase == "over") { draw_over(); return; }
-        for (var _i = 0; _i < 2; _i++) draw_score(snakes[_i]);
-        if (paused) { draw_paused(); return; }
-        if (phase == "ready")
-        {
-            draw_ready();
-            body_text(320, 214, rules.name + ": " + string(rules.laps) + " laps", make_colour_rgb(255, 230, 120), fa_center);
-        }
-        else if (winner >= 0 && end_t > 30) xmas_rainbow_text(320, 96, (winner == 2) ? "A DEAD HEAT!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", 1.1);
     };
 
     // The closed way: where it leaves the track, and where it comes back to it.
@@ -995,116 +836,64 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
     short.long = (short.i2 - short.i1) * 5;
     short.bars = [SHORT_FROM, short.long - SHORT_FROM];
 
-    // The lines beside the middle one, on the screen: the red lines and the feet of the boards, inner and outer; and where the
-    // inner boards would stand on the ground. The outer ones have a gap for the closed way: _q[4] is which end of that it is (-1: none).
-    static edge = function(_i, _side, _z)
+    // Beside the middle line, _side from it (more than 0: outwards), at no. _i of it: [x, y].
+    static edge = function(_i, _side)
     {
         // (In a tight bend the inner side doesn't go past the middle of the bend: there the line would turn back on itself.)
         var _q = line.at[_i];
         if (_side * _q.bend > 0.9) _side = 0.9 / _q.bend;
-        var _x = _q.x - dsin(_q.ang) * _side, _y = _q.y + dcos(_q.ang) * _side, _s = TRACK_LEN / (TRACK_FAR - _y / size);
-        return [480 + _x / size * _s, TRACK_SKY + (TRACK_HIGH - _z / size) * _s, _s / size, _y, -1, _x];
+        return [_q.x - dsin(_q.ang) * _side, _q.y + dcos(_q.ang) * _side];
     };
-    reds = [[], []];
-    walls = [[], []];
-    feet = [];
-    for (var _i = 0; _i < line.n; _i++)
-    {
-        var _q = line.at[_i], _far = _q.w / 2 + _q.snow + TRACK_BOARD;
-        for (var _k = 0; _k < 2; _k++)
-        {
-            array_push(reds[_k], edge(_i, (_k * 2 - 1) * _q.w / 2, _q.z));
-            array_push(walls[_k], edge(_i, (_k * 2 - 1) * _far, _q.z));
-        }
-        array_push(feet, edge(_i, -_far, 0));
-        if (min(abs(_i * line.step - short.from), abs(_i * line.step - short.to)) > 200) continue;
-        for (var _k = 0; _k < 2; _k++)
-        {
-            var _e = (_k == 0) ? reds[1][_i] : walls[1][_i], _s = beside_short(_e[5], _e[3]);
-            if (_s.q > -60 && _s.q < short.long + 60 && abs(_s.side) < short.l.w / 2 + _k * 4) _e[@ 4] = (_s.q < short.long / 2) ? 0 : 1;
-        }
-    }
-    // The closed way's edges on the screen: the snow's, and the red lines' (as seen from the way it goes: left and right).
-    shorts = [];
-    short_lines = [];
-    for (var _i = 0; _i < array_length(short.at); _i++)
-    {
-        var _q = short.at[_i], _all = [], _half = short.l.w / 2, _off = [-_half - SHORT_SNOW - 14, -_half, _half + SHORT_SNOW + 14, _half, _half - SKATE_TOUCH];
-        for (var _k = 0; _k < 5; _k++)
-        {
-            var _x = _q.x - dsin(_q.ang) * _off[_k], _y = _q.y + dcos(_q.ang) * _off[_k], _a = at(_x, _y), _m = beside(_x, _y);
-            array_push(_a, _m.side - _m.l.w / 2);
-            array_push(_all, _a);
-        }
-        array_push(shorts, _all);
-        if (_i > 0) for (var _k = 1; _k < 5; _k++)
-        {
-            var _a = shorts[_i - 1][_k], _b = _all[_k];
-            if (_k != 2 && _a[3] > 0 && _b[3] > 0) array_push(short_lines, [_a[0], _a[1], _b[0], _b[1], (_k == 4) ? make_colour_rgb(255, 226, 60) : make_colour_rgb(196, 60, 70), (_k == 4) ? 1.3 : 3 * _a[2]]);
-        }
-    }
-    // The island, and the pile where it's widest.
-    isle = [];
+    // The pile on the island, where that is widest.
     for (var _i = line.split1, _wide = 0; _i <= line.split2; _i++)
     {
         var _q = line.at[_i];
-        if (_q.gap < 0.4) continue;
-        array_push(isle, [edge(_i, _q.w / 2 - _q.up, 0), edge(_i, _q.low - _q.w / 2, 0)]);
-        if (_q.gap < _wide) continue;
+        if (_q.gap < max(0.4, _wide)) continue;
         _wide = _q.gap;
-        var _to = edge(_i, (_q.low - _q.up) / 2, 0);
-        heaps = [{ x: _to[5], y: _to[3], r: TRACK_HEAP }];
+        var _to = edge(_i, (_q.low - _q.up) / 2);
+        heaps = [{ x: _to[0], y: _to[1], r: TRACK_HEAP }];
     }
 
-    // How wide the ice is: a thin yellow line for each snake (as wide as two of them are apart when they touch), from the
-    // outer red line inwards, as far as the inner one. Pieces of them, on the screen: [x1, y1, x2, y2].
-    widths = [];
-    for (var _i = 0; _i < line.n; _i++)
-    {
-        // (Where it splits: for each of the two ways, from its own outer line.)
-        var _j = (_i + 1) mod line.n, _a = line.at[_i], _b = line.at[_j], _split = _a.gap > 0.4 && _b.gap > 0.4;
-        for (var _way = 0; _way <= _split; _way++) for (var _d = SKATE_TOUCH; true; _d += SKATE_TOUCH)
-        {
-            var _w1 = !_split ? _a.w : ((_way == 0) ? _a.up : _a.low), _w2 = !_split ? _b.w : ((_way == 0) ? _b.up : _b.low);
-            if (_d >= min(_w1, _w2) - 1) break;
-            var _q = edge(_i, ((_way == 0) ? _a.w / 2 : _a.low - _a.w / 2) - _d, _a.z), _v = edge(_j, ((_way == 0) ? _b.w / 2 : _b.low - _b.w / 2) - _d, _b.z);
-            array_push(widths, [_q[0], _q[1], _v[0], _v[1]]);
-        }
-    }
     // What stands there, from far to near.
     things = [];
-    for (var _k = 0; _k < 2; _k++) for (var _i = 0; _i < line.n; _i += 4) array_push(things, { y: walls[_k][min(_i + 2, line.n - 1)][3], f: draw_boards, i: _i, side: _k });
+    parts = xmas_skate_track_parts();
+    for (var _k = 0; _k < 2; _k++) for (var _i = 0; _i < line.n; _i += 4)
+    {
+        var _q = line.at[min(_i + 2, line.n - 1)], _part = parts.boards[_k][_i div 4];
+        if (_part != undefined) array_push(things, { y: edge(min(_i + 2, line.n - 1), (_k * 2 - 1) * (_q.w / 2 + _q.snow + TRACK_BOARD))[1], f: draw_boards, part: _part });
+    }
     var _put = function(_x, _y, _f) { var _a = at(_x, _y); array_push(things, { y: _y, f: _f, sx: _a[0], sy: _a[1] }); };
     _put(GIANT_X, GIANT_Y, draw_snowman);
-    _put(355, 70, draw_merry);
+    _put(350, 76, draw_merry);
     _put(48, 118, draw_podium);
     _put(48, 366, draw_vip);
     // Piles of snow: the one on the island, and all along the closed way.
-    var _pile = function(_x, _y, _s, _flip) { var _a = at(_x, _y); array_push(things, { y: _y, f: draw_heap, sx: _a[0], sy: _a[1] + 4, s: _s * _a[2], flip: _flip }); };
-    for (var _i = 0; _i < array_length(heaps); _i++) _pile(heaps[_i].x, heaps[_i].y + 6, 0.3, 1);
+    var _pile = function(_x, _y, _s, _look) { var _a = at(_x, _y); array_push(things, { y: _y, f: draw_mound, sx: _a[0], sy: _a[1] + 3, s: _s * _a[2], look: _look }); };
+    for (var _i = 0; _i < array_length(heaps); _i++) _pile(heaps[_i].x, heaps[_i].y + 6, 1.08, 0);
     for (var _i = short.i1 - 10; _i <= short.i2 + 10; _i += 6) for (var _k = -1; _k <= 1; _k += 2)
     {
         if (_i < 0 || _i >= array_length(short.at)) continue;
         var _q = short.at[_i], _off = _k * (short.l.w / 2 + SHORT_SNOW + 12), _x = _q.x - dsin(_q.ang) * _off, _y = _q.y + dcos(_q.ang) * _off, _m = beside(_x, _y);
-        if (_m.side > _m.l.w / 2 + _m.l.snow + TRACK_BOARD + 12) _pile(_x, _y + 4, 0.2 + ((_i * 7) mod 5) * 0.014, ((_i div 6) mod 2) * 2 - 1);
+        if (_m.side > _m.l.w / 2 + _m.l.snow + TRACK_BOARD + 12) _pile(_x, _y + 4, 0.72 + ((_i * 7) mod 5) * 0.05, (_i div 6) mod 3);
     }
     // The two bars, each in two halves: a snake is between them.
     for (var _i = 0; _i < 2; _i++) for (var _k = -1; _k <= 1; _k += 2)
     {
-        var _m = place(SHORT_P + short.bars[_i], SKATE_MID), _off = _k * (short.l.w / 2 + 4), _x = _m[0] - dsin(_m[2]) * _off, _y = _m[1] + dcos(_m[2]) * _off;
-        array_push(things, { y: _m[1] + _k * 16, f: draw_bar, i: _i, x1: _x, y1: _y, x2: _m[0], y2: _m[1] });
+        var _m = place(SHORT_P + short.bars[_i], SKATE_MID), _off = _k * (short.l.w / 2 + 4), _top = at(_m[0] - dsin(_m[2]) * _off, _m[1] + dcos(_m[2]) * _off, SHORT_BAR + 7);
+        array_push(things, { y: _m[1] + _k * 16, f: draw_bar, i: _i, near: (_k > 0) ? 1 : 0, sx: _top[0], sy: _top[1] });
     }
     array_sort(things, function(_a, _b) { return sign(_a.y - _b.y); });
-    // The penguins under the raised part.
-    seats = [];
-    for (var _row = 1; _row >= 0; _row--) for (var _x = rules.stand[0] + 12 + _row * 14; _x < rules.stand[1] - 6; _x += 29)
-        array_push(seats, { x: _x, y: 188 - _row * 20, s: 0.6, who: irandom(1), kid: false, odd: irandom(359), gear: "" });
+    // The penguins: the stand under the raised part, and the VIPs' (from its foot's middle), both as full as the rules say.
+    seats = xmas_skate_seats(rules.stand[0] + 10, rules.stand[1] - 10, rules.stand[2] - 10, rules.stand[3], 5, 18, 23, 0.62, rules.fill);
+    vips = xmas_skate_seats(-88, 88, -9, 2, 0, 17, 25, 0.66, rules.fill);
+    var _foot = at(48, 366);
+    for (var _i = 0; _i < array_length(vips); _i++) { vips[_i].x += _foot[0]; vips[_i].y += _foot[1]; }
 
     // The children: three at the inner boards of the left bend (from beside the snowman), and three who build him: [x, y] from, and to.
     for (var _i = 0; _i < 3; _i++)
     {
-        var _k = round((giant.from + 110 + _i * 55) / line.step), _q = line.at[_k], _e = edge(_k, -(_q.w / 2 + _q.snow + TRACK_BOARD + 16), 0);
-        array_push(posts, [GIANT_X - 74 - _i * 18, GIANT_Y - 40 + _i * 14, _e[5], _e[3]]);
+        var _k = round((giant.from + 110 + _i * 55) / line.step), _q = line.at[_k], _e = edge(_k, -(_q.w / 2 + _q.snow + TRACK_BOARD + 16));
+        array_push(posts, [GIANT_X - 74 - _i * 18, GIANT_Y - 40 + _i * 14, _e[0], _e[1]]);
     }
     array_push(posts, [GIANT_X + 108, GIANT_Y - 56, GIANT_X + 58, GIANT_Y - 4], [GIANT_X + 96, GIANT_Y + 22, GIANT_X + 50, GIANT_Y + 14], [GIANT_X - 60, GIANT_Y - 88, GIANT_X - 56, GIANT_Y - 6]);
 
@@ -1122,6 +911,6 @@ function HissTrack(_first) : HissSkate(_first, SKATE_TEST, xmas_skate_track_rule
         _p.dist = _far;
         for (var _k = 0; _k < 5; _k++) { var _g = place(_far - 13 * (_k + 1), _r); _p.segs[_k] = [_g[0], _g[1], 0]; }
     }
-    rules.holes = 3;
+    rules.holes = xmas_skate_levels()[_level].holes;
     repeat (rules.holes) new_ice();
 }
