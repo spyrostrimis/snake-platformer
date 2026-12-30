@@ -194,6 +194,7 @@
     {"id":{"name":"scr_xmas_race_demo","path":"scripts/scr_xmas_race_demo/scr_xmas_race_demo.yy",},},
     {"id":{"name":"scr_xmas_race_net","path":"scripts/scr_xmas_race_net/scr_xmas_race_net.yy",},},
     {"id":{"name":"scr_xmas_race","path":"scripts/scr_xmas_race/scr_xmas_race.yy",},},
+    {"id":{"name":"scr_xmas_skate_demo","path":"scripts/scr_xmas_skate_demo/scr_xmas_skate_demo.yy",},},
     {"id":{"name":"scr_xmas_skate_net","path":"scripts/scr_xmas_skate_net/scr_xmas_skate_net.yy",},},
     {"id":{"name":"scr_xmas_skate_track","path":"scripts/scr_xmas_skate_track/scr_xmas_skate_track.yy",},},
     {"id":{"name":"scr_xmas_skate","path":"scripts/scr_xmas_skate/scr_xmas_skate.yy",},},

@@ -19,7 +19,7 @@
 /// But a new variable that a step changes and needs again must be in the lists below (XSKATE_SNAKE and so on), or the friend's
 /// PC doesn't hear of it. In both cases raise NET_VERSION (scr_net) and XSKATE_VERSION together, as both copies
 /// must play the same way.
-#macro XSKATE_VERSION 26        // the oldest NET_VERSION that can play it
+#macro XSKATE_VERSION 27        // the oldest NET_VERSION that can play it
 #macro XSKATE_SPARE 1           // steps the friend's keys should be early...
 #macro XSKATE_TUNE 50           // ... and how many steps it looks at that, before it changes how far ahead it plays
 #macro XSKATE_STALL 45          // the most steps the friend's PC plays ahead of the host's news
@@ -36,7 +36,7 @@
 #macro XSKATE_WORDS ["", "skate", "held", "out", "snow", "water", "down", "intro", "ready", "go", "over", "free", "snake", "bumble", "keeper", "ref", "net", "idle", "fetch", "carry", "chase", "hug", "home", "off", "in", "amok", "leave", "done"]
 #macro XSKATE_BOTH "phase:e t:f winner:i end_t:i time:f shake:i"
 #macro XSKATE_SNAKE "x:f y:f z:f vx:f vy:f vz:f h:f pace:f p:f dist:f spin:f state:e face:i knock_t:i blink:i cold_t:i falls:i note_t:i"
-#macro XSKATE_RACER "how:e out_t:i fly:i stuck:i hop:i tuck:b steer:i draft:f fast:b dust:b goo:b rail_t:i safe_t:i slip:i slip_t:i slip_v:f boost_t:f buffer:i from_x:f from_y:f to_x:f to_y:f lick_t:i lick_a:f lick_far:f lick_cd:i tired_t:i tip_x:f tip_y:f tow_t:i tears:i tow_a:f tow_r:f tow_side:i laps:i"
+#macro XSKATE_RACER "how:e out_t:i fly:i stuck:i hop:i tuck:b steer:i draft:f fast:b dust:b goo:b rail_t:i safe_t:i slip:i slip_t:i slip_v:f boost_t:f buffer:i from_x:f from_y:f to_x:f to_y:f lick_t:i lick_a:f lick_far:f lick_cd:i tired_t:i tip_x:f tip_y:f tow_t:i tow_a:f tow_r:f tow_side:i laps:i"
 #macro XSKATE_PLAYER "goals:i shots:i charge:i dash_t:i dash_cd:i hug_t:i shy_t:i ice_t:i no_t:i swing_t:i aim:f hat:b helmet_z:f stick_z:f"
 #macro XSKATE_RACE "behind:f last_lap:b cocoa_t:i ice_t:i"
 #macro XSKATE_MACHINE "state:e x:f y:f z:f dir:f pace:f t:i turn:f turn_t:i face:i"
@@ -65,21 +65,23 @@ function xmas_skate_net_begin(_level = 0)
     {
         _level = clamp(_level, 0, array_length(xmas_skate_levels()) - 1);
         if (xmas_skate_net_old()) { play_sfx(sfx.wrong); return; }
-        // (A rematch in hockey starts without its intro.)
-        var _intro = state != "xskate" || xmas.skate == undefined || xmas.skate.level != _level, _seed = irandom(1000000000);
+        // (First both see how it's played, if they haven't. A rematch in hockey starts without its intro.)
+        var _learn = xmas_skate_learn(_level), _intro = state != "xskate" || xmas.skate == undefined || xmas.skate.level != _level, _seed = irandom(1000000000);
         xmas.event_serial++;
-        net_event({ t: "xw", k: "skate", n: xmas.event_serial, c: character, l: _level, r: _seed, i: _intro });
-        xmas_skate_net_open(character, _level, xmas.event_serial, _seed, _intro);
+        net_event({ t: "xw", k: "skate", n: xmas.event_serial, c: character, l: _level, r: _seed, i: _intro, h: _learn });
+        xmas_skate_net_open(character, _level, xmas.event_serial, _seed, _intro, _learn);
     }
 }
 
 /// Both PCs: the game begins. _first: the host's snake; _seed: for all that is chance.
-function xmas_skate_net_open(_first, _level, _serial, _seed, _intro)
+function xmas_skate_net_open(_first, _level, _serial, _seed, _intro, _learn)
 {
     with (obj_game)
     {
         xmas_event_net_carry_on();
+        xmas_skate_free();
         xmas.skate = xmas_skate_net_make(_first, _level, _serial, _seed, _intro, net_mode == "host");
+        if (_learn) xmas.skate.howto = xmas_skate_howto(_first, my_pid, _level);
         state = "xskate";
         xmas_games_music(1.1);
     }
@@ -91,6 +93,7 @@ function xmas_skate_net_step(_menu, _pause)
     with (obj_game)
     {
         var _g = xmas.skate;
+        if (xmas_howto_net_step(_g, _menu)) return;
         if (xmas_event_net_paused(_g, _menu, _pause)) return;
         if (_g.phase != "over")
         {
@@ -467,7 +470,8 @@ function xmas_skate_net_make(_first, _level, _serial, _seed, _intro, _host)
                 keys_top = max(keys_top, _tick);
                 return;
             }
-            if (_tick <= host_tick) return;
+            // (While the pages are shown nothing happens yet.)
+            if (_tick <= host_tick || howto != undefined) return;
             var _first_news = host_tick < 0;
             host_tick = _tick;
             peer_held = buffer_read(_b, buffer_u16);

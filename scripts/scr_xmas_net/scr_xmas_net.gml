@@ -742,7 +742,7 @@ function xmas_event_net_event(_e)
             case "race": xmas_race_net_open(_e.c, _e.s, _e.n, _e.h); break;
             case "duel": xmas_snow_net_open(_e.c, _e.n, _e.h); break;
             case "heist": xmas_gods_net_open(_e.c, _e.n, _e.h); break;
-            case "skate": xmas_skate_net_open(_e.c, _e.l, _e.n, _e.r, _e.i); break;
+            case "skate": xmas_skate_net_open(_e.c, _e.l, _e.n, _e.r, _e.i, _e.h); break;
         }
         return;
     }
