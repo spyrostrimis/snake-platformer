@@ -1257,6 +1257,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
     {
         var _x = clamp(wipe - 180, 0, 600);
         if (_x < 600) draw_sprite_part_ext(spr_xmas_rinkisland, 1, _x * 1.5, 0, 900 - _x * 1.5, 270, 180 + _x, 185, 2 / 3, 2 / 3, c_white, 1);
+        if (_x < 140) draw_kids();
         if (lift > 500) return;
         var _up = part(330, 372), _y = 304 - lift;
         if (lift > 0) { draw_shadow(480, 304, 90 * max(0.3, 1 - lift / 300), 0.3 * max(0, 1 - lift / 300)); }

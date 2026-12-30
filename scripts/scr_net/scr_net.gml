@@ -19,7 +19,7 @@
 /// joining by IP (over Tailscale or a forwarded port) is the way round it.
 
 #macro NET_PORT 52800               // the host listens here (joiners try it too, then the next ports)
-#macro NET_VERSION 25              // raise it when online play changes: the room tells players whose copy is older (1: the copies made before it was counted)
+#macro NET_VERSION 26              // raise it when online play changes: the room tells players whose copy is older (1: the copies made before it was counted)
 #macro NET_LAN_PORTS 3             // the home-network shout goes to NET_PORT and the ports after it, this many
 #macro NET_SIGNAL_URL "https://ntfy.sh/"
 #macro NET_LOOKUP_URL "https://dns.google/resolve?type=A&name="   // a server name's IPv4 number, as JSON
