@@ -48,7 +48,6 @@ function xmas_events()
             {
                 var _st = set_uses_pad(_ks) ? "Stick / " : "";
                 return ["Move: " + _st + act_text(_ks, "left") + ", " + act_text(_ks, "right") + "    Jump: " + act_text(_ks, "jump"),
-                        "Drop through a platform: " + act_text(_ks, "down") + " + " + act_text(_ks, "jump"),
                         "Tongue (letters, bees, mushrooms): " + act_text(_ks, "tongue"),
                         "Stuck in Mango's snow-honey? Tap " + act_text(_ks, "jump")];
             },

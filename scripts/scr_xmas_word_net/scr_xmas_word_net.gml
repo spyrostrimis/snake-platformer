@@ -216,7 +216,7 @@ function HissWordOnline(_first, _at, _word, _serial) : HissWord(_first, _at, _wo
     controls = function(_p)
     {
         if (_p.pid == me) return read_controls(0, 1);
-        return { left: false, right: false, down: false, jump_pressed: false, jump_held: false, tongue: false };
+        return { left: false, right: false, jump_pressed: false, jump_held: false, tongue: false };
     };
     label = function(_pid) { return (_pid == me) ? "YOU" : "FRIEND"; };
 

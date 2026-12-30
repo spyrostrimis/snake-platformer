@@ -42,8 +42,9 @@
 ///
 /// The whole game is one struct, obj_game.xmas.contest (HissWord), played while obj_game's state is
 /// "xword". Like the race, nothing of it is in a room. The snakes move as in the levels (the numbers
-/// are those of obj_player), but both alike: they run, jump, drop through platforms (Down + Jump) and
-/// use their tongues. A level is an entry in xmas_word_levels.
+/// are those of obj_player), but both alike: they run, jump and use their
+/// tongues. A platform can be jumped onto from below, but there's no dropping through it: the way down is over its
+/// edge. A level is an entry in xmas_word_levels.
 ///
 /// The walls with the words and the strip with the names are the same on the screen in every level, in
 /// units of 800 x 450. The level between them has a zoom: at 1.5 it's 1200 x 675, and all in it smaller.
@@ -1543,22 +1544,14 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         }
         else if (_p.ground) _p.vx = approach(_p.vx, 0, 0.4);
 
-        // Jumping, and dropping through a platform.
-        var _drop = false;
+        // Jumping.
         if (_p.ground) _p.coyote = 6; else if (_p.coyote > 0) _p.coyote--;
         if (_playing && _in.jump_pressed) _p.buffer = 6; else if (_p.buffer > 0) _p.buffer--;
         if (_p.buffer > 0 && _p.coyote > 0)
         {
-            if (_in.down && _p.ground)
-            {
-                if (_p.y + 12 < floor_y - 1 && is_undefined(solid_at(_p.x, _p.y + 4))) { _drop = true; _p.y += 2; }
-            }
-            else
-            {
-                _p.vy = -11.4;
-                sound("jump");
-                puff(_p.x, _p.y + 12, 4, c_white, 1.4);
-            }
+            _p.vy = -11.4;
+            sound("jump");
+            puff(_p.x, _p.y + 12, 4, c_white, 1.4);
             _p.buffer = 0;
             _p.coyote = 0;
         }
@@ -1582,7 +1575,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         _wall = (_p.vy < 0) ? solid_at(_p.x, _p.y) : undefined;
         if (!is_undefined(_wall)) { _p.y = _wall.y2 + 12; _p.vy = 0; }
         _p.ground = false;
-        if (_p.vy >= 0 && !_drop)
+        if (_p.vy >= 0)
         {
             var _top = landing(_p.x, 9, _feet, _p.y + 12);
             if (!is_undefined(_top))

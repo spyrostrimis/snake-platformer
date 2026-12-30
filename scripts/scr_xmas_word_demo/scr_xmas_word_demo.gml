@@ -30,10 +30,10 @@ function xmas_word_howto(_first, _me, _at, _fresh)
             keys: [_run, _jump],
         },
         {
-            title: "JUMP, DROP AND TONGUE", at: 0, always: true,
-            text: ["Jump up to a platform. Hold down and press jump to drop through it. Take letters with",
-                   "your body, or from further away with your tongue. After " + string(_levels[0].life div 60) + " seconds they're gone!"],
-            keys: [_jump, { acts: ["down"], label: ["DOWN + JUMP:", "DROP THROUGH"] }, _tongue],
+            title: "JUMP AND TONGUE", at: 0, always: true,
+            text: ["Jump up to a platform. Take letters with your body, or from further away",
+                   "with your tongue. After " + string(_levels[0].life div 60) + " seconds they're gone!"],
+            keys: [_run, _jump, _tongue],
         },
         {
             title: "MANGO'S SNOW-HONEY", at: 0, always: false,
@@ -133,13 +133,12 @@ function HissWordDemo(_first, _me, _page, _level) : HissWord(_first, _level, xma
 
     controls = function(_p)
     {
-        var _c = { left: false, right: false, down: false, jump_pressed: false, jump_held: false, tongue: false };
+        var _c = { left: false, right: false, jump_pressed: false, jump_held: false, tongue: false };
         if (winner >= 0) return _c;
         if (_p.pid != teacher) { rival(_p, _c); return _c; }
         teach(_p, _c);
         if (_c.left) lit.left = 4;
         if (_c.right) lit.right = 4;
-        if (_c.down) lit.down = 4;
         if (_c.jump_pressed) lit.jump = 12;
         if (_c.tongue) lit.tongue = 16;
         return _c;
@@ -158,8 +157,8 @@ function HissWordDemo(_first, _me, _page, _level) : HissWord(_first, _level, xma
         // (In slow motion every other step is left out.)
         ticks++;
         if (slow && ticks mod 2 == 0) return;
-        var _names = ["left", "right", "down", "jump", "tongue"];
-        for (var _i = 0; _i < 5; _i++) if (lit[$ _names[_i]] > 0) lit[$ _names[_i]]--;
+        var _names = ["left", "right", "jump", "tongue"];
+        for (var _i = 0; _i < 4; _i++) if (lit[$ _names[_i]] > 0) lit[$ _names[_i]]--;
         scene_t++;
         part_t++;
         // (Nothing comes by itself.)
@@ -181,7 +180,7 @@ function HissWordDemo(_first, _me, _page, _level) : HissWord(_first, _level, xma
     /// The scenes of this page.
     static scenes_of = function()
     {
-        static _all = [["fill"], ["jump", "drop", "tongue", "vanish"], ["dodge", "stuck"], ["stung", "zap"], ["magic"], ["flower", "fetch"],
+        static _all = [["fill"], ["jump", "tongue", "vanish"], ["dodge", "stuck"], ["stung", "zap"], ["magic"], ["flower", "fetch"],
                        ["short", "pepper", "long"], ["treat", "trick"], ["boo", "yum"], ["hunt", "rear", "tough"]];
         return _all[page];
     };
@@ -229,23 +228,17 @@ function HissWordDemo(_first, _me, _page, _level) : HissWord(_first, _level, xma
                 look(90, 180);
                 letter("H", 236, 317);
                 break;
-            case "drop":
-                look(90, 180);
-                has(_me, "H");
-                place(_me, 236, 338);
-                letter("O", 236, floor_y - 21);
-                break;
             case "tongue":
                 look(90, 180);
-                has(_me, "HO");
+                has(_me, "H");
                 place(_me, 150, floor_y);
-                letter("L", 312, floor_y - 21);
+                letter("O", 312, floor_y - 21);
                 break;
             case "vanish":
                 look(90, 180);
-                has(_me, "HOL");
+                has(_me, "HO");
                 place(_me, 480, floor_y, -1);
-                letter("Y", 200, 317, level.life - WORD_FADE - 40);
+                letter("L", 200, 317, level.life - WORD_FADE - 40);
                 break;
 
             case "dodge":
@@ -497,19 +490,12 @@ function HissWordDemo(_first, _me, _page, _level) : HissWord(_first, _level, xma
                 if (letter_is_guessed(_p.got, "H")) over(45);
                 break;
 
-            case "drop":
-                hint = (_p.y < 340 && _p.ground) ? "HOLD DOWN, AND PRESS JUMP..." : "... TO DROP THROUGH!";
-                _c.down = scene_t > 40 && _p.y < 340;
-                _c.jump_pressed = scene_t == 85;
-                if (scene_t > 86 && _p.ground) over(45);
-                break;
-
             case "tongue":
-                hint = letter_is_guessed(_p.got, "L") ? "GOT IT!" : "YOUR TONGUE REACHES FAR!";
+                hint = letter_is_guessed(_p.got, "O") ? "GOT IT!" : "YOUR TONGUE REACHES FAR!";
                 if (scene_t < 40) break;
                 if (_x < 196) run(_p, _c, 200);
                 else if (abs(_p.vx) < 0.1) lick(_p, _c);
-                if (letter_is_guessed(_p.got, "L")) over(50);
+                if (letter_is_guessed(_p.got, "O")) over(50);
                 break;
 
             case "vanish":
