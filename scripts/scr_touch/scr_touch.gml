@@ -1,0 +1,356 @@
+/// Touch controls, for phones and tablets: a stick under the left thumb, buttons and swipes under
+/// the right one, and menus that can be tapped. They show on Android only; on a computer F9 switches
+/// them on and off to try them with the mouse (which is one finger).
+///
+/// The rest of the game hardly knows: read_controls() adds touch_play() to a player's controls, and
+/// the menus ask touch_key("ok"), touch_key("back")... next to their keys. touch_step() runs once a
+/// step, at the top of obj_game's Step; touch_draw() at the end of its Draw GUI.
+/// Everything here is in the HUD's 640 x 360. (The black bars at the sides of a wide phone are
+/// outside it, below 0 and over 640, and count too.)
+
+#macro TOUCH_FINGERS 5
+#macro TOUCH_STICK_R 44         // how far the stick's knob goes from its middle
+#macro TOUCH_STICK_DEAD 12      // ... and how far before the snake moves
+#macro TOUCH_SWIPE 30           // a swipe goes at least this far...
+#macro TOUCH_SWIPE_T 15         // ... within this many steps (a quarter of a second)
+
+/// Sets it up (obj_game's Create, before anything asks).
+function touch_init()
+{
+    global.touch =
+    {
+        on: os_type == os_android,
+        mode: "menu",           // play | paused | menu | tap (a tap anywhere goes on)
+        key: "",                // the menu key tapped this step: ok, back, up, down, left, right, pause, quit, skip
+        queue: [],              // the keys still to come, one a step (a tap on a list walks to its item)
+        items: [],              // the tappable items the last frame drew (touch_item)
+        fingers: [],
+        stick: undefined,       // the finger on the stick
+        play: touch_no_controls(),
+        q_down: false,          // Q is being pressed for the player (see touch_step)
+    };
+    for (var _i = 0; _i < TOUCH_FINGERS; _i++) array_push(global.touch.fingers, { down: false, x: 0, y: 0, x0: 0, y0: 0, t: 0, role: "" });
+}
+
+/// True while the touch controls show.
+function touch_on() { return global.touch.on; }
+
+/// True if menu key _k was tapped this step.
+function touch_key(_k) { return global.touch.key == _k; }
+
+/// No controls pressed, as read_controls gives them.
+function touch_no_controls()
+{
+    return { left: false, right: false, down: false, jump_pressed: false, jump_held: false, tongue: false, tongue_held: false, roll_held: false, boost: false, parry: false };
+}
+
+/// Adds what the thumbs do to the controls _c of key set _set (only player 1's), and gives them back.
+function touch_play(_c, _set)
+{
+    if (!global.touch.on || _set != "p1") return _c;
+    var _p = global.touch.play;
+    var _names = variable_struct_get_names(_p);
+    for (var _i = 0; _i < array_length(_names); _i++) if (_p[$ _names[_i]]) _c[$ _names[_i]] = true;
+    return _c;
+}
+
+/// Finger _d now: { down, x, y }.
+function touch_finger(_d)
+{
+    return { down: device_mouse_check_button(_d, mb_left), x: device_mouse_x_to_gui(_d) / 2, y: device_mouse_y_to_gui(_d) / 2 };
+}
+
+/// What the screen is for just now (obj_game).
+function touch_mode()
+{
+    switch (state)
+    {
+        case "play":   return "play";
+        case "paused": return (net_mode == "" || net_pause_me) ? "paused" : "waiting";
+        case "clear":
+        case "gameover":
+        case "victory":
+        case "netlost": return "tap";
+        case "xword":  return touch_event_mode(xmas.contest);
+        case "xrace":  return touch_event_mode(xmas.race);
+        case "xsnow":  return touch_event_mode(xmas.duel);
+        case "xgods":  return touch_event_mode(xmas.heist);
+        case "xskate": return touch_event_mode(xmas.skate);
+    }
+    return "menu";
+}
+
+/// The same in one of the Hiss-mas Games.
+function touch_event_mode(_ev)
+{
+    if (!is_struct(_ev) || !is_undefined(_ev[$ "howto"]) || _ev[$ "phase"] == "over") return "menu";
+    return (_ev[$ "paused"] == true) ? "paused" : "play";
+}
+
+/// The round buttons of mode _mode: { name, x, y, r, text }.
+function touch_buttons(_mode)
+{
+    switch (_mode)
+    {
+        case "play":
+            return [
+                { name: "jump",   x: 578, y: 284, r: 42, text: "JUMP" },
+                { name: "tongue", x: 484, y: 312, r: 32, text: "TONGUE" },
+                { name: "parry",  x: 598, y: 196, r: 24, text: "PARRY" },
+                { name: "pause",  x: 320, y: 56,  r: 14, text: "" },
+            ];
+        case "paused":
+        case "waiting":
+            var _b = [{ name: "quit", x: 440, y: 270, r: 34, text: "QUIT" }];
+            if (_mode == "paused")
+            {
+                array_push(_b, { name: "pause", x: 200, y: 270, r: 34, text: "PLAY" });
+                // (Skipping a level is for the main game: alone, or as the host.)
+                if (state == "paused" && net_mode != "client") array_push(_b, { name: "skip", x: 320, y: 270, r: 34, text: "SKIP" });
+            }
+            return _b;
+        case "menu":
+            // (The title menu is a plain list: its items are tapped themselves.)
+            if (state == "title" && menu_page == "main") return [];
+            var _m = [{ name: "ok", x: 590, y: 300, r: 30, text: "OK" }, { name: "back", x: 42, y: 34, r: 24, text: "BACK" },
+                      { name: "left", x: 26, y: 290, r: 18, text: "" }, { name: "right", x: 98, y: 290, r: 18, text: "" }];
+            // (Pages that only go sideways have no up and down.)
+            if (state != "title" || !array_contains(["solo", "local", "words"], menu_page))
+                array_push(_m, { name: "up", x: 62, y: 256, r: 18, text: "" }, { name: "down", x: 62, y: 324, r: 18, text: "" });
+            return _m;
+    }
+    return [];
+}
+
+/// The name of the button at (_x, _y), or "". A little bigger than it looks, for thumbs.
+function touch_button_at(_mode, _x, _y)
+{
+    var _bs = touch_buttons(_mode), _best = "", _near = 1000;
+    for (var _i = 0; _i < array_length(_bs); _i++)
+    {
+        var _d = point_distance(_x, _y, _bs[_i].x, _bs[_i].y) - _bs[_i].r;
+        if (_d < 8 && _d < _near) { _near = _d; _best = _bs[_i].name; }
+    }
+    return _best;
+}
+
+/// Makes the item _i of a list on the screen tappable, in the box given (call it while drawing).
+/// _sel is the item chosen now. A tap goes there and then does _then ("ok", or "" to only choose it).
+function touch_item(_x1, _y1, _x2, _y2, _i, _sel, _then = "ok")
+{
+    if (global.touch.on) array_push(global.touch.items, { x1: _x1, y1: _y1, x2: _x2, y2: _y2, i: _i, sel: _sel, after: _then });
+}
+
+/// A finger that has just landed: what it is for, until it lifts (obj_game).
+function touch_land(_f, _d)
+{
+    var _t = global.touch;
+    var _b = touch_button_at(_t.mode, _f.x, _f.y);
+    _f.role = "none";
+    if (_t.mode == "play")
+    {
+        if (_b == "pause") { _t.key = "pause"; return; }
+        if (_b != "")
+        {
+            _f.role = _b;
+            if (_b == "jump") _t.play.jump_pressed = true;
+            else if (_b == "tongue") _t.play.tongue = true;
+            else _t.play.parry = true;
+        }
+        else if (_f.x < 260 && _f.y > 90 && is_undefined(_t.stick)) { _f.role = "stick"; _t.stick = _d; }
+        else if (_f.x > 320) _f.role = "free";
+        return;
+    }
+    if (_b != "") { _t.key = _b; return; }
+    if (_t.mode == "tap") { _t.key = "ok"; return; }
+    for (var _i = 0; _i < array_length(_t.items); _i++)
+    {
+        var _it = _t.items[_i];
+        if (!point_in_rectangle(_f.x, _f.y, _it.x1, _it.y1, _it.x2, _it.y2)) continue;
+        repeat (abs(_it.i - _it.sel)) array_push(_t.queue, (_it.i > _it.sel) ? "down" : "up");
+        if (_it.after != "") array_push(_t.queue, _it.after);
+        return;
+    }
+}
+
+/// Reads the fingers, once a step (obj_game, at the top of its Step).
+function touch_step()
+{
+    var _t = global.touch;
+    if (os_type != os_android && keyboard_check_pressed(vk_f9))
+    {
+        _t.on = !_t.on;
+        play_sfx(sfx.select);
+    }
+    _t.key = "";
+    _t.play = touch_no_controls();
+    if (_t.q_down) { keyboard_key_release(ord("Q")); _t.q_down = false; }
+    if (!_t.on) { _t.queue = []; _t.items = []; return; }
+    if (chat_open || note_open) { _t.items = []; return; }
+
+    var _mode = touch_mode();
+    // (A new screen: what the fingers were doing is over, until they lift.)
+    if (_mode != _t.mode)
+    {
+        _t.mode = _mode;
+        _t.queue = [];
+        for (var _i = 0; _i < TOUCH_FINGERS; _i++) _t.fingers[_i].role = "none";
+    }
+    if (array_length(_t.queue) > 0) _t.key = array_shift(_t.queue);
+
+    _t.stick = undefined;
+    for (var _i = 0; _i < TOUCH_FINGERS; _i++) if (_t.fingers[_i].down && _t.fingers[_i].role == "stick") _t.stick = _i;
+    for (var _i = 0; _i < TOUCH_FINGERS; _i++)
+    {
+        var _f = _t.fingers[_i], _now = touch_finger(_i), _was = _f.down;
+        _f.down = _now.down;
+        if (!_f.down) { if (_f.role == "stick") _t.stick = undefined; _f.role = ""; continue; }
+        _f.x = _now.x;
+        _f.y = _now.y;
+        if (!_was)
+        {
+            _f.x0 = _f.x;
+            _f.y0 = _f.y;
+            _f.t = 0;
+            touch_land(_f, _i);
+        }
+        else _f.t++;
+        if (_mode == "play") touch_hold(_f);
+    }
+    _t.items = [];      // (the next frame draws them again)
+
+    // Android's own Back button: back in the menus, and pause (or carry on) in a game.
+    if (os_type == os_android && keyboard_check_pressed(vk_backspace))
+        _t.key = (_mode == "play" || _mode == "paused") ? "pause" : "back";
+
+    // The Hiss-mas Games look for the Q key itself to leave a paused game.
+    if (_t.key == "quit" && state != "paused") { keyboard_key_press(ord("Q")); _t.q_down = true; }
+}
+
+/// What a finger that is down does in a game, every step (obj_game).
+function touch_hold(_f)
+{
+    var _p = global.touch.play;
+    var _dx = _f.x - _f.x0, _dy = _f.y - _f.y0;
+    switch (_f.role)
+    {
+        case "stick":
+            // The stick's middle is where the thumb landed; it comes along if the thumb goes far.
+            var _len = point_distance(0, 0, _dx, _dy);
+            if (_len > TOUCH_STICK_R)
+            {
+                _f.x0 = _f.x - _dx * TOUCH_STICK_R / _len;
+                _f.y0 = _f.y - _dy * TOUCH_STICK_R / _len;
+                _dx = _f.x - _f.x0;
+                _dy = _f.y - _f.y0;
+            }
+            _p.left  = _dx < -TOUCH_STICK_DEAD;
+            _p.right = _dx > TOUCH_STICK_DEAD;
+            _p.down  = _dy > TOUCH_STICK_DEAD * 1.5 && _dy > abs(_dx);
+            break;
+
+        case "jump":
+            _p.jump_held = true;
+            // (Sideways off the button: boost. The jump is still held.)
+            if (_f.t <= TOUCH_SWIPE_T && abs(_dx) > TOUCH_SWIPE && abs(_dx) > abs(_dy)) { _p.boost = true; _f.role = "jumped"; }
+            break;
+
+        case "jumped":
+            _p.jump_held = true;
+            break;
+
+        case "tongue":
+            _p.tongue_held = true;
+            break;
+
+        case "free":
+            // Swipe down, and hold, to roll; sideways to boost.
+            if (_f.t > TOUCH_SWIPE_T) { _f.role = "none"; break; }
+            if (_dy > TOUCH_SWIPE && _dy > abs(_dx)) { _f.role = "roll"; _p.roll_held = true; }
+            else if (abs(_dx) > TOUCH_SWIPE && abs(_dx) >= abs(_dy)) { _f.role = "none"; _p.boost = true; }
+            break;
+
+        case "roll":
+            _p.roll_held = true;
+            break;
+    }
+}
+
+/// What to do on the screen for action _act, for the hints.
+function touch_act_text(_act)
+{
+    switch (_act)
+    {
+        case "left":   return "stick left";
+        case "right":  return "stick right";
+        case "down":   return "stick down";
+        case "roll":   return "swipe down";
+        case "boost":  return "swipe sideways";
+    }
+    return string_upper(_act) + " button";
+}
+
+/// A hint about keys, or what to say instead while the touch controls show.
+function touch_hint(_keys, _touch = "") { return global.touch.on ? _touch : _keys; }
+
+/// Draws the touch controls (the end of obj_game's Draw GUI, 640 x 360).
+function touch_draw()
+{
+    var _t = global.touch;
+    if (!_t.on || chat_open || note_open) return;
+    var _mode = touch_mode();
+    var _edge = make_colour_rgb(16, 26, 64);
+
+    if (_mode == "play")
+    {
+        // The stick: where the thumb is, or faint where it can go.
+        var _f = is_undefined(_t.stick) ? undefined : _t.fingers[_t.stick];
+        var _held = !is_undefined(_f) && _f.down;
+        var _sx = _held ? _f.x0 : 78, _sy = _held ? _f.y0 : 278;
+        draw_set_alpha(_held ? 0.35 : 0.2);
+        draw_set_colour(_edge);
+        draw_circle(_sx, _sy, TOUCH_STICK_R, false);
+        draw_set_alpha(_held ? 0.7 : 0.4);
+        draw_set_colour(c_white);
+        draw_circle(_sx, _sy, TOUCH_STICK_R, true);
+        draw_circle(_held ? _f.x : _sx, _held ? _f.y : _sy, 17, false);
+    }
+
+    var _bs = touch_buttons(_mode);
+    for (var _i = 0; _i < array_length(_bs); _i++)
+    {
+        var _b = _bs[_i], _on = false;
+        for (var _k = 0; _k < TOUCH_FINGERS; _k++)
+        {
+            var _g = _t.fingers[_k];
+            if (_g.down && point_distance(_g.x, _g.y, _b.x, _b.y) < _b.r + 8) _on = true;
+        }
+        draw_set_alpha(_on ? 0.65 : 0.35);
+        draw_set_colour(_on ? make_colour_rgb(90, 120, 210) : _edge);
+        draw_circle(_b.x, _b.y, _b.r, false);
+        draw_set_alpha(0.7);
+        draw_set_colour(c_white);
+        draw_circle(_b.x, _b.y, _b.r, true);
+        switch (_b.name)
+        {
+            case "left":  draw_triangle(_b.x - 9, _b.y, _b.x + 6, _b.y - 9, _b.x + 6, _b.y + 9, false); break;
+            case "right": draw_triangle(_b.x + 9, _b.y, _b.x - 6, _b.y - 9, _b.x - 6, _b.y + 9, false); break;
+            case "up":    draw_triangle(_b.x, _b.y - 9, _b.x - 9, _b.y + 6, _b.x + 9, _b.y + 6, false); break;
+            case "down":  draw_triangle(_b.x, _b.y + 9, _b.x - 9, _b.y - 6, _b.x + 9, _b.y - 6, false); break;
+            case "pause":
+                if (_mode != "play") break;
+                draw_rectangle(_b.x - 5, _b.y - 6, _b.x - 2, _b.y + 6, false);
+                draw_rectangle(_b.x + 2, _b.y - 6, _b.x + 5, _b.y + 6, false);
+                break;
+        }
+        draw_set_alpha(1);
+        if (_b.text != "")
+        {
+            draw_set_font(font_hud);
+            var _s = min(0.45, (_b.r * 1.6) / string_width(_b.text));
+            hud_text(_b.x, _b.y - string_height("A") * _s / 2, _b.text, _s, fa_center, c_white, 0.9);
+        }
+    }
+    draw_set_alpha(1);
+    draw_set_colour(c_white);
+}

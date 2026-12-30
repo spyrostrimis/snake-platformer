@@ -182,6 +182,7 @@
     {"id":{"name":"scr_sling","path":"scripts/scr_sling/scr_sling.yy",},},
     {"id":{"name":"scr_snug","path":"scripts/scr_snug/scr_snug.yy",},},
     {"id":{"name":"scr_text_font","path":"scripts/scr_text_font/scr_text_font.yy",},},
+    {"id":{"name":"scr_touch","path":"scripts/scr_touch/scr_touch.yy",},},
     {"id":{"name":"scr_util","path":"scripts/scr_util/scr_util.yy",},},
     {"id":{"name":"scr_word_rules","path":"scripts/scr_word_rules/scr_word_rules.yy",},},
     {"id":{"name":"scr_xmas_games","path":"scripts/scr_xmas_games/scr_xmas_games.yy",},},

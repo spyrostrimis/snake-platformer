@@ -1,6 +1,7 @@
 /// The run's state machine; the snake and creatures update themselves only during play.
 
 frame++;
+touch_step();
 if (alt_enter_pressed()) toggle_fullscreen();
 music_loop_step();
 for (var _k = 0; _k < array_length(pl); _k++)
@@ -40,7 +41,7 @@ if (chat_open || note_open)
 }
 
 var _enter = menu_confirm();
-var _pause = keyboard_check_pressed(ord("P")) || keyboard_check_pressed(vk_escape) || any_pad_pressed(gp_start);
+var _pause = keyboard_check_pressed(ord("P")) || keyboard_check_pressed(vk_escape) || any_pad_pressed(gp_start) || touch_key("pause");
 var _typing = (state == "online" && (online_mode == "type" || online_mode == "type_ip")) || (state == "title" && keys_wait);
 var _menu = menu_input();
 if (keyboard_check_pressed(ord("M")) && !_typing)
@@ -218,7 +219,7 @@ switch (state)
                 if (keys_wait)
                 {
                     var _act = _acts[keys_row - _first_act].name;
-                    if (keyboard_check_pressed(vk_escape) || any_pad_pressed(gp_start)) { keys_wait = false; play_sfx(sfx.select); break; }
+                    if (keyboard_check_pressed(vk_escape) || any_pad_pressed(gp_start) || touch_key("back")) { keys_wait = false; play_sfx(sfx.select); break; }
                     var _k = -1;
                     if (_on_pad) _k = pad_capture();
                     else
@@ -245,10 +246,10 @@ switch (state)
                 }
                 if (_menu.back) { settings_save(settings); if (!xmas_keys_back()) menu_go("options"); break; }
                 // Arrows only here (W / A / S / D may be keys being looked at, not menu moves).
-                var _up = keyboard_check_pressed(vk_up) || any_pad_pressed(gp_padu);
-                var _down = keyboard_check_pressed(vk_down) || any_pad_pressed(gp_padd);
-                var _left = keyboard_check_pressed(vk_left) || any_pad_pressed(gp_padl);
-                var _right = keyboard_check_pressed(vk_right) || any_pad_pressed(gp_padr);
+                var _up = keyboard_check_pressed(vk_up) || any_pad_pressed(gp_padu) || touch_key("up");
+                var _down = keyboard_check_pressed(vk_down) || any_pad_pressed(gp_padd) || touch_key("down");
+                var _left = keyboard_check_pressed(vk_left) || any_pad_pressed(gp_padl) || touch_key("left");
+                var _right = keyboard_check_pressed(vk_right) || any_pad_pressed(gp_padr) || touch_key("right");
                 var _ok = enter_pressed() || any_pad_pressed(gp_face1);
                 var _rows_n = _back_row + 1;
                 if (_up || _down) { keys_row = (keys_row + (_down ? 1 : _rows_n - 1)) mod _rows_n; play_sfx(sfx.select); }
@@ -302,7 +303,7 @@ switch (state)
     case "online":
         // Host or join a room; once connected, the host picks the snakes and starts the game.
         title_pan += 0.6;
-        var _esc = keyboard_check_pressed(vk_escape);
+        var _esc = keyboard_check_pressed(vk_escape) || touch_key("back");
         switch (online_mode)
         {
             case "menu":
@@ -402,18 +403,18 @@ switch (state)
         // Online, only the player who paused can carry on (or the host skip); either can leave.
         if (net_mode != "")
         {
-            if (keyboard_check_pressed(ord("Q"))) net_leave();
-            else if (net_pause_me && keyboard_check_pressed(ord("N")) && net_mode == "host") skip_level();
+            if (keyboard_check_pressed(ord("Q")) || touch_key("quit")) net_leave();
+            else if (net_pause_me && (keyboard_check_pressed(ord("N")) || touch_key("skip")) && net_mode == "host") skip_level();
             else if (net_pause_me && (_pause || _enter)) net_pause(false);
         }
-        else if (keyboard_check_pressed(ord("Q")))
+        else if (keyboard_check_pressed(ord("Q")) || touch_key("quit"))
         {
             audio_resume_all();
             load_level(0, false);
             state = "title";
             menu_page = "main";
         }
-        else if (keyboard_check_pressed(ord("N"))) skip_level();
+        else if (keyboard_check_pressed(ord("N")) || touch_key("skip")) skip_level();
         else if (_pause || _enter)
         {
             state = "play";

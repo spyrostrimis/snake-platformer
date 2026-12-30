@@ -51,7 +51,7 @@ switch (state)
                 xmas_draw_title();
                 var _items = xmas_menu_items(["1 PLAYER", "2 PLAYERS", "WORDS", "OPTIONS", "ABOUT", "QUIT GAME"]);
                 menu_list(320, 170, _items, menu_sel.main, (array_length(_items) > 6) ? 22 : 25, 0.55);
-                body_text(320, 330, "Arrows: choose    Enter: OK    M: sound on / off    Alt+Enter: full screen", _hint_col, fa_center);
+                body_text(320, 330, touch_hint("Arrows: choose    Enter: OK    M: sound on / off    Alt+Enter: full screen"), _hint_col, fa_center);
                 break;
 
             case "solo":
@@ -71,12 +71,12 @@ switch (state)
                 title_arrow(510, 140, 1, _blink ? c_white : _hint_col);
                 // The power text names the default boost key, C: show the one set in the Options.
                 body_text(320, 204, string_replace(snakes[character].power, "C:", act_text("p1", "boost") + ":"), c_white, fa_center);
-                if (_blink) hud_text(320, 230, "PRESS ENTER TO START", 0.45, fa_center);
+                if (_blink) hud_text(320, 230, touch_hint("PRESS ENTER TO START", "TAP OK TO START"), 0.45, fa_center);
                 if (settings.dev_level > 0) body_text(320, 254, "Starting at level " + string(settings.dev_level + 1) + " (Developer option)", make_colour_rgb(255, 170, 90), fa_center);
-                body_text(320, 274, "Move: " + act_text("p1", "left") + ", " + act_text("p1", "right") + "    Jump: " + act_text("p1", "jump"), c_white, fa_center);
-                body_text(320, 290, "Tongue: " + act_text("p1", "tongue") + "    Roll (hold): " + act_text("p1", "roll") + "    Boost: " + act_text("p1", "boost") + "    Parry: " + act_text("p1", "parry"), c_white, fa_center);
-                body_text(320, 306, "In a level:  P pause    F1 back to the checkpoint    F2 restart.  Keys: Options > Controls", _hint_col, fa_center);
-                body_text(320, 330, "Left / Right: choose    Enter: start    Esc: back", _hint_col, fa_center);
+                body_text(320, 274, touch_hint("Move: " + act_text("p1", "left") + ", " + act_text("p1", "right") + "    Jump: " + act_text("p1", "jump"), "Left thumb: move    Right thumb: JUMP, TONGUE, PARRY"), c_white, fa_center);
+                body_text(320, 290, touch_hint("Tongue: " + act_text("p1", "tongue") + "    Roll (hold): " + act_text("p1", "roll") + "    Boost: " + act_text("p1", "boost") + "    Parry: " + act_text("p1", "parry"), "Swipe down and hold: roll    Swipe sideways: boost"), c_white, fa_center);
+                body_text(320, 306, touch_hint("In a level:  P pause    F1 back to the checkpoint    F2 restart.  Keys: Options > Controls"), _hint_col, fa_center);
+                body_text(320, 330, touch_hint("Left / Right: choose    Enter: start    Esc: back"), _hint_col, fa_center);
                 break;
 
             case "duo":
@@ -86,7 +86,7 @@ switch (state)
                     ? "Two players on this PC: split screen, one keyboard (or gamepads)."
                     : "Play with a friend on another PC: host a room or join with its code.";
                 body_text(320, 226, _about, c_white, fa_center);
-                body_text(320, 330, "Arrows: choose    Enter: OK    Esc: back", _hint_col, fa_center);
+                body_text(320, 330, touch_hint("Arrows: choose    Enter: OK    Esc: back"), _hint_col, fa_center);
                 break;
 
             case "local":
@@ -106,10 +106,10 @@ switch (state)
                 }
                 title_arrow(320, 120, -1, _blink ? c_white : _hint_col);
                 title_arrow(340, 120, 1, _blink ? c_white : _hint_col);
-                if (_blink) hud_text(320, 240, "PRESS ENTER TO START", 0.45, fa_center);
+                if (_blink) hud_text(320, 240, touch_hint("PRESS ENTER TO START", "TAP OK TO START"), 0.45, fa_center);
                 if (settings.dev_level > 0) body_text(320, 264, "Starting at level " + string(settings.dev_level + 1) + " (Developer option)", make_colour_rgb(255, 170, 90), fa_center);
                 body_text(320, 286, "Keyboard or controller, and the keys: Options > Change keys (both on controllers: one each)", _hint_col, fa_center);
-                body_text(320, 330, "Left / Right: swap snakes    Enter: start    Esc: back", _hint_col, fa_center);
+                body_text(320, 330, touch_hint("Left / Right: swap snakes    Enter: start    Esc: back"), _hint_col, fa_center);
                 break;
 
             case "xmas":
@@ -154,7 +154,7 @@ switch (state)
                         hud_text(130 + (_j div _per) * 190, 122 + (_j mod _per) * 19, _got ? _words[_j] : "???", 0.38, fa_center, _got ? make_colour_rgb(160, 255, 140) : make_colour_rgb(90, 100, 140));
                     }
                 }
-                body_text(320, 330, "Left / Right: more words    Esc: back", _hint_col, fa_center);
+                body_text(320, 330, touch_hint("Left / Right: more words    Esc: back"), _hint_col, fa_center);
                 break;
 
             case "options":
@@ -168,6 +168,8 @@ switch (state)
                     if (_r.header != "") { hud_text(150, _y + 2, _r.header, 0.3, fa_left, _hint_col); _y += 14; }
                     if (_r.name == "back") _y += 8;
                     var _on = _i == menu_sel.options;
+                    // (A tap on a volume, a level or the lives only chooses the row: the arrows change it.)
+                    touch_item(140, _y - 1, 500, _y + 16, _i, menu_sel.options, array_contains(["music", "sfx", "dev_level", "dev_lives", "notes"], _r.name) ? "" : "ok");
                     if (_on)
                     {
                         draw_set_colour(make_colour_rgb(60, 80, 160));
@@ -217,7 +219,7 @@ switch (state)
                     body_text(320, 310, "Alt+Enter does this too, anywhere in the game.", _hint_col, fa_center);
                 else if (string_pos("dev_", _sel_row) == 1 || _sel_row == "no_damage" || _sel_row == "show_fps")
                     body_text(320, 310, "Developer options, for testing: they change games on this PC only, not online.", make_colour_rgb(255, 170, 90), fa_center);
-                body_text(320, 330, "Up / Down: choose    Left / Right: change    Enter: OK    Esc: back", _hint_col, fa_center);
+                body_text(320, 330, touch_hint("Up / Down: choose    Left / Right: change    Enter: OK    Esc: back"), _hint_col, fa_center);
                 break;
 
             case "keys":
@@ -296,7 +298,7 @@ switch (state)
                 else if (keys_note_t > 0) body_text(320, 292, keys_note, make_colour_rgb(255, 200, 120), fa_center);
                 if (_on_pad) body_text(320, 310, "On a controller the left stick always moves too. Start pauses. Keys don't move this snake.", _dim_col, fa_center);
                 else body_text(320, 310, "Controllers don't move this snake: switch \"Plays with\" to use one.", _dim_col, fa_center);
-                body_text(320, 330, "Up / Down: choose    Left / Right: change    Enter / A: set    Delete / X: clear    Esc / B: back", _hint_col, fa_center);
+                body_text(320, 330, touch_hint("Up / Down: choose    Left / Right: change    Enter / A: set    Delete / X: clear    Esc / B: back"), _hint_col, fa_center);
                 break;
         }
         break;
@@ -313,7 +315,7 @@ switch (state)
                               "Type the 5-character code your friend's room shows.",
                               "The fallback when the code doesn't connect: type the host's IP (for example its Tailscale address), then the code."];
                 body_text(320, 232, _about[menu_sel.online], c_white, fa_center);
-                body_text(320, 330, "Arrows: choose    Enter: OK    Esc: back", _hint_col, fa_center);
+                body_text(320, 330, touch_hint("Arrows: choose    Enter: OK    Esc: back"), _hint_col, fa_center);
                 break;
 
             case "type_ip":
@@ -494,11 +496,13 @@ switch (state)
             }
 
             // Lives, bottom left: this snake's own head.
-            var _by = _oy + _vh;
+            // (On a phone both go to the top, out from under the thumbs.)
+            var _by = touch_on() ? _oy + 90 : _oy + _vh;
             draw_sprite_ext(_p.skin.head, 0, 24, _by - 20, 0.75, 0.75, 0, c_white, 1);
             hud_text(42, _by - 34, "x" + string(_p.lives_left), 0.5);
 
             // Misses, bottom right: this snake's wrong letters with a red cross.
+            if (touch_on()) _by = _oy + 68;
             hud_text(452, _by - 30, "MISSES", 0.34, fa_left, make_colour_rgb(255, 170, 170));
             for (var _i = 0; _i < MAX_MISSES; _i++)
             {
@@ -604,7 +608,7 @@ switch (state)
             if (net_mode == "")
             {
                 hud_text(320, 150, "PAUSED", 0.9, fa_center);
-                body_text(320, 200, "P: carry on    N: skip level    Q: quit to the title screen", c_white, fa_center);
+                body_text(320, 200, touch_hint("P: carry on    N: skip level    Q: quit to the title screen"), c_white, fa_center);
             }
             else
             {
@@ -613,7 +617,7 @@ switch (state)
                 if (net_pause_me)
                 {
                     hud_text(320, 140, "PAUSED", 0.9, fa_center);
-                    body_text(320, 190, "P: carry on    " + ((net_mode == "host") ? "N: skip level    " : "") + "Q: leave the online game", c_white, fa_center);
+                    body_text(320, 190, touch_hint("P: carry on    " + ((net_mode == "host") ? "N: skip level    " : "") + "Q: leave the online game"), c_white, fa_center);
                     body_text(320, 212, "Your friend's game is paused too.", make_colour_rgb(190, 210, 255), fa_center);
                     if (net_pause_peer) body_text(320, 234, _friend.nice + " has paused too: play carries on when you both do.", _friend.colour, fa_center);
                 }
@@ -642,14 +646,14 @@ switch (state)
                 hud_text(320, 200 + _k * 22, _label + string(_p.shown), 0.5, fa_center, (array_length(pl) == 1) ? c_white : _p.skin.colour);
             }
             if (net_mode == "client") body_text(320, 256, "Waiting for your friend to carry on...", c_white, fa_center);
-            else if (_done && clear_t >= CLEAR_MIN_TIME && _blink) hud_text(320, 254, "PRESS ENTER", 0.5, fa_center);
+            else if (_done && clear_t >= CLEAR_MIN_TIME && _blink) hud_text(320, 254, touch_hint("PRESS ENTER", "TAP TO GO ON"), 0.5, fa_center);
         }
         break;
 
     case "netlost":
         hud_text(320, 130, "CONNECTION LOST", 0.9, fa_center, make_colour_rgb(255, 120, 130));
         body_text(320, 186, "Nothing more came from your friend's game.", c_white, fa_center);
-        if (_blink) hud_text(320, 250, "PRESS ENTER", 0.5, fa_center);
+        if (_blink) hud_text(320, 250, touch_hint("PRESS ENTER", "TAP TO GO ON"), 0.5, fa_center);
         break;
 
     case "gameover":
@@ -661,7 +665,7 @@ switch (state)
             var _label = (array_length(pl) == 1) ? "SCORE " : _p.skin.name + " ";
             hud_text(320, 214 + _k * 24, _label + string(_p.score_now), 0.5, fa_center, (array_length(pl) == 1) ? c_white : _p.skin.colour);
         }
-        if (_blink) hud_text(320, 274, "PRESS ENTER", 0.5, fa_center);
+        if (_blink) hud_text(320, 274, touch_hint("PRESS ENTER", "TAP TO GO ON"), 0.5, fa_center);
         break;
 
     case "victory":
@@ -678,7 +682,7 @@ switch (state)
             var _label = (array_length(pl) == 1) ? "SCORE " : _p.skin.name + " ";
             hud_text(320, 200 + _k * 24, _label + string(_p.score_now), 0.6, fa_center, (array_length(pl) == 1) ? c_white : _p.skin.colour);
         }
-        if (_blink) hud_text(320, 270, "PRESS ENTER", 0.5, fa_center);
+        if (_blink) hud_text(320, 270, touch_hint("PRESS ENTER", "TAP TO GO ON"), 0.5, fa_center);
         break;
 
     case "xrace":
@@ -708,6 +712,9 @@ chat_draw();
 
 // Developer notes: the note box, "Note saved", and "wait up" while the friend writes one.
 notes_draw();
+
+// The touch controls, on a phone or a tablet.
+touch_draw();
 
 // Developer option: frames per second, bottom centre.
 if (settings.show_fps) body_text(320, 344, "FPS " + string(fps) + " (" + string(round(fps_real)) + ")", make_colour_rgb(140, 255, 140), fa_center);

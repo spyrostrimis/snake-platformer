@@ -170,6 +170,7 @@ function set_uses_pad(_set) { return obj_game.settings.devices[$ _set] == "pad";
 /// its controller buttons if that set plays with a controller.
 function act_text(_set, _act)
 {
+    if (touch_on() && _set == "p1") return touch_act_text(_act);
     var _s = obj_game.settings;
     return set_uses_pad(_set) ? pads_text(_s.pads[$ _set][$ _act]) : keys_text(_s.keys[$ _set][$ _act]);
 }
@@ -429,12 +430,12 @@ function menu_input()
 {
     var _m =
     {
-        up:    keyboard_check_pressed(vk_up)    || keyboard_check_pressed(ord("W")) || any_pad_pressed(gp_padu),
-        down:  keyboard_check_pressed(vk_down)  || keyboard_check_pressed(ord("S")) || any_pad_pressed(gp_padd),
-        left:  keyboard_check_pressed(vk_left)  || keyboard_check_pressed(ord("A")) || any_pad_pressed(gp_padl),
-        right: keyboard_check_pressed(vk_right) || keyboard_check_pressed(ord("D")) || any_pad_pressed(gp_padr),
+        up:    keyboard_check_pressed(vk_up)    || keyboard_check_pressed(ord("W")) || any_pad_pressed(gp_padu) || touch_key("up"),
+        down:  keyboard_check_pressed(vk_down)  || keyboard_check_pressed(ord("S")) || any_pad_pressed(gp_padd) || touch_key("down"),
+        left:  keyboard_check_pressed(vk_left)  || keyboard_check_pressed(ord("A")) || any_pad_pressed(gp_padl) || touch_key("left"),
+        right: keyboard_check_pressed(vk_right) || keyboard_check_pressed(ord("D")) || any_pad_pressed(gp_padr) || touch_key("right"),
         ok:    menu_confirm(),
-        back:  keyboard_check_pressed(vk_escape) || any_pad_pressed(gp_face2),
+        back:  keyboard_check_pressed(vk_escape) || any_pad_pressed(gp_face2) || touch_key("back"),
     };
     return _m;
 }

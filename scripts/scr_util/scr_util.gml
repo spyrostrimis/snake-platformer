@@ -295,6 +295,7 @@ function player_pads(_pid, _players)
 /// a controller (Options > Change keys), never both: a controller player's buttons don't move a
 /// keyboard player's snake, and the other way round. The keys and buttons come from the Options
 /// (see key_defaults and pad_defaults in scr_settings); on a controller the left stick moves too.
+/// On a phone the touch controls play for player 1 besides (see scr_touch).
 function read_controls(_pid, _players)
 {
     var _c = { left: false, right: false, down: false, jump_pressed: false, jump_held: false, tongue: false, tongue_held: false, roll_held: false, boost: false, parry: false };
@@ -325,7 +326,7 @@ function read_controls(_pid, _players)
         _c.roll_held = pad_held(_pads, _b.roll);
         _c.boost     = pad_pressed(_pads, _b.boost);
         _c.parry     = pad_pressed(_pads, _b.parry);
-        return _c;
+        return touch_play(_c, _set);
     }
     var _k = obj_game.settings.keys[$ _set];
     _c.left  = keys_held(_k.left);
@@ -338,7 +339,7 @@ function read_controls(_pid, _players)
     _c.roll_held = keys_held(_k.roll);
     _c.boost     = keys_pressed(_k.boost);
     _c.parry     = keys_pressed(_k.parry);
-    return _c;
+    return touch_play(_c, _set);
 }
 
 /// True if any gamepad pressed button _btn this step.
@@ -354,7 +355,8 @@ function any_pad_pressed(_btn)
 function alt_held() { return (os_type == os_windows) ? keyboard_check_direct(vk_alt) : keyboard_check(vk_alt); }
 
 /// True if Enter was pressed this step on its own: Alt+Enter is for full screen, never an "OK".
-function enter_pressed() { return keyboard_check_pressed(vk_enter) && !alt_held(); }
+/// (On a phone, a tap on OK is Enter.)
+function enter_pressed() { return (keyboard_check_pressed(vk_enter) && !alt_held()) || touch_key("ok"); }
 
 /// True if Alt+Enter was pressed this step (full screen on / off).
 function alt_enter_pressed() { return keyboard_check_pressed(vk_enter) && alt_held(); }
@@ -403,6 +405,7 @@ function menu_list(_x, _y, _items, _sel, _gap = 26, _scale = 0.5)
         var _iy = _y + _i * _gap;
         var _on = _i == _sel;
         hud_text(_x, _iy, _items[_i], _scale, fa_center, _on ? _gold : _dim);
+        touch_item(_x - 130, _iy - 5, _x + 130, _iy - 5 + _gap, _i, _sel);
         if (_on)
         {
             draw_set_font(obj_game.font_hud);

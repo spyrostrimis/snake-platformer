@@ -3,6 +3,7 @@
 /// obj_game owns the run, the levels (grid + tilemap + layers), the camera, music and HUD.
 
 randomise();
+touch_init();     // the touch controls (phones and tablets): see scr_touch
 // The GUI layer runs at the full window size; Draw GUI scales the HUD 2x and draws text sharp.
 display_set_gui_size(1280, 720);
 window_set_caption("SNAGMAN");
