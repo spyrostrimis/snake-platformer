@@ -16,7 +16,7 @@
 /// tongue picks the magic mushroom, which makes a snake fast.
 ///
 /// Level 3 is a gingerbread house in the middle, a closed shape with a door on each side. The only
-/// vowels of the level come in the flower inside it, which is shown before the start (draw_notice). Its bees come
+/// vowels of the level come in the flower inside it. Its bees come
 /// out of a hive under its ceiling: one is always inside, and only the others fly about outside (pick_guard). The
 /// pepper-mushroom makes a snake's tongue twice as long, so it reaches the flower from a door.
 ///
@@ -34,6 +34,8 @@
 /// around them (find_way), and Mango's vines and beam and the worm have nothing in their way. So leave room for them
 /// in a level: 12 more than their size (BEE_ and GHOST_ SIDE, UP, DOWN), or there are places they can't get to. Only
 /// the Queen Bee and the snow-honey fly through.
+///
+/// Before each level come the pages that show how it's played (see scr_xmas_word_demo).
 ///
 /// After the last level the snake that won the most levels is the Wordsolver Champion (draw_champion), and then
 /// it's back to the cards.
@@ -104,7 +106,6 @@
 #macro PEPPER_THICK 1.8         // ... and how much thicker it is
 #macro VOWEL_REST 80            // steps until the flower of the vowels stirs again
 #macro VOWEL_IDLE 0.25          // how often its vowel helps nobody (never twice running)
-#macro WORD_NOTICE 300          // steps a notice is shown before the start
 #macro CROWN_ROLL 110          // steps the drums roll before the champion is shown
 #macro TREAT_LIFE 960           // steps a pumpkin stays
 #macro TREAT_TRICK 0.35         // how often there's a ghost in it (never the first, nor twice running)
@@ -135,7 +136,7 @@
 /// the screen at once; life: steps each stays. mango: with the monkey, his vines and his beam.
 /// flowers (then the letters are only in them), on both sides too: [from the middle, y of the ground, 1 if it's tall].
 /// river: half the width of the chocolate river in the middle of the ground (0: none), with its worm.
-/// treats: the letters are in pumpkins. notice: what is shown before the start: "vowel", "trick" or "".
+/// treats: the letters are in pumpkins.
 /// vowels: the flowers give only vowels, and there are none anywhere else.
 /// bees: how many at the same time, at most; queen: whether the Queen Bee comes; shroom: "magic", "pepper", "both" (in turn) or "".
 /// house: { half, top, floor, hive }: the room of the house in the middle (half its width, y of its ceiling by the
@@ -149,7 +150,7 @@ function xmas_word_levels()
             find: "FIND THE CHRISTMAS WORD", zoom: 1, back: "night", brick: spr_xmas_brick, wall: spr_xmas_wall,
             shade: [make_colour_rgb(92, 12, 28), make_colour_rgb(66, 8, 24), make_colour_rgb(6, 40, 26)],
             words: ["SANTA", "CAROL", "HOLLY", "BELLS", "GIFTS", "SNOWY", "MERRY", "ANGEL", "CANDY", "FROST", "SCARF", "ELVES", "SKATE", "BERRY"],
-            wrong: 5, most: 3, life: 600, mango: true, half: [], solids: [], gaps: [], flowers: [], vowels: false, treats: false, river: 0, notice: "", bees: 0, queen: false, shroom: "", house: undefined,
+            wrong: 5, most: 3, life: 600, mango: true, half: [], solids: [], gaps: [], flowers: [], vowels: false, treats: false, river: 0, bees: 0, queen: false, shroom: "", house: undefined,
             // (Nothing under the vines and the beam: Mango climbs there.)
             ledges: [[4.5, 9.5, 338], [15.5, 20.5, 338], [4.5, 6.5, 258], [10, 15, 258], [18.5, 20.5, 258], [5, 9, 178], [16, 20, 178], [11, 14, 112]],
         },
@@ -162,7 +163,7 @@ function xmas_word_levels()
             // A big cell of honeycomb, with a step in the middle of it, and shelves on the walls.
             ledges: [],
             half: [[0, 80, 340], [136, 200, 285], [216, 280, 225], [120, 184, 165], [0, 64, 110], [0, 32, 235], [272, 336, 318], [272, 336, 140]],
-            solids: [], gaps: [[192, 288], [512, 608]], flowers: [], vowels: false, treats: false, river: 0, notice: "", bees: 3, queen: false, shroom: "magic", house: undefined,
+            solids: [], gaps: [[192, 288], [512, 608]], flowers: [], vowels: false, treats: false, river: 0, bees: 3, queen: false, shroom: "magic", house: undefined,
         },
         {
             name: "THE GINGERBREAD HOUSE", hint: "The hot pepper-mushroom gives you a giant tongue for a while!",
@@ -176,7 +177,7 @@ function xmas_word_levels()
             half: [[0, 128, 150], [112, 240, 210], [176, 208, 342], [0, 208, 400],
                    [300, 364, 440], [356, 420, 350], [276, 340, 262], [356, 420, 170]],
             solids: [[0, 128, 150, 182, 2], [96, 128, 150, 230, 2], [112, 240, 210, 230, 2], [176, 208, 210, 262, 2], [176, 208, 342, 400, 2], [0, 208, 400, 432, 2]],
-            gaps: [], flowers: [[0, 400, 1]], vowels: true, treats: false, river: 0, notice: "vowel", bees: 4, queen: false, shroom: "pepper",
+            gaps: [], flowers: [[0, 400, 1]], vowels: true, treats: false, river: 0, bees: 4, queen: false, shroom: "pepper",
             house: { half: 176, top: 230, floor: 400, hive: 182 },
         },
         {
@@ -192,7 +193,7 @@ function xmas_word_levels()
             half: [[0, 64, 560, 2], [48, 176, 470, 2], [32, 96, 385, 2], [128, 256, 300, 2], [0, 80, 215, 2], [176, 240, 150, 2],
                    [304, 368, 560], [408, 504, 475], [288, 352, 400], [440, 504, 320], [336, 400, 240], [440, 504, 150]],
             solids: [[304, 368, 560, 643, 3]],
-            gaps: [], flowers: [], vowels: false, treats: true, river: 144, notice: "trick", bees: 0, queen: false, shroom: "pepper", house: undefined,
+            gaps: [], flowers: [], vowels: false, treats: true, river: 144, bees: 0, queen: false, shroom: "pepper", house: undefined,
         },
         {
             name: "THE FROSTY GARDEN", hint: "The letters are in the flowers. Mind the bees, and flee from their Queen!",
@@ -208,7 +209,7 @@ function xmas_word_levels()
             solids: [[0, 16, 450, 643, 0], [112, 144, 340, 450, 1]],
             gaps: [[352, 456], [744, 848]],
             flowers: [[0, 450, 1], [0, 240, 0], [330, 643, 1], [472, 405, 1], [360, 160, 0], [70, 550, 0], [280, 400, 0]],
-            vowels: false, treats: false, river: 0, notice: "", bees: 5, queen: true, shroom: "both", house: undefined,
+            vowels: false, treats: false, river: 0, bees: 5, queen: true, shroom: "both", house: undefined,
         },
     ];
     return _all;
@@ -224,13 +225,14 @@ function xmas_word_pick(_at)
 }
 
 /// Starts a contest (obj_game) in level _at (0 is the first), from its card (_fresh: nobody has won a level yet)
-/// or after another.
+/// or after another. First it shows how the level is played.
 function xmas_word_start(_at = 0, _fresh = true)
 {
     with (obj_game)
     {
         if (_fresh) xmas.word_won = [];
         xmas.contest = new HissWord(character, _at, xmas_word_pick(_at));
+        xmas.contest.howto = xmas_word_howto(character, 0, _at, _fresh);
         state = "xword";
         xmas_games_music(1.06);
     }
@@ -243,7 +245,11 @@ function xmas_word_next()
     if (_c.is_last()) _c.crown(); else xmas_word_start(_c.level_at + 1, false);
 }
 
-function xmas_word_free() { obj_game.xmas.contest = undefined; }
+function xmas_word_free()
+{
+    xmas_howto_end(obj_game.xmas.contest);
+    obj_game.xmas.contest = undefined;
+}
 
 /// How many levels snake _who (0 Peto, 1 Sockee) has won since the first one played.
 function xmas_word_wins(_who)
@@ -281,7 +287,7 @@ function xmas_word_step(_menu, _pause)
 }
 
 /// Draws the contest over the whole screen (obj_game's Draw GUI, 640 x 360).
-function xmas_word_draw() { obj_game.xmas.contest.draw(); }
+function xmas_word_draw() { if (!xmas_howto_draw(obj_game.xmas.contest)) obj_game.xmas.contest.draw(); }
 
 /// A contest. _first: player 1's snake (0 Peto, 1 Sockee); _at: which of xmas_word_levels.
 function HissWord(_first, _at, _word) : HissEvent() constructor
@@ -314,7 +320,6 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     // state: away, coming (its gap glows), hunt, aim, dash, leave. gap: where she comes in.
     queen = { state: "away", t: 0, visits: 0, x: 0, y: 0, vx: 0, vy: 0, face: 1, ang: 0, rest: 0, stay: 0, gap: 0, target: 0 };
     vowel_idle = false;         // whether the last vowel helped nobody
-    notice_t = (level.notice != "") ? WORD_NOTICE : 0;      // steps left of the notice before the start
     river = level.river;
     treats = [];                // the pumpkins: { x, y (the ground), trick, t, open }
     trick_last = true;          // whether the last one had a ghost in it
@@ -408,6 +413,9 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         }
     }
 
+    /// The sounds that only the Hiss-mas Games have. (The pages that show how it's played have their own.)
+    static chime = function(_name) { xmas_sfx(_name); };
+
     // (These two are different online: see HissWordOnline.)
     /// True if snake _p is played on this PC: only then do things here touch it.
     static here = function(_p) { return true; };
@@ -461,32 +469,6 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         for (var _i = 0; _i < array_length(roofs); _i++) { var _l = roofs[_i]; array_push(blocks, [_l.x1, roof - 300, _l.x2, roof + WORD_BRICK + 9]); }
         if (level.bees > 0) bee_room = room_for(BEE_SIDE, BEE_UP, BEE_DOWN);
         if (level.treats) ghost_room = room_for(GHOST_SIDE, GHOST_UP, GHOST_DOWN);
-        if (!level.vowels) return;
-        // (Before the start its flower is open, with an A in it.)
-        var _f = flowers[0];
-        _f.state = "open";
-        _f.t = 20;
-        _f.letter = { ch: "A", x: _f.x, y: _f.foot - 20, hx: _f.x, by: _f.foot - 20, bob: 0, age: WORD_POP, by_pid: -1, pull: 0 };
-        letters = [_f.letter];
-    };
-
-    /// The notice, before the countdown, until it's over or somebody jumps.
-    static step_notice = function()
-    {
-        if (t == 1) sound("guard");
-        if (--notice_t > 0 && (t < 90 || !(controls(snakes[0]).jump_pressed || controls(snakes[1]).jump_pressed))) return;
-        if (level.vowels)
-        {
-            var _f = flowers[0];
-            puff(_f.x, _f.foot - 20, 14, flower_colour(_f), 2.4);
-            letters = [];
-            _f.letter = undefined;
-            _f.state = "shut";
-            _f.t = FLOWER_REST;
-        }
-        notice_t = 0;
-        t = 0;
-        sound("pop");
     };
 
     // ---------- The letters ----------
@@ -616,6 +598,13 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         }
     };
 
+    /// Snake _who has won this level.
+    static award = function(_who)
+    {
+        xmas_games_won(_who);
+        array_push(obj_game.xmas.word_won, { at: level_at, who: _who });
+    };
+
     /// Snake _p has taken letter _l.
     static take = function(_p, _l)
     {
@@ -634,8 +623,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             if (word_is_solved(word, _p.got))
             {
                 winner = _p.pid;
-                xmas_games_won(_p.who);
-                array_push(obj_game.xmas.word_won, { at: level_at, who: _p.who });
+                award(_p.who);
                 sound("boss_win");
                 _p.note_t = 0;
                 _other.note_t = 0;
@@ -875,7 +863,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         puff(_k.x, _k.y - 22, 16, make_colour_rgb(255, 170, 60), 3);
         if (_k.trick)
         {
-            xmas_sfx("howl");
+            chime("howl");
             array_push(ghosts, { x: _k.x, y: _k.y - 24, vx: 0, vy: 0, way: [], at: 0, t: 0, face: _p.facing, target: _p.pid });
             tell(_p, "TRICK!", make_colour_rgb(190, 255, 120), 60);
             return;
@@ -1405,8 +1393,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     static step = function()
     {
         t++;
-        if (notice_t > 0) step_notice();
-        else if (phase == "ready")
+        if (phase == "ready")
         {
             if (t == 30 || t == 80 || t == 130) sound("select");
             if (t == 180)
@@ -1434,7 +1421,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             var _f = flying[_i];
             if (++_f.age < WORD_FLY) continue;
             snakes[_f.pid].shown[_f.slot] = 1;
-            puff(slot_x(_f.pid) * zoom, slot_y(_f.slot) * zoom, 8, make_colour_rgb(255, 230, 120), 2);
+            puff(slot_x(_f.pid, _f.slot) * zoom, slot_y(_f.slot) * zoom, 8, make_colour_rgb(255, 230, 120), 2);
             sound("gem");
             array_delete(flying, _i, 1);
         }
@@ -1731,7 +1718,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     // ---------- Drawing ----------
 
     /// Where the places of player _pid's word are, down its wall.
-    static slot_x = function(_pid) { return (_pid == 0) ? WORD_LEFT / 2 : (WORD_RIGHT + WORD_W) / 2; };
+    static slot_x = function(_pid, _slot = 0) { return (_pid == 0) ? WORD_LEFT / 2 : (WORD_RIGHT + WORD_W) / 2; };
     static slot_y = function(_slot) { return 122 + _slot * min(58, 270 / max(1, string_length(word) - 1)); };
 
     /// How big words over the level are drawn, so they can still be read when it's zoomed out.
@@ -1745,6 +1732,32 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         var _frame = matrix_multiply(matrix_build(0, 0, 0, 0, 0, 0, _s, _s, 1), _m);
         _s /= zoom;
         var _world = matrix_multiply(matrix_build(0, 0, 0, 0, 0, 0, _s, _s, 1), _m);
+        draw_field(_frame, _world);
+        matrix_set(matrix_world, _frame);
+        if (winner < 0 && (queen.state == "coming" || (queen.state == "hunt" && queen.stay > QUEEN_STAY - 40)) && (t div 12) mod 4 != 3) hud_text(WORD_W / 2, 74, (queen.visits == 0) ? "THE QUEEN BEE!" : "THE QUEEN IS BACK!", 0.9, fa_center, make_colour_rgb(255, 210, 70));
+        matrix_set(matrix_world, _m);
+        if (phase == "over") { draw_over(); return; }
+        if (paused) { draw_paused(); return; }
+        if (phase == "ready")
+        {
+            // (On a dark band, so it can be read over the platforms.)
+            draw_set_colour(c_black);
+            draw_set_alpha(0.55);
+            draw_roundrect_ext(110, 112, 530, 246, 20, 20, false);
+            draw_set_alpha(1);
+            draw_set_colour(c_white);
+            draw_ready();
+            var _name = "LEVEL " + string(level_at + 1) + ": " + level.name;
+            hud_text(320, 122, _name, 0.55 * min(1, 28 / string_length(_name)), fa_center, make_colour_rgb(160, 255, 200));
+            body_text(320, 226, level.hint, c_white, fa_center);
+        }
+        else if (winner >= 0 && end_t > 40) xmas_rainbow_text(320, 110, word + "!", 1.3);
+    };
+
+    /// All that is in it: the level and what moves there (_world: where that is drawn), the walls with the words and the
+    /// strip (_frame).
+    static draw_field = function(_frame, _world)
+    {
         matrix_set(matrix_world, _world);
         if (level.back == "spring") draw_garden();
         else if (level.back == "hive") draw_hive();
@@ -1795,28 +1808,9 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         {
             var _f = flying[_i], _q = _f.age / WORD_FLY;
             _q = _q * _q * (3 - 2 * _q);
-            draw_bubble(lerp(_f.x, slot_x(_f.pid), _q), lerp(_f.y, slot_y(_f.slot), _q) - dsin(180 * _q) * 40, _f.ch, 1 + 0.3 * _q, slot_colour(_f.slot));
+            draw_bubble(lerp(_f.x, slot_x(_f.pid, _f.slot), _q), lerp(_f.y, slot_y(_f.slot), _q) - dsin(180 * _q) * 40, _f.ch, 1 + 0.3 * _q, slot_colour(_f.slot));
         }
         draw_strip();
-        if (winner < 0 && (queen.state == "coming" || (queen.state == "hunt" && queen.stay > QUEEN_STAY - 40)) && (t div 12) mod 4 != 3) hud_text(WORD_W / 2, 74, (queen.visits == 0) ? "THE QUEEN BEE!" : "THE QUEEN IS BACK!", 0.9, fa_center, make_colour_rgb(255, 210, 70));
-        matrix_set(matrix_world, _m);
-        if (phase == "over") { draw_over(); return; }
-        if (paused) { draw_paused(); return; }
-        if (notice_t > 0) { if (level.notice == "vowel") draw_notice(); else draw_tricks(); }
-        else if (phase == "ready")
-        {
-            // (On a dark band, so it can be read over the platforms.)
-            draw_set_colour(c_black);
-            draw_set_alpha(0.55);
-            draw_roundrect_ext(110, 112, 530, 246, 20, 20, false);
-            draw_set_alpha(1);
-            draw_set_colour(c_white);
-            draw_ready();
-            var _name = "LEVEL " + string(level_at + 1) + ": " + level.name;
-            hud_text(320, 122, _name, 0.55 * min(1, 28 / string_length(_name)), fa_center, make_colour_rgb(160, 255, 200));
-            body_text(320, 226, level.hint, c_white, fa_center);
-        }
-        else if (winner >= 0 && end_t > 40) xmas_rainbow_text(320, 110, word + "!", 1.3);
     };
 
     /// The night behind it all: dark, so the letters stand out.
@@ -1893,41 +1887,6 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         draw_sprite_ext(spr_xmas_beehive, 0, _x, house.hive - 2, 1, 1, _soon ? sin(t * 0.9) * 5 : sin(t * 0.03) * 1.5, c_white, 1);
         for (var _k = -1; _k <= 1; _k += 2) xmas_lights(_x + _k * house.half, house.top + 4, _x + _k * 100, house.top + 4, 8, 4, 3);
         xmas_lights(_x - house.half - 32, house.floor + 34, _x + house.half + 32, house.floor + 34, 12, 16, 3.5);
-    };
-
-    /// Before the start: only the house is lit, with an A in its flower.
-    static draw_notice = function()
-    {
-        var _q = min(1, t / 20, notice_t / 10), _s = 640 / view_w, _m = view_w / 2, _f = flowers[0];
-        var _x1 = (_m - house.half - 76) * _s, _x2 = (_m + house.half + 76) * _s, _y1 = (house.hive - 38) * _s, _y2 = (house.floor + 50) * _s;
-        draw_set_colour(c_black);
-        draw_set_alpha(0.72 * _q);
-        draw_rectangle(0, 0, 640, _y1, false);
-        draw_rectangle(0, _y2, 640, 360, false);
-        draw_rectangle(0, _y1, _x1, _y2, false);
-        draw_rectangle(_x2, _y1, 640, _y2, false);
-        var _size = (1.5 + 0.08 * sin(t * 0.12)) * _q, _x = _f.x * _s, _y = _f.foot * _s - 26 * _size, _hop = abs(sin(t * 0.1)) * 6;
-        gpu_set_blendmode(bm_add);
-        draw_set_alpha((0.3 + 0.12 * sin(t * 0.12)) * _q);
-        draw_circle_colour(_x, _y, 62, make_colour_rgb(255, 210, 110), c_black, false);
-        gpu_set_blendmode(bm_normal);
-        draw_set_alpha(1);
-        draw_sprite_ext(spr_xmas_bloom, 3, _x, _f.foot * _s, _size, _size, 0, flower_colour(_f), 1);
-        draw_bubble(_x, _y, "A", _size * 0.8);
-        // (Two arrows, from the doors to the flower.)
-        draw_set_colour(make_colour_rgb(255, 230, 120));
-        draw_set_alpha(_q);
-        for (var _k = -1; _k <= 1; _k += 2)
-        {
-            var _ax = _x + _k * (62 + _hop);
-            draw_triangle(_ax, _y, _ax + _k * 14, _y - 10, _ax + _k * 14, _y + 10, false);
-            draw_line_width(_ax + _k * 13, _y, _ax + _k * 28, _y, 7);
-        }
-        draw_set_alpha(1);
-        draw_set_colour(c_white);
-        hud_text(320, 44, "LOOKING FOR A VOWEL?", 0.9, fa_center, make_colour_rgb(255, 230, 120), _q);
-        body_text(320, 292, "A, E, I, O and U only bloom inside the gingerbread house!", c_white, fa_center);
-        if (t >= 90) body_text(320, 316, "Jump: go on", make_colour_rgb(170, 180, 220), fa_center);
     };
 
     /// Behind the crooked tree: the moon with bats before it, crooked houses and gravestones; the tree; and snow.
@@ -2007,40 +1966,6 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     {
         var _s = min(1, _g.t / 24), _left = GHOST_STAY - _g.t;
         draw_sprite_ext(spr_xmas_mallow, (_g.t < 45 || (_g.t div 30) mod 3 == 0) ? 1 : 0, _g.x, _g.y + sin(_g.t * 0.1) * 3, _g.face * _s, _s, _g.vx * -3, c_white, (_left < 60 && (_left div 6) mod 2 == 0) ? 0.35 : 0.92);
-    };
-
-    /// Before the start: what can be in a pumpkin.
-    static draw_tricks = function()
-    {
-        var _q = min(1, t / 20, notice_t / 10);
-        draw_set_colour(make_colour_rgb(10, 4, 20));
-        draw_set_alpha(0.8 * _q);
-        draw_rectangle(0, 0, 640, 360, false);
-        draw_set_alpha(1);
-        draw_set_colour(c_white);
-        hud_text(320, 40, "TRICK OR TREAT?", 0.95, fa_center, make_colour_rgb(255, 170, 60), _q);
-        body_text(320, 88, "Open the pumpkins with your tongue!", c_white, fa_center);
-        for (var _k = 0; _k < 2; _k++)
-        {
-            var _x = 170 + _k * 300, _hop = abs(sin(t * 0.08)) * 8, _sly = _k == 1 && t mod 60 > 30, _c = (_k == 0) ? make_colour_rgb(255, 210, 110) : make_colour_rgb(170, 240, 90);
-            gpu_set_blendmode(bm_add);
-            draw_set_alpha(0.3 * _q);
-            draw_circle_colour(_x, 190, 120, _c, c_black, false);
-            gpu_set_blendmode(bm_normal);
-            draw_set_alpha(1);
-            draw_sprite_ext(spr_xmas_lantern, _sly ? 1 : 0, _x - 52, 232, 1.7 * _q, 1.7 * _q, _sly ? sin(t * 1.3) * 4 : 0, c_white, 1);
-            draw_set_colour(_c);
-            draw_triangle(_x + 14, 196, _x + 2, 187, _x + 2, 205, false);
-            draw_line_width(_x - 12, 196, _x + 3, 196, 6);
-            draw_set_colour(c_white);
-            if (_k == 0) draw_bubble(_x + 52, 194 - _hop, "A", 1.6 * _q);
-            else draw_sprite_ext(spr_xmas_mallow, (t div 24) mod 2, _x + 54, 198 - _hop, 1.5 * _q, 1.5 * _q, 0, c_white, 1);
-            hud_text(_x, 122, (_k == 0) ? "TREAT" : "TRICK", 0.55, fa_center, _c, _q);
-            body_text(_x, 252, (_k == 0) ? "A letter jumps out." : "A ghost! Its touch swaps", c_white, fa_center);
-            body_text(_x, 268, (_k == 0) ? "Be the first to take it!" : "your left and right.", c_white, fa_center);
-        }
-        body_text(470, 290, "(A trick's face flickers green.)", make_colour_rgb(170, 240, 90), fa_center);
-        if (t >= 90) body_text(320, 328, "Jump: go on", make_colour_rgb(170, 180, 220), fa_center);
     };
 
     /// Behind the garden: an evening in early spring, with the last snow and the first petals falling.
@@ -2170,6 +2095,8 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         draw_sprite_ext(spr_xmas_monkey, _f + (_m.roof ? 4 : 0), _m.x, _m.y, _m.face, 1, _swing, c_white, 1);
     };
 
+    static tap_text = function(_p) { return "TAP " + xmas_first_key(key_set(_p), "jump") + "!"; };
+
     /// Snow-honey over snake _p's head and back, dripping (as the honey in obj_player's Draw).
     static draw_stuck = function(_p)
     {
@@ -2190,7 +2117,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         for (var _k = -1; _k <= 1; _k++) draw_circle(_x + _k * 7, _y - 16 + abs(_k) * 3, 6, false);
         draw_circle(_x - _p.facing * 13, _y - 9, 5, false);
         // Which key gets it out.
-        if (here(_p) && (t div 10) mod 2 == 0) hud_text(clamp(_x, wall_l + 50, wall_r - 50), _p.y - 50, "TAP " + xmas_first_key(key_set(_p), "jump") + "!", 0.42, fa_center, make_colour_rgb(255, 230, 120));
+        if (here(_p) && (t div 10) mod 2 == 0) hud_text(clamp(_x, wall_l + 50, wall_r - 50), _p.y - 50, tap_text(_p), 0.42, fa_center, make_colour_rgb(255, 230, 120));
     };
 
     /// A block, with its side in shadow.

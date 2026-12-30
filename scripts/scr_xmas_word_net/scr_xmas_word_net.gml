@@ -17,7 +17,7 @@
 /// numbers and the kinds of things there are. Something new that moves or can be taken needs its part here, in
 /// write_world, read_world and a step_... of its own. In both cases raise NET_VERSION (scr_net): the two
 /// copies have to have the same levels.
-#macro XWORD_VERSION 4          // the oldest NET_VERSION that can play it (raise it with NET_VERSION, when levels change)
+#macro XWORD_VERSION 24         // the oldest NET_VERSION that can play it (raise it with NET_VERSION, when levels change)
 #macro XWORD_ASK 45             // steps the friend's PC waits for an answer about something it took
 #macro XWORD_FX_STEPS 8         // steps a sound or a bit of snow is sent again
 #macro XWORD_NONE 65535
@@ -47,6 +47,7 @@ function xmas_word_net_open(_first, _at, _word, _serial, _fresh)
         xmas_event_net_carry_on();
         if (_fresh) xmas.word_won = [];
         xmas.contest = new HissWordOnline(_first, _at, _word, _serial);
+        xmas.contest.howto = xmas_word_howto(_first, my_pid, _at, _fresh);
         state = "xword";
         xmas_games_music(1.06);
     }
@@ -59,6 +60,7 @@ function xmas_word_net_step(_menu, _pause)
     with (obj_game)
     {
         var _c = xmas.contest;
+        if (xmas_howto_net_step(_c, _menu)) return;
         if (xmas_event_net_paused(_c, _menu, _pause)) return;
         if (_c.crown_t > 0)
         {
@@ -102,7 +104,6 @@ function HissWordOnline(_first, _at, _word, _serial) : HissWord(_first, _at, _wo
     peer_tick = -1;             // the newest packet read
     peer_new = true;            // friend: nothing read yet
     clock = 0;                  // steps, all in all (t starts again with each phase)
-    skip = false;               // host: the friend pressed Jump at the notice
     next_id = 1;                // host: the number of the next letter, bee...
     asked = {};                 // friend: what it took, until the host has answered: its key -> when that's overdue
     fx = [];                    // to send: { s: number, at: clock, name (a sound) or x, y, n, col, force (snow) }
@@ -113,6 +114,9 @@ function HissWordOnline(_first, _at, _word, _serial) : HissWord(_first, _at, _wo
     _peer.net_x = _peer.x;      // where the other PC says its snake is
     _peer.net_y = _peer.y;
     _peer.net_t = 0;            // steps since it did
+
+    /// How many steps ago the other PC sent what comes in now. (So both contests begin at the same moment.)
+    static late = function() { return clamp(round(obj_game.net.ping_ms * 0.03), 0, 12); };
 
     static states = ["shut", "stir", "open", "shutting"];
     static queen_states = ["away", "coming", "hunt", "aim", "dash", "leave"];
@@ -212,7 +216,7 @@ function HissWordOnline(_first, _at, _word, _serial) : HissWord(_first, _at, _wo
     controls = function(_p)
     {
         if (_p.pid == me) return read_controls(0, 1);
-        return { left: false, right: false, down: false, jump_pressed: skip, jump_held: false, tongue: false };
+        return { left: false, right: false, down: false, jump_pressed: false, jump_held: false, tongue: false };
     };
     label = function(_pid) { return (_pid == me) ? "YOU" : "FRIEND"; };
 
@@ -382,7 +386,6 @@ function HissWordOnline(_first, _at, _word, _serial) : HissWord(_first, _at, _wo
             case "crown": if (crown_t == 0) crown(); break;
 
             // ----- from the friend -----
-            case "skip": skip = true; break;
             case "stung": let_go(snakes[1]); break;
             case "queen": if (queen.state != "away" && queen.state != "leave") queen_leaves(); break;
             case "want":
@@ -419,7 +422,6 @@ function HissWordOnline(_first, _at, _word, _serial) : HissWord(_first, _at, _wo
 
     // ---------- The world: the host's steps, and the friend's ----------
 
-    word_step_notice = step_notice;
     word_step_letters = step_letters;
     word_step_mango = step_mango;
     word_step_honeys = step_honeys;
@@ -442,13 +444,6 @@ function HissWordOnline(_first, _at, _word, _serial) : HissWord(_first, _at, _wo
     }
     else
     {
-        step_notice = function()
-        {
-            // (Until the host says it's over: see read_world.)
-            if (t == 1) sound("guard");
-            if (t >= 90 && !skip && controls(snakes[me]).jump_pressed) { skip = true; send({ k: "skip" }); }
-        };
-
         step_letters = function()
         {
             for (var _i = 0; _i < array_length(flowers); _i++) flowers[_i].t++;
@@ -582,8 +577,6 @@ function HissWordOnline(_first, _at, _word, _serial) : HissWord(_first, _at, _wo
     /// The host's world, for the friend's PC.
     static write_world = function(_b)
     {
-        buffer_write(_b, buffer_u16, max(0, notice_t));
-
         buffer_write(_b, buffer_u8, array_length(letters));
         for (var _i = 0; _i < array_length(letters); _i++)
         {
@@ -682,13 +675,6 @@ function HissWordOnline(_first, _at, _word, _serial) : HissWord(_first, _at, _wo
     /// The friend's PC: the world, as the host has it now.
     static read_world = function(_b)
     {
-        var _notice = buffer_read(_b, buffer_u16);
-        if (notice_t > 0)
-        {
-            if (_notice > 0) { notice_t = _notice; return; }
-            notice_t = 1;
-            word_step_notice();         // (it's over: the countdown begins)
-        }
         if (winner >= 0) return;
 
         // The letters: known ones stay as they are, but for who has them.

@@ -3,7 +3,8 @@
 /// up as they are pressed in the window. Enter goes on, but only HOWTO_WAIT steps after a page has come, so nobody
 /// gets through it by hammering Enter. Esc skips them all and starts the game. A rematch doesn't show them again.
 ///
-/// To give a game these pages (see scr_xmas_snow_demo, the snowball duel's, and scr_xmas_race_demo, the race's):
+/// To give a game these pages (see scr_xmas_snow_demo, the snowball duel's, scr_xmas_race_demo, the race's, and
+/// scr_xmas_word_demo, the word contest's, which come before each of its levels):
 ///  - its start function puts a HissHowTo in its howto, when it was started from its card;
 ///  - its draw function starts with if (xmas_howto_draw(_ev)) return;
 ///  - online, its step starts with if (xmas_howto_net_step(_ev, _menu)) return; (on one PC xmas_event_step does it),
