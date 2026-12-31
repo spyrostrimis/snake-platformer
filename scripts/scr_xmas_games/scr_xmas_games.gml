@@ -7,7 +7,7 @@
 /// picture and its room, the XROOM_... that begins it online (without one it's only for one PC). An event plays in a
 /// state of obj_game's own, with a line in its Step and one in its Draw GUI (see "xrace", the snowboard race in
 /// scr_xmas_race, "xword", the word contest in scr_xmas_word, "xsnow", the snowball duel in scr_xmas_snow,
-/// "xgods", the temple heist in scr_xmas_gods, and "xskate", the ice-skating races in scr_xmas_skate, with the hockey match of scr_xmas_hockey). It is a struct made from HissEvent, below. At its end it calls xmas_games_won.
+/// "xgods", the temple heist in scr_xmas_gods, and "xskate", the ice-skating races in scr_xmas_skate, with the secret hockey match of scr_xmas_hockey). It is a struct made from HissEvent, below. At its end it calls xmas_games_won.
 /// Before it starts it can show how it's played: see scr_xmas_howto.
 
 /// The events, in the order of their cards. One without start() isn't ready: its card is a wrapped present.
@@ -39,7 +39,7 @@ function xmas_events()
             },
         },
         {
-            name: "LETTER HISS-TERIA", kind: "Word contest", tests: "ACCURACY",
+            name: "LETTER HISS-TERIA", kind: "Word contest", tests: "WITS",
             about: "You're both after the same hidden word: first to fill it wins! Snatch the letters your rival needs.",
             levels: 5,      // (keys 1 to 5 on the cards' page start with that one)
             room: XROOM_WORD,
@@ -65,7 +65,7 @@ function xmas_events()
             },
         },
         {
-            name: "BEST SERVED COLD", kind: "Snowball duel", tests: "STRENGTH",
+            name: "BEST SERVED COLD", kind: "Snowball duel", tests: "ACCURACY",
             about: "Serve snowballs over the net into the basket behind your rival. A full one brings the snow down on them!",
             room: XROOM_SNOW,
             start: function() { xmas_snow_start(true); },
@@ -94,7 +94,7 @@ function xmas_events()
             },
         },
         {
-            name: "GODS REST YE MERRY", kind: "Temple heist", tests: "TIMING",
+            name: "GODS REST YE MERRY", kind: "Temple heist", tests: "PERSEVERANCE",
             room: XROOM_GODS,
             about: "Gods sleep on a turning column. Tongue the gem of one that sleeps, and carry the diamond home to your tree!",
             start: function() { xmas_gods_start(true); },
@@ -120,9 +120,9 @@ function xmas_events()
             },
         },
         {
-            name: "ROCKIN' AROUND THE HISS-MAS TREE", kind: "Skating & hockey", tests: "BALANCE",
-            about: "Three races: mind the snow, the boards, the thin ice and the snowman! Then a hockey match.",
-            levels: 4,      // (three races, and the hockey match)
+            name: xmas_skate_card(), kind: "Ice skating", tests: "CONTROL",
+            about: "Three races: mind the snow, the boards, the thin ice and the snowman!",
+            levels: 3,      // (the races. The hockey match is a secret: see "The secret game" in scr_xmas_hockey)
             room: XROOM_SKATE,
             start: function(_level = 0) { xmas_skate_start(_level); },
             keys: function(_ks)
@@ -426,6 +426,7 @@ function xmas_games_menu_step(_menu)
             // Enter plays; so does the number of a level, if the event has levels.
             var _e = _all[xmas.event], _level = _menu.ok ? 0 : -1;
             if (variable_struct_exists(_e, "levels")) for (var _i = 0; _i < _e.levels; _i++) if (keyboard_check_pressed(ord("1") + _i)) _level = _i;
+            if (_e.name == xmas_skate_card() && xmas_hockey_key()) _level = xmas_skate_races();
             if (_level < 0) return;
             if (!variable_struct_exists(_e, "start") || xmas_pad_missing(0) || xmas_pad_missing(1) || (_online && (!variable_struct_exists(_e, "room") || xmas_room_old(_e.room)))) { xmas.note_t = 150; play_sfx(sfx.wrong); return; }
             xmas_sfx("jingle");
@@ -598,7 +599,7 @@ function xmas_games_menu_draw()
                 else hud_text(_m, 90, (_i == 0) ? "WINTER WONDERLAND" : "HISS-MAS GAMES", 0.42, fa_center, _dim);
                 body_text(_m, 232, (_i == 0) ? "TOGETHER" : "AGAINST EACH OTHER", _on ? _gold : _dim, fa_center);
             }
-            var _about = (xmas.game_pick == 0) ? "Find the letters of the secret Christmas phrase, and ring the Great Bell." : "Peto or Sockee: who's the best? Mini-games of speed, accuracy, strength...";
+            var _about = (xmas.game_pick == 0) ? "Find the letters of the secret Christmas phrase, and ring the Great Bell." : "Peto or Sockee: who's the best? Mini-games of speed, wits, accuracy...";
             body_text(320, 272, _about, c_white, fa_center);
             if (_join) body_text(320, 294, "Your friend (the host) chooses.", make_colour_rgb(160, 255, 140), fa_center);
             else body_text(320, 294, _online ? "Online with your friend: you choose for both." : "On this PC", _hint, fa_center);

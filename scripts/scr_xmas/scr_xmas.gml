@@ -744,7 +744,8 @@ function xmas_draw_victory()
 
 // ---------- The ending ----------
 //
-// After Winter Wonderland, and after the hockey match (the last level of the skating), while XMAS_END_SONG plays: when
+// After Winter Wonderland, and after the secret hockey match, while XMAS_END_SONG plays (and after the last skating race, if it's
+// chosen on the page that comes then: see "The secret game" in scr_xmas_hockey): when
 // the results have been up for XMAS_END_WAIT steps, snow rises over the screen, and as it clears there are the credits
 // (the page ABOUT). From these, Enter or Esc goes to WHERE TO?. Online each PC does this by itself, still linked.
 

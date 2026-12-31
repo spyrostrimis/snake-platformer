@@ -5,7 +5,7 @@
 ///        puddings, and twice as many penguins in the stand.
 ///     3: the snowman speedway: a longer and harder track, with a bridge, a closed way and a snowman who comes alive: HissTrack, in
 ///        scr_xmas_skate_track.
-///     4: no race but a hockey match, on the fair's rink: HissHockey, in scr_xmas_hockey.
+/// After them in the list comes the secret game: no race but a hockey match, on the fair's rink: HissHockey, in scr_xmas_hockey.
 ///
 /// The snakes skate by themselves, anticlockwise, and follow the rink. Left steers to the snowman (the short way round),
 /// Right to the outside; in the bends the ice carries them outwards. Down tucks (faster, but turns less), Jump hops.
@@ -152,6 +152,17 @@ function xmas_skate_levels()
     return _all;
 }
 
+/// The name of the skating's card.
+function xmas_skate_card() { return "ROCKIN' AROUND THE HISS-MAS TREE"; }
+
+/// How many of the levels are races. The hockey match, a secret, comes after them: this is its number in xmas_skate_levels().
+function xmas_skate_races()
+{
+    var _all = xmas_skate_levels(), _n = 0;
+    while (_n < array_length(_all) && !_all[_n].hockey) _n++;
+    return _n;
+}
+
 /// True if the races' pages (see scr_xmas_skate_demo) for level _level come now: once for each rink, until the players go back to the
 /// cards. (The hockey match has none.)
 function xmas_skate_learn(_level)
@@ -186,8 +197,8 @@ function xmas_skate_start(_level = 0)
     }
 }
 
-/// After a race: on to the next level, or the last one again.
-function xmas_skate_again() { xmas_skate_start(min(obj_game.xmas.skate.level + 1, array_length(xmas_skate_levels()) - 1)); }
+/// After a race: on to the next one. After the hockey match: another. (After the last race: see xmas_hockey_page_step.)
+function xmas_skate_again() { xmas_skate_start(min(obj_game.xmas.skate.level + 1, xmas_skate_races())); }
 
 function xmas_skate_free()
 {
@@ -195,7 +206,7 @@ function xmas_skate_free()
     obj_game.xmas.skate = undefined;
 }
 
-/// The results of the hockey match (the last level): after a while the credits come (see "The ending" in
+/// The results of the hockey match: after a while the credits come (see "The ending" in
 /// scr_xmas), unless the players choose something else first. Called every step after over_t has counted.
 function xmas_skate_ending(_game)
 {
@@ -208,16 +219,21 @@ function xmas_skate_step(_menu, _pause)
 {
     if (!is_undefined(xmas_event_online())) { xmas_skate_net_step(_menu, _pause); return; }
     var _race = obj_game.xmas.skate;
+    if (xmas_hockey_page_step(_race, _menu)) return;
     xmas_event_step(_race, _menu, _pause, xmas_skate_again, xmas_skate_free);
     // After a race a level's number starts that one, as on the cards' page.
     if (_race != obj_game.xmas.skate) return;
     xmas_skate_ending(_race);
     if (_race.phase != "over" || _race.over_t <= 70) return;
-    for (var _i = 0; _i < array_length(xmas_skate_levels()); _i++) if (keyboard_check_pressed(ord("1") + _i)) { obj_game.play_sfx(obj_game.sfx.select); xmas_skate_start(_i); return; }
+    for (var _i = 0; _i < xmas_skate_races(); _i++) if (keyboard_check_pressed(ord("1") + _i)) { obj_game.play_sfx(obj_game.sfx.select); xmas_skate_start(_i); return; }
 }
 
 /// Draws the race over the whole screen (obj_game's Draw GUI, 640 x 360).
-function xmas_skate_draw() { if (!xmas_howto_draw(obj_game.xmas.skate)) obj_game.xmas.skate.draw(); }
+function xmas_skate_draw()
+{
+    var _race = obj_game.xmas.skate;
+    if (!xmas_howto_draw(_race) && !xmas_hockey_page_draw(_race)) _race.draw();
+}
 
 /// The penguins in the _stand (see xmas_skate_levels), about _n of them, in families, here and there: { x, y, s (size), who
 /// (their snake), kid, odd, gear ("": nothing; see xmas_skate_house) }.
@@ -2426,8 +2442,10 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
 
     static draw_over = function()
     {
-        if (!draw_results((winner == 2) ? "A DEAD HEAT!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", (level < array_length(xmas_skate_levels()) - 1) ? "NEXT LEVEL" : "REMATCH")) return;
-        if (over_t > 70 && chooses()) body_text(320, 310, "1 - " + string(array_length(xmas_skate_levels())) + ": choose a level", make_colour_rgb(190, 210, 255), fa_center);
+        // (After the last race there is only one way on: see xmas_hockey_page_step.)
+        var _last = xmas_hockey_page_after(self);
+        if (!draw_results((winner == 2) ? "A DEAD HEAT!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", _last ? "CONTINUE" : "NEXT LEVEL", undefined, !_last)) return;
+        if (over_t > 70 && chooses() && !_last) body_text(320, 310, "1 - " + string(xmas_skate_races()) + ": choose a level", make_colour_rgb(190, 210, 255), fa_center);
         for (var _i = 0; _i < 2; _i++)
         {
             var _p = snakes[_i], _won = winner == _i || winner == 2;

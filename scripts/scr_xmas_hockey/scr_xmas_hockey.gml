@@ -1,4 +1,4 @@
-/// HISS-MAS HOCKEY: the fourth level of ROCKIN' AROUND THE HISS-MAS TREE (see scr_xmas_skate), a hockey match for two snakes
+/// HISS-MAS HOCKEY: a secret game (see "The secret game" below), a hockey match for two snakes
 /// on one PC (or online: see scr_xmas_skate_net), on the rink of the winter fair, with the stand full. First to 3 goals wins; after 3 minutes it ends as it stands,
 /// a draw too.
 ///
@@ -20,6 +20,144 @@
 /// on the ice is (x, y) as there, the middle at (0, 0). The pictures spr_xmas_hockey and spr_xmas_hockeyrail are drawn with
 /// the same numbers (the HOCKEY_ ones in art_src/make_xmas_art.py): change both together.
 // (size is that of the level: these only work in HissHockey.)
+
+// ---------- The secret game ----------
+//
+// The hockey match has no card and no medal, and nothing in the game tells of it, until the last race of the skating (THE SNOWMAN
+// SPEEDWAY) is over. Then, after its results, comes a page that offers the match: play it, back to WHERE TO?, or on to the
+// credits. Key 0 on the skating's card starts it too, at any time (nothing has to be unlocked), which no text says.
+// Online the host chooses on the page, and its friend sees it too.
+
+#macro HOCKEY_PAGE_ITEMS ["PLAY ICE HOCKEY", "GO BACK TO WHERE TO?", "CONTINUE WITH CREDITS"]
+
+/// True if key 0 was pressed: on the skating's card it starts the match.
+function xmas_hockey_key() { return keyboard_check_pressed(ord("0")) || keyboard_check_pressed(vk_numpad0); }
+
+/// True if the page comes after _race: it's the last one.
+function xmas_hockey_page_after(_race) { return _race.level == xmas_skate_races() - 1; }
+
+/// One step of the last race's results, and of the page after them (obj_game). False if it isn't time for them. The page is there
+/// while the race has a page_pick: which of its items is chosen.
+function xmas_hockey_page_step(_race, _menu)
+{
+    if (_race.phase != "over" || !xmas_hockey_page_after(_race)) return false;
+    with (obj_game)
+    {
+        _race.over_t++;
+        _race.move_bits();
+        var _join = xmas_net_joiner(), _pick = _race[$ "page_pick"];
+        if (is_undefined(_pick))
+        {
+            // The results: Enter or Esc goes on (not straight away: Enter's helpers, Space and A, are Jump too), or they do by themselves.
+            if (_join || (_race.over_t < XMAS_END_WAIT && (_race.over_t <= 70 || (!_menu.ok && !_menu.back)))) return true;
+            _race.page_pick = 0;
+            xmas_sfx("magic");
+            xmas_hockey_page_tell(_race, "");
+            return true;
+        }
+        if (_menu.back) { xmas_hockey_page_tell(_race, "where"); xmas_hockey_page_go("where"); return true; }
+        if (_join) return true;
+        // (While the chat has the keyboard _menu has no up and down.)
+        var _turn = ((_menu[$ "down"] ?? false) ? 1 : 0) - ((_menu[$ "up"] ?? false) ? 1 : 0), _n = array_length(HOCKEY_PAGE_ITEMS);
+        if (_turn != 0)
+        {
+            _race.page_pick = (_pick + _turn + _n) mod _n;
+            play_sfx(sfx.select);
+            xmas_hockey_page_tell(_race, "");
+        }
+        else if (_menu.ok)
+        {
+            switch (_pick)
+            {
+                case 0:
+                    xmas_sfx("jingle");
+                    if (net_mode != "") xmas_skate_net_begin(xmas_skate_races()); else xmas_skate_start(xmas_skate_races());
+                    break;
+                case 1: xmas_hockey_page_tell(_race, "where"); xmas_hockey_page_go("where"); break;
+                case 2: xmas_hockey_page_tell(_race, "credits"); xmas_hockey_page_go("credits"); break;
+            }
+        }
+    }
+    return true;
+}
+
+/// Online: tells the other PC what is chosen on the page, or (_go) where both go from it.
+function xmas_hockey_page_tell(_race, _go)
+{
+    if (obj_game.net_mode != "") obj_game.net_event({ t: "xw", k: "page", n: _race.serial, p: _race.page_pick, go: _go });
+}
+
+/// What the other PC says about the page. False if _e is about something else.
+function xmas_hockey_page_event(_race, _e)
+{
+    if (_e.k != "page") return false;
+    if (_e.go != "") { xmas_hockey_page_go(_e.go); return true; }
+    if (is_undefined(_race[$ "page_pick"])) xmas_sfx("magic"); else obj_game.play_sfx(obj_game.sfx.select);
+    _race.page_pick = _e.p;
+    _race.phase = "over";       // (if that hasn't got here yet)
+    return true;
+}
+
+/// From the page to WHERE TO? ("where") or to the "credits".
+function xmas_hockey_page_go(_where)
+{
+    if (_where == "credits") { xmas_outro_start(); return; }
+    with (obj_game)
+    {
+        if (net_mode != "")
+        {
+            // (WHERE TO? is a page of the room, also if the race was started from the usual one.)
+            xmas_event_net_close();
+            xmas.from_page = true;
+            xmas.room_page = "xmas_pick";
+            play_sfx(sfx.select);
+            return;
+        }
+        xmas_skate_free();
+        xmas_games_back();
+        menu_page = "xmas_pick";
+    }
+}
+
+/// Draws the page (640 x 360). False if it isn't there.
+function xmas_hockey_page_draw(_race)
+{
+    if (_race.phase != "over" || is_undefined(_race[$ "page_pick"])) return false;
+    with (obj_game)
+    {
+        var _hint = make_colour_rgb(190, 210, 255), _join = xmas_net_joiner();
+        draw_clear(make_colour_rgb(28, 24, 76));
+        xmas_page_back();
+        // The ice, with the two snakes ready for the puck.
+        draw_set_colour(make_colour_rgb(134, 176, 236));
+        draw_ellipse(150, 136, 490, 206, false);
+        draw_set_colour(make_colour_rgb(200, 224, 250));
+        draw_ellipse(157, 139, 483, 201, false);
+        draw_set_colour(make_colour_rgb(226, 96, 110));
+        draw_line_width(320, 140, 320, 200, 3);
+        draw_set_colour(c_white);
+        for (var _i = 0; _i < 2; _i++)
+        {
+            var _sn = xmas.snakes[_race.snakes[_i].who], _f = 1 - _i * 2, _x = 320 - _f * 84, _y = 160 - abs(sin(frame * 0.07 + _i * 1.5)) * 6;
+            draw_sprite_ext(_sn.bare_head, 0, _x, _y, _f * 1.6, 1.6, 0, c_white, 1);
+            draw_sprite_ext(spr_xmas_helmet, _race.snakes[_i].who, _x, _y, _f * 0.8, 0.8, 0, c_white, 1);
+            draw_sprite_ext(spr_xmas_hockeystick, _race.snakes[_i].who, _x + _f * 21, _y + 3, 0.55, 0.6 * _f, (_i == 0) ? -28 : 208, c_white, 1);
+        }
+        draw_sprite_ext(spr_xmas_hisspuck, 0, 320, 188, 0.4, 0.45, 0, c_white, 1);
+        draw_set_alpha(0.55);
+        for (var _i = 0; _i < 50; _i++) draw_circle((_i * 71.9 + sin(frame * 0.01 + _i) * 24 + 640) mod 640, (_i * 47.3 + frame * (0.3 + (_i mod 4) * 0.12)) mod 360, 0.8 + (_i mod 3) * 0.5, false);
+        draw_set_alpha(1);
+
+        xmas_rainbow_text(320, 24, "WELL SKATED!", 0.9);
+        body_text(320, 66, "You proved your ice skating skills, and now you are able to play", c_white, fa_center);
+        hud_text(320, 83, "ICE HOCKEY", 0.6, fa_center, make_colour_rgb(255, 230, 120));
+        hud_text(320, 218, "WANT TO PLAY?", 0.45, fa_center);
+        menu_list(320, 246, HOCKEY_PAGE_ITEMS, _race.page_pick, 24, 0.45);
+        if (_join) body_text(320, 322, "Your friend (the host) chooses.", make_colour_rgb(160, 255, 140), fa_center);
+        body_text(320, 338, (_join ? "" : touch_hint("Up / Down: choose    " + xmas_hint_key("Enter", "A") + ": OK    ")) + touch_hint(xmas_hint_key("Esc", "B") + ": back to WHERE TO?"), _hint, fa_center);
+    }
+    return true;
+}
 #macro HOCKEY_X (440 * size)            // half the rink's length, to the boards...
 #macro HOCKEY_Y (286 * size)            // ... half its width...
 #macro HOCKEY_ROUND (140 * size)        // ... and how round its corners are
@@ -693,8 +831,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             if (end_t mod 32 == 1) chime("boom");
         }
         if (end_t < 220) return;
-        phase = "over";
-        if (winner < 2) award(snakes[winner].who);
+        phase = "over";         // (no medal: it isn't one of the Hiss-mas Games)
     };
 
     // ---------- The goalkeepers ----------
@@ -1531,8 +1668,8 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
 
     static draw_over = function()
     {
-        if (!draw_results((winner == 2) ? "IT'S A DRAW!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", "REMATCH")) return;
-        if (over_t > 70 && chooses()) body_text(320, 310, "1 - " + string(array_length(xmas_skate_levels())) + ": choose a level", make_colour_rgb(190, 210, 255), fa_center);
+        if (!draw_results((winner == 2) ? "IT'S A DRAW!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", "REMATCH", "")) return;
+        if (over_t > 70 && chooses()) body_text(320, 310, "1 - " + string(xmas_skate_races()) + ": choose a level", make_colour_rgb(190, 210, 255), fa_center);
         for (var _i = 0; _i < 2; _i++)
         {
             var _p = snakes[_i], _n = keepers[_i].saves;
