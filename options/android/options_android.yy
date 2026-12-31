@@ -53,7 +53,7 @@
   "option_android_orient_portrait":false,
   "option_android_orient_portrait_flipped":false,
   "option_android_package_company":"spyrostrimis",
-  "option_android_package_domain":"com.spyrostrimis.snagman",
+  "option_android_package_domain":"com",
   "option_android_package_product":"snagman",
   "option_android_permission_bluetooth":true,
   "option_android_permission_internet":true,
