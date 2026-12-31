@@ -656,7 +656,7 @@ function HissSkateDemo(_first, _me, _page, _level) : HissSkate(_first, _level) c
                 else
                 {
                     hint = seen ? "MISSED YOU!" : ((array_length(snows) > 0) ? "OUT OF THE RING!" : "ANOTHER ONE...");
-                    glide(_p, _c, (array_length(snows) > 0 || seen) ? 272 : 204);
+                    glide(_p, _c, (array_length(snows) > 0 || seen) ? 262 : 204);
                     if (seen) over(60);
                 }
                 break;

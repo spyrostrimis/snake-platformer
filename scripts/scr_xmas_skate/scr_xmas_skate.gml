@@ -133,7 +133,7 @@ function xmas_skate_levels()
             piles: [[196, -1], [770, 1], [985, 1], [1400, 1], [1960, -1]],
         },
         {
-            name: "THE WINTER FAIR", size: 1.12, red_out: 256, laps: 8, crowd: 28, cocoa: 960, machine: 5, amok: 720, holes: 3, look: 1, carousel: true, puddings: 360, kids: 3, hockey: false,
+            name: "THE WINTER FAIR", size: 1.12, red_out: 247, laps: 8, crowd: 28, cocoa: 960, machine: 5, amok: 720, holes: 3, look: 1, carousel: true, puddings: 360, kids: 3, hockey: false,
             tip: "Watch the shadows: puddings, and later snowballs!",
             stand: [234, 726, 186, 4], tree: [796, 0.3],
             piles: [[220, -1], [862, 1], [1103, 1], [1568, 1], [2195, -1]],

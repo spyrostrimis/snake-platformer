@@ -1685,7 +1685,7 @@ def rink(look=0):
 
 
 save("spr_xmas_rink_0", 1440, 810, rink())
-RINK_LOOK, RINK_OUT = RINK_LOOKS[1], 256        # (red_out in xmas_skate_levels: more snow on the outside)
+RINK_LOOK, RINK_OUT = RINK_LOOKS[1], 247        # (red_out in xmas_skate_levels: more snow on the outside)
 save("spr_xmas_rink_1", 1440, 810, rink(1))
 RINK_OUT = 274
 RINK_LOOK = RINK_LOOKS[0]
