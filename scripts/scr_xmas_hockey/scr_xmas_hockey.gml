@@ -86,6 +86,8 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
     stop_t = 0;                 // above 0: play is stopped after a goal, until the next face-off
     scorer = -1;                // whose goal that was
     full = true;                // (the supporters sing)
+    foot = [];                  // the supporters on foot, beside the stand...
+    near = [];                  // ... and on the near side, their backs to us
     zoom = 1;
     wipe = _intro ? -40 : 1000; // the intro: how far the ice machine has got, on the screen
     lift = _intro ? 0 : 600;    // ... and how high the carousel is
@@ -1190,7 +1192,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         }
         // Their banners, over the front of the stand.
         var _open = (phase == "intro") ? part(240, 300) : 1;
-        if (_open > 0) for (var _i = 0; _i < 2; _i++) draw_cloth(spr_xmas_banner, 1 + snakes[_i].who, (_i == 0) ? 236 : 594, 163, 0.255 * _open, 1, 14, _i * 90);
+        if (_open > 0) for (var _i = 0; _i < 2; _i++) draw_cloth(spr_xmas_banner, snakes[_i].who, (_i == 0) ? 236 : 594, 163, 0.255 * _open, 1, 14, _i * 90);
         var _st = rules.stand, _y = _st[2] - 36 - (_st[3] - 1) * 23;
         for (var _k = 0; _k < 4; _k++) xmas_lights(_st[0] + 15 + _k * 115.5, _y, _st[0] + 15 + (_k + 1) * 115.5, _y, 5, 9, 2.6);
         for (var _i = 0; _i < array_length(foot); _i++) if (phase != "intro" || t >= foot[_i].in_t) draw_fan(come(foot[_i]), false);

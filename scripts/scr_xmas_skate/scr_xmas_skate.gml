@@ -6,7 +6,6 @@
 ///     3: the snowman speedway: a longer and harder track, with a bridge, a closed way and a snowman who comes alive: HissTrack, in
 ///        scr_xmas_skate_track.
 ///     4: no race but a hockey match, on the fair's rink: HissHockey, in scr_xmas_hockey.
-/// Parked for now (xmas_skate_parked), and not in the game: the big final, another race under floodlights, with a full house.
 ///
 /// The snakes skate by themselves, anticlockwise, and follow the rink. Left steers to the snowman (the short way round),
 /// Right to the outside; in the bends the ice carries them outwards. Down tucks (faster, but turns less), Jump hops.
@@ -118,7 +117,7 @@
 /// The rinks, from easy to hard. size: how big; red_out: how far from the middle line the outer red line is, at size 1 (the snow
 /// goes from there to the boards, at 298); tip: shown before the start; stand: where the penguins sit, on the screen:
 /// [from x, to x, the foot's y, rows] (as in the pictures); tree: the big tree there, [x, size]; crowd: how many penguins
-/// watch, about (-1: a full house of supporters); look: the picture of the rink; carousel: true if it's in the middle; kids: the round of the snake in front in which the
+/// watch, about; look: the picture of the rink; carousel: true if it's in the middle; kids: the round of the snake in front in which the
 /// children come to the fence with their snowballs (0: never); puddings:
 /// steps from the end of one to the next, about (0: none); cocoa: steps from one mug to the next, about; machine: the round of the snake in front in which the ice machine comes out (0: never), and amok: steps
 /// it runs wild; piles: snow over the boards, [where on the round, 1 for the outer boards or -1 for the inner ones]; holes: in how
@@ -151,20 +150,6 @@ function xmas_skate_levels()
         },
     ];
     return _all;
-}
-
-/// The big final, a race that isn't in the game now: to bring it back, put this in xmas_skate_levels() (and one more in "levels"
-/// of its card in xmas_events()). Everything it needs is still here: its rink (look 2), and the supporters, who are at the
-/// hockey match too.
-function xmas_skate_parked()
-{
-    return
-    {
-        name: "THE BIG FINAL", size: 1.12, laps: 8, crowd: -1, cocoa: 960, machine: 3, amok: 960, holes: 4, look: 2, carousel: false, puddings: 0, kids: 0, hockey: false,
-        tip: "One cup, a full house, and very thin ice!",
-        stand: [130, 830, 186, 4], tree: undefined,
-        piles: [[220, -1], [500, 1], [790, 1], [1207, 1], [1625, 1], [1915, 1], [2195, -1]],
-    };
 }
 
 /// True if the races' pages (see scr_xmas_skate_demo) for level _level come now: once for each rink, until the players go back to the
@@ -269,7 +254,7 @@ function xmas_skate_crowd(_n, _stand)
     return _all;
 }
 
-/// A supporter of snake _who at the big final, a small one now and then: like those of xmas_skate_crowd, but with gear:
+/// A supporter of snake _who at the hockey match, a small one now and then: like those of xmas_skate_crowd, but with gear:
 /// "team" (hat and scarf), "scarf" (held up high), "placard" (look: which), "flag" or "back" (seen from behind).
 function xmas_skate_supporter(_x, _y, _s, _who, _gear = undefined)
 {
@@ -278,7 +263,7 @@ function xmas_skate_supporter(_x, _y, _s, _who, _gear = undefined)
     return { x: _x, y: _y, s: _kid ? _s * 0.76 : _s, who: _who, kid: _kid, odd: irandom(359), gear: _kid ? "" : _gear, look: irandom(3) };
 }
 
-/// The full house of the big final: every seat of the _stand taken, the supporters of snake _left on the left.
+/// The full house of the hockey match: every seat of the _stand taken, the supporters of snake _left on the left.
 function xmas_skate_house(_stand, _left)
 {
     var _all = [];
@@ -327,10 +312,8 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
     ice_t = 0;                  // steps until there's thin ice again somewhere, if some is missing
     cheer = [0, 0];             // steps the fans of Peto and of Sockee are still beside themselves
     cards = { t: 0, seats: [0, 0, 0], text: ["10", "10", "10"] };       // the judges' cards, after a fall
-    seats = (rules.crowd < 0) ? xmas_skate_house(rules.stand, _first) : xmas_skate_crowd(rules.crowd, rules.stand);
-    full = rules.crowd < 0;     // true for a full house of supporters, who sing
-    foot = [];                  // the supporters on foot, beside the stand...
-    near = [];                  // ... and on the near side, their backs to us
+    seats = xmas_skate_crowd(rules.crowd, rules.stand);
+    full = false;               // true for a full house of supporters, who sing (the hockey match)
     snakes = [];
     inside = irandom(1);        // who starts in the inner lane; the other one starts ahead of it (see SKATE_STAGGER)
     for (var _i = 0; _i < 2; _i++)
@@ -1797,7 +1780,6 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         for (var _i = 0; _i < array_length(_all); _i++) { var _f = _all[_i].f; _f(_all[_i].a); }
         for (var _i = 0; _i < 2; _i++) draw_tongue(snakes[_i]);
         draw_sprite_ext(spr_xmas_rinkrail, rules.look, 0, 270, SKATE_W / sprite_get_width(spr_xmas_rinkrail), SKATE_W / sprite_get_width(spr_xmas_rinkrail), 0, c_white, 1);
-        for (var _i = 0; _i < array_length(near); _i++) draw_fan(near[_i], false);
         for (var _i = 0; _i < array_length(mugs); _i++) if (mugs[_i].fly > 0) draw_flying(mugs[_i]);
 
         draw_bits();
@@ -1826,7 +1808,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         var _joy = cheer[_s.who] > 0, _up = _joy || _wave, _hop = dsin(t * 2 + _s.odd) * 0.8, _sway = _joy ? dsin(t * 7 + _s.odd) * 6 : 0;
         if (_joy) _hop = abs(dsin(t * 9 + _s.odd)) * 9;
         else if (_wave) _hop = 6;
-        // (At the final the two sides sing in turns.)
+        // (At the hockey match the two sides sing in turns.)
         else if (full && (t div 150) mod 2 == _s.who) { _hop = abs(dsin(t * 6 + _s.x * 0.6)) * 4.5; _up = _s.odd < 150; }
         var _x = _s.x, _y = _s.y - max(0, _hop), _col = merge_colour(c_white, make_colour_rgb(150, 140, 220), 0.25), _k = _s.s;
         if (_s.kid || _s.gear == "") { draw_sprite_ext(_s.kid ? spr_xmas_chick : spr_xmas_fan, _s.who * 2 + (_up ? 1 : 0), _x, _y, _k, _k, _sway, _col, 1); return; }
@@ -1860,20 +1842,9 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
     static draw_crowd = function()
     {
         var _lead = snakes[leader()], _at = at(_lead.x, _lead.y), _by = _lead.state == "skate" && _lead.y < -60 && phase == "go", _st = rules.stand;
-        if (rules.crowd < 0)
-        {
-            // The final's own banner, between the floodlights.
-            draw_set_colour(make_colour_rgb(224, 176, 110));
-            draw_line_width(249, 26, 350, 29, 1.6);
-            draw_line_width(610, 29, 711, 26, 1.6);
-            draw_set_colour(c_white);
-            draw_cloth(spr_xmas_banner, 0, 350, 25, 0.5, 1.2, 20);
-        }
         for (var _i = 0; _i < array_length(seats); _i++) draw_fan(seats[_i], _by && abs(_at[0] - seats[_i].x) < 62);
-        if (rules.crowd < 0) for (var _i = 0; _i < 2; _i++) draw_cloth(spr_xmas_banner, 1 + ((_i == 0) ? snakes[0].who : snakes[1].who), (_i == 0) ? 146 : 606, 163, 0.4, 1, 16, _i * 90);
         var _y = _st[2] - 36 - (_st[3] - 1) * 23, _n = max(1, round((_st[1] - _st[0]) / 120)), _w = (_st[1] - _st[0] - 30) / _n;
         for (var _k = 0; _k < _n; _k++) xmas_lights(_st[0] + 15 + _k * _w, _y, _st[0] + 15 + (_k + 1) * _w, _y, 5, 9, 2.6);
-        for (var _i = 0; _i < array_length(foot); _i++) draw_fan(foot[_i], false);
         if (cards.t <= 0) return;
         for (var _k = 0; _k < 3; _k++)
         {
@@ -2007,7 +1978,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         draw_set_colour(c_white);
     };
 
-    /// The middle of the rink, and the boards round it: the snowman of the neighbourhood's children, the carousel, or the podium.
+    /// The middle of the rink, and the boards round it: the snowman of the neighbourhood's children, or the carousel.
     static draw_island = function()
     {
         draw_sprite_ext(spr_xmas_rinkisland, rules.look, 180, 185, 2 / 3, 2 / 3, 0, c_white, 1);
@@ -2485,22 +2456,4 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
     };
     for (var _i = 0; _i < array_length(rules.piles); _i++) add_pile(rules.piles[_i][0], rules.piles[_i][1]);
     repeat (rules.holes) new_ice();
-    // The final's supporters on foot: in the snow round the outer boards, wherever there's room on the screen.
-    if (rules.crowd < 0)
-    {
-        var _out = function(_x, _y)
-        {
-            var _s = (_y + 225) / 600;
-            return spot((_x - 480) / _s * size, (1131 - 1000 / _s) * size).r / size;
-        };
-        for (var _y = 196; _y < 330; _y += 13) for (var _x = 10 + random(8); _x < 125; _x += random_range(23, 28)) for (var _k = 0; _k < 2; _k++)
-        {
-            var _sx = (_k == 0) ? _x : 960 - _x;
-            if (min(_out(_sx - 10, _y), _out(_sx + 10, _y)) > 332) array_push(foot, xmas_skate_supporter(_sx, _y, 0.86 + (_y - 196) * 0.002, snakes[_k].who));
-        }
-        for (var _y = 440; _y < 575; _y += 17) for (var _x = 6 + random(12); _x < 955; _x += random_range(26, 33))
-        {
-            if (min(_out(_x - 14, _y - 44), _out(_x + 14, _y - 44)) > 309) array_push(near, xmas_skate_supporter(_x, _y, 1.02, snakes[(_x < 480) ? 0 : 1].who, "back"));
-        }
-    }
 }

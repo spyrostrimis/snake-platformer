@@ -1435,10 +1435,10 @@ save("spr_xmas_godmagic_0", 160, 40, "".join(f'<g transform="rotate({a} 20 20)">
 RINK_S, RINK_IN, RINK_OUT = 206, 149, 274       # half its straights; the two red lines (the second rink's outer one is nearer: see below)
 RINK_WALL_IN, RINK_WALL_OUT = 104, 298          # the boards
 RINK_GATE = (-140, -96)                         # the gate in the boards at the back, from gx to gx
-# The other rinks (rink(1), rink(2) and their pictures) are 1.12 times as big and seen from as much farther away: so their outlines are the
+# The other rink (rink(1) and its pictures) is 1.12 times as big and seen from as much farther away: so its outlines are the
 # same in the picture, and only the boards are lower. RINK_LOOK: how much bigger, and the boards' two colours.
 RINK_LOOK = (1, "#e2384e", "#1c6a52", "#4fd3a0")
-RINK_LOOKS = (RINK_LOOK, (1.12, "#3a62d8", "#8a2468", "#ff8ac8"), (1.12, "#e2a81c", "#7a1430", "#ffd84a"))
+RINK_LOOKS = (RINK_LOOK, (1.12, "#3a62d8", "#8a2468", "#ff8ac8"))
 
 
 def rink_at(gx, gy):
@@ -1611,28 +1611,6 @@ def fair():                                     # what's behind the second rink:
     return "".join(out)
 
 
-FINAL_STAND = (130, 830, 186, 4)
-
-
-def final():                                    # what's behind the third rink: the stadium of the big final, under its floodlights
-    rnd = random.Random(99)
-    out = ["""<linearGradient id="night3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070a2c"/><stop offset="0.5" stop-color="#1a1c5c"/><stop offset="1" stop-color="#5a3a90"/></linearGradient>
-    <linearGradient id="beam3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8d8" stop-opacity="0.5"/><stop offset="1" stop-color="#fff8d8" stop-opacity="0"/></linearGradient>"""]
-    a = out.append
-    a('<rect x="-20" y="-20" width="1000" height="230" fill="url(#night3)"/>')
-    for k in range(130): a(f'<circle cx="{rnd.uniform(0, 960):.0f}" cy="{rnd.uniform(0, 130):.0f}" r="{rnd.choice([0.7, 0.9, 1.3])}" fill="#fff" opacity="{rnd.uniform(0.3, 0.95):.2f}"/>')
-    a('<path d="M-10 200 V150 L60 96 L104 128 L170 74 L250 140 L330 92 L420 146 L520 84 L610 140 L700 88 L780 132 L850 78 L910 122 L970 90 V200 Z" fill="#2a2a70"/>')
-    for x, y in ((60, 96), (170, 74), (330, 92), (520, 84), (700, 88), (850, 78)): a(f'<path d="M{x} {y} L{x - 17} {y + 14} L{x - 7} {y + 12} L{x} {y + 19} L{x + 8} {y + 12} L{x + 18} {y + 15} Z" fill="#c8d4ff"/>')
-    a('<rect x="-20" y="184" width="1000" height="380" fill="url(#lawn2)"/><path d="M-20 190 Q120 176 300 186 T640 182 T980 186 V230 H-20 Z" fill="#a8ace8"/>')
-    for x, y, k in ((22, 152, 0.5), (92, 146, 0.52), (868, 146, 0.52), (936, 152, 0.5)): a(f'<g transform="translate({x - 36 * k:.0f} {y - 4}) scale({k})">{tree(72, 100, 3, 1, seed=x)}</g>')
-    a(stands(FINAL_STAND, ("#1a2050", "#3a4a94", "#c8921c", "#2a1a30", "#ffe890")))
-    # The floodlights, on their masts.
-    for x, d in ((226, 1), (734, -1)):
-        a(f'<path d="M{x - 18} 40 L{x - 60 + d * 150} 330 H{x + 80 + d * 190} L{x + 18} 40 Z" fill="url(#beam3)" opacity="0.5"/><path d="M{x} 44 V106" stroke="{INK}" stroke-width="7"/><path d="M{x} 44 V106" stroke="#8c9ad4" stroke-width="4"/><rect x="{x - 23}" y="14" width="46" height="32" rx="3" fill="#3a4a94" stroke="{INK}" stroke-width="2"/>')
-        for i in range(8): a(f'<circle cx="{x - 16.5 + i % 4 * 11}" cy="{22.5 + i // 4 * 14}" r="10" fill="url(#glow)"/><circle cx="{x - 16.5 + i % 4 * 11}" cy="{22.5 + i // 4 * 14}" r="4.4" fill="#fffdf0"/>')
-    return "".join(out)
-
-
 def rink(look=0):
     rnd = random.Random(5)
     out = [f"""<linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1a52"/><stop offset="0.38" stop-color="#4a3a8c"/><stop offset="0.66" stop-color="#a8568e"/><stop offset="0.86" stop-color="#f08a72"/><stop offset="1" stop-color="#ffc080"/></linearGradient>
@@ -1642,7 +1620,7 @@ def rink(look=0):
     <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="13"/></filter><filter id="soft2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
     <clipPath id="onice"><path d="{rink_path(RINK_WALL_OUT)}"/></clipPath>"""]
     a = out.append
-    if look: a(fair() if look == 1 else final())
+    if look: a(fair())
     else:
         a('<rect x="-20" y="-20" width="1000" height="230" fill="url(#dusk)"/>')
         for k in range(70): a(f'<circle cx="{rnd.uniform(0, 960):.0f}" cy="{rnd.uniform(0, 78) ** 1.0:.0f}" r="{rnd.choice([0.7, 0.9, 1.3])}" fill="#fff" opacity="{rnd.uniform(0.3, 0.9):.2f}"/>')
@@ -1671,7 +1649,6 @@ def rink(look=0):
     a(f'<path d="{rink_path(RINK_WALL_OUT + 26)}" fill="#a4b0ea"/><path d="{rink_path(RINK_WALL_OUT)}" fill="url(#{"rinkice2" if look else "rinkice"})"/><g clip-path="url(#onice)">')
     glows = ((66, 236, 26, 56, "#ffc060", 0.75), (166, 262, 44, 96, "#ffcf80", 0.6), (880, 246, 30, 70, "#ffc060", 0.7), (782, 236, 40, 60, "#4fb488", 0.5), (370, 230, 80, 40, "#58c8b4", 0.4), (590, 230, 90, 44, "#58c8b4", 0.4), (200, 420, 130, 30, "#ffffff", 0.35), (760, 420, 150, 34, "#ffffff", 0.35), (110, 330, 50, 60, "#ff9ab0", 0.4), (860, 340, 50, 60, "#ff9ab0", 0.4))
     if look == 1: glows = ((112, 262, 60, 60, "#ffc060", 0.6), (190, 240, 40, 50, "#ffb050", 0.5), (796, 232, 40, 44, "#4fd488", 0.5), (480, 226, 60, 34, "#ffb050", 0.4), (340, 230, 90, 36, "#a878ff", 0.45), (630, 230, 90, 36, "#a878ff", 0.45), (900, 270, 40, 80, "#ff9a60", 0.6), (300, 390, 90, 24, "#ff7ab8", 0.4), (480, 392, 110, 26, "#ffd070", 0.55), (660, 390, 90, 24, "#6ae0ff", 0.4), (110, 340, 50, 60, "#7ab0ff", 0.4), (860, 340, 50, 60, "#ff8ad0", 0.35))
-    if look == 2: glows = ((300, 250, 110, 50, "#ffffff", 0.45), (660, 250, 110, 50, "#ffffff", 0.45), (120, 300, 60, 80, "#58e060", 0.45), (840, 300, 60, 80, "#ff8a3a", 0.5), (260, 420, 130, 34, "#58e060", 0.3), (700, 420, 130, 34, "#ff8a3a", 0.35), (480, 410, 120, 40, "#ffe890", 0.5))
     for x, y, w, h, c, o in glows:
         a(f'<ellipse cx="{x}" cy="{y}" rx="{w}" ry="{h}" fill="{c}" opacity="{o}" filter="url(#soft)"/>')
     for k in range(150):
@@ -1711,8 +1688,6 @@ save("spr_xmas_rink_0", 1440, 810, rink())
 RINK_LOOK, RINK_OUT = RINK_LOOKS[1], 256        # (red_out in xmas_skate_levels: more snow on the outside)
 save("spr_xmas_rink_1", 1440, 810, rink(1))
 RINK_OUT = 274
-RINK_LOOK = RINK_LOOKS[2]
-save("spr_xmas_rink_2", 1440, 810, rink(2))
 RINK_LOOK = RINK_LOOKS[0]
 
 
@@ -1880,28 +1855,9 @@ def fairisland():                               # the middle of the rink without
     return f'<g transform="scale(1.5) translate(-180 -185)">{"".join(out)}</g>'
 
 
-def finalisland():                              # the middle of the third rink: the winners' podium, and the cup
-    out = [boards(RINK_WALL_IN, False, 2, True), f'<path d="{rink_path(RINK_WALL_IN - 4)}" fill="#7484cc"/><path d="{rink_path(RINK_WALL_IN - 7, 4)}" fill="#cdd8fb"/><path d="{rink_path(RINK_WALL_IN - 24, 8)}" fill="#eef2ff"/>']
-    a = out.append
-    a('<ellipse cx="480" cy="306" rx="130" ry="34" fill="#ffe890" opacity="0.6" filter="url(#soft2)"/><path d="M372 312 L588 312 L560 296 H400 Z" fill="#c81e3c"/><path d="M372 312 L400 296 M588 312 L560 296" stroke="#ffd84a" stroke-width="2"/><ellipse cx="480" cy="314" rx="84" ry="8" fill="#7a88cc" opacity="0.6"/>')
-    for x, w, top, n in ((438, 40, 294, "2"), (522, 40, 299, "3"), (480, 46, 284, "1")):
-        a(f'<rect x="{x - w / 2}" y="{top}" width="{w}" height="{314 - top}" fill="#f4f6ff" stroke="{INK}" stroke-width="1.8"/><path d="M{x - w / 2} {top} L{x - w / 2 + 5} {top - 6} H{x + w / 2 - 5} L{x + w / 2} {top} Z" fill="url(#gold)" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/><text x="{x}" y="{312 if n != "3" else 311.6}" font-family="Arial Black, Arial" font-weight="900" font-size="{18 if n == "1" else 13}" text-anchor="middle" fill="#c81e3c">{n}</text>')
-    a(f'<circle cx="480" cy="256" r="34" fill="url(#glow)" opacity="0.8"/><path d="M466 244 Q454 244 456 253 Q459 261 470 260 M494 244 Q506 244 504 253 Q501 261 490 260" stroke="{INK}" stroke-width="5" fill="none"/><path d="M466 244 Q454 244 456 253 Q459 261 470 260 M494 244 Q506 244 504 253 Q501 261 490 260" stroke="#ffd84a" stroke-width="2.4" fill="none"/><path d="M465 238 H495 Q496 262 484 266 V271 H491 V278 H469 V271 H476 V266 Q464 262 465 238 Z" fill="url(#gold)" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/><path d="M470 242 Q470 254 474 259" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.8"/>' + star(481, 250, 5.4, "#fff", sw=1))
-    for x, c in ((330, "#3fb83a"), (366, "#ffffff"), (594, "#ffffff"), (630, "#f0702a")):
-        a(f'<path d="M{x} 312 V262" stroke="{INK}" stroke-width="3.6"/><path d="M{x} 312 V262" stroke="#fff4e0" stroke-width="1.8"/><path d="M{x} 263 L{x + 21} 270 L{x} 278 Z" fill="{c}" stroke="{INK}" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="{x}" cy="312" rx="6" ry="2.4" fill="#fff"/>')
-    a(boards(RINK_WALL_IN, True, 3, True))
-    for gx, t in ((-92, "THE BIG FINAL"), (92, "ONE CUP")):
-        x, y, z = rink_at(gx, RINK_WALL_IN)
-        a(f'<text x="{x:.1f}" y="{y - 4.6 * z:.1f}" font-family="Arial Black, Arial" font-weight="900" font-size="6.8" text-anchor="middle" fill="#7a1430">{t}</text>')
-    return f'<g transform="scale(1.5) translate(-180 -185)">{"".join(out)}</g>'
-
-
 RINK_LOOK = RINK_LOOKS[1]
 save("spr_xmas_rinkisland_1", 900, 270, fairisland())
 save("spr_xmas_rinkrail_1", 1440, 405, rinkrail(((-120, "WINTER FAIR", "#7a2ab0"), (0, "GINGERBREAD 3c", "#7a4420"), (120, "NO HISSING", "#c81e3c"))))
-RINK_LOOK = RINK_LOOKS[2]
-save("spr_xmas_rinkisland_2", 900, 270, finalisland())
-save("spr_xmas_rinkrail_2", 1440, 405, rinkrail(((-120, "GO PETO GO", "#1c7a2a"), (0, "THE BIG FINAL", "#7a1430"), (120, "GO SOCKEE GO", "#c04a10"))))
 RINK_LOOK = RINK_LOOKS[0]
 
 
@@ -2033,7 +1989,7 @@ save("spr_xmas_pudding_0", 100, 100, pudding())
 save("spr_xmas_custard_0", 180, 110, custard())
 
 
-# ---------- The third rink's supporters: Peto's in green, Sockee's in orange ----------
+# ---------- The supporters at the hockey match: Peto's in green, Sockee's in orange ----------
 TEAMS = (("#46c43c", "#1c7a2a", "PETO"), ("#ff8a3a", "#c04a10", "SOCKEE"))
 
 
@@ -2085,14 +2041,14 @@ def teamflag(f):
 for f in range(2): save(f"spr_xmas_teamflag_{f}", 132, 80, teamflag(f))
 
 
-# The long banners, 520 x 64: the final's own one, Peto's and Sockee's.
+# The long banners, 520 x 64: Peto's and Sockee's.
 def banner(f):
-    c, dark, text = (("#c81e3c", "#7a1430", "THE BIG FINAL"), ("#46c43c", "#1c7a2a", "PETO! PETO! PETO!"), ("#ff8a3a", "#c04a10", "SOCKEE! SOCKEE!"))[f]
+    c, dark, text = (("#46c43c", "#1c7a2a", "PETO! PETO! PETO!"), ("#ff8a3a", "#c04a10", "SOCKEE! SOCKEE!"))[f]
     ends = "".join(f'<g transform="translate({x} 32)"><path d="M0 -17 L4.6 -5.6 L17 -5 L7.4 2.8 L10.6 15 L0 8 L-10.6 15 L-7.4 2.8 L-17 -5 L-4.6 -5.6 Z" fill="#ffe26a" stroke="{INK}" stroke-width="2"/></g>' for x in (34, 486))
     return f'<rect x="2" y="2" width="516" height="60" fill="{c}" stroke="{INK}" stroke-width="4"/><path d="M4 8 H516 M4 56 H516" stroke="#fff" stroke-width="4"/>{ends}<text x="260" y="47" font-family="Arial Black, Arial" font-weight="900" font-size="{46 if f == 0 else 37}" text-anchor="middle" fill="{"#ffe890" if f == 0 else "#fff"}" stroke="{dark}" stroke-width="7" paint-order="stroke" stroke-linejoin="round">{text}</text>'
 
 
-for f in range(3): save(f"spr_xmas_banner_{f}", 520, 64, banner(f))
+for f in range(2): save(f"spr_xmas_banner_{f}", 520, 64, banner(f))
 
 
 # ---------- The hockey match: its rink is built where the winter fair's was ----------
