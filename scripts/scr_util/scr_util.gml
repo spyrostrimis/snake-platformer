@@ -191,6 +191,13 @@ function hud_text(_x, _y, _text, _scale = 0.5, _halign = fa_left, _col = c_white
 /// the 640 x 360 HUD space; the text itself is drawn at full window resolution so it stays sharp.
 function body_text(_x, _y, _text, _col = c_white, _halign = fa_left)
 {
+    if (os_type == os_ios)
+    {
+        // No Comic Sans there: the chat font instead, which comes with the game (its outline is baked in).
+        var _w = (_halign == fa_left) ? 0 : rich_text(0, 0, _text, _col, 1, false);
+        rich_text(_x - ((_halign == fa_center) ? _w / 2 : _w), _y, _text, _col);
+        return;
+    }
     var _m = matrix_get(matrix_world);
     matrix_set(matrix_world, matrix_build_identity());
     _x *= 2;
