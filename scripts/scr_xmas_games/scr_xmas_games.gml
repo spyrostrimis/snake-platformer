@@ -39,7 +39,7 @@ function xmas_events()
             },
         },
         {
-            name: "LETTER HISS-TERIA", kind: "Word contest", tests: "ACCURACY",
+            name: "LETTER HISS-TERIA", kind: "Word contest", tests: "WITS",
             about: "You're both after the same hidden word: first to fill it wins! Snatch the letters your rival needs.",
             levels: 5,      // (keys 1 to 5 on the cards' page start with that one)
             room: XROOM_WORD,
@@ -65,7 +65,7 @@ function xmas_events()
             },
         },
         {
-            name: "BEST SERVED COLD", kind: "Snowball duel", tests: "STRENGTH",
+            name: "BEST SERVED COLD", kind: "Snowball duel", tests: "ACCURACY",
             about: "Serve snowballs over the net into the basket behind your rival. A full one brings the snow down on them!",
             room: XROOM_SNOW,
             start: function() { xmas_snow_start(true); },
@@ -94,7 +94,7 @@ function xmas_events()
             },
         },
         {
-            name: "GODS REST YE MERRY", kind: "Temple heist", tests: "TIMING",
+            name: "GODS REST YE MERRY", kind: "Temple heist", tests: "PERSEVERANCE",
             room: XROOM_GODS,
             about: "Gods sleep on a turning column. Tongue the gem of one that sleeps, and carry the diamond home to your tree!",
             start: function() { xmas_gods_start(true); },
@@ -120,7 +120,7 @@ function xmas_events()
             },
         },
         {
-            name: "ROCKIN' AROUND THE HISS-MAS TREE", kind: "Skating & hockey", tests: "BALANCE",
+            name: "ROCKIN' AROUND THE HISS-MAS TREE", kind: "Skating & hockey", tests: "CONTROL",
             about: "Three races: mind the snow, the boards, the thin ice and the snowman! Then a hockey match.",
             levels: 4,      // (three races, and the hockey match)
             room: XROOM_SKATE,
@@ -598,7 +598,7 @@ function xmas_games_menu_draw()
                 else hud_text(_m, 90, (_i == 0) ? "WINTER WONDERLAND" : "HISS-MAS GAMES", 0.42, fa_center, _dim);
                 body_text(_m, 232, (_i == 0) ? "TOGETHER" : "AGAINST EACH OTHER", _on ? _gold : _dim, fa_center);
             }
-            var _about = (xmas.game_pick == 0) ? "Find the letters of the secret Christmas phrase, and ring the Great Bell." : "Peto or Sockee: who's the best? Mini-games of speed, accuracy, strength...";
+            var _about = (xmas.game_pick == 0) ? "Find the letters of the secret Christmas phrase, and ring the Great Bell." : "Peto or Sockee: who's the best? Mini-games of speed, wits, accuracy...";
             body_text(320, 272, _about, c_white, fa_center);
             if (_join) body_text(320, 294, "Your friend (the host) chooses.", make_colour_rgb(160, 255, 140), fa_center);
             else body_text(320, 294, _online ? "Online with your friend: you choose for both." : "On this PC", _hint, fa_center);
