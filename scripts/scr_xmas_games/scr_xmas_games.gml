@@ -7,7 +7,7 @@
 /// picture and its room, the XROOM_... that begins it online (without one it's only for one PC). An event plays in a
 /// state of obj_game's own, with a line in its Step and one in its Draw GUI (see "xrace", the snowboard race in
 /// scr_xmas_race, "xword", the word contest in scr_xmas_word, "xsnow", the snowball duel in scr_xmas_snow,
-/// "xgods", the temple heist in scr_xmas_gods, and "xskate", the ice-skating races in scr_xmas_skate, with the hockey match of scr_xmas_hockey). It is a struct made from HissEvent, below. At its end it calls xmas_games_won.
+/// "xgods", the temple heist in scr_xmas_gods, and "xskate", the ice-skating races in scr_xmas_skate, with the secret hockey match of scr_xmas_hockey). It is a struct made from HissEvent, below. At its end it calls xmas_games_won.
 /// Before it starts it can show how it's played: see scr_xmas_howto.
 
 /// The events, in the order of their cards. One without start() isn't ready: its card is a wrapped present.
@@ -120,9 +120,9 @@ function xmas_events()
             },
         },
         {
-            name: "ROCKIN' AROUND THE HISS-MAS TREE", kind: "Skating & hockey", tests: "CONTROL",
-            about: "Three races: mind the snow, the boards, the thin ice and the snowman! Then a hockey match.",
-            levels: 4,      // (three races, and the hockey match)
+            name: xmas_skate_card(), kind: "Ice skating", tests: "CONTROL",
+            about: "Three races: mind the snow, the boards, the thin ice and the snowman!",
+            levels: 3,      // (the races. The hockey match is a secret: see "The secret game" in scr_xmas_hockey)
             room: XROOM_SKATE,
             start: function(_level = 0) { xmas_skate_start(_level); },
             keys: function(_ks)
@@ -172,6 +172,7 @@ function xmas_games_setup()
     xmas.heist = undefined;
     xmas.skate = undefined;
     xmas.skate_learnt = [];     // the rinks whose pages have been shown since its card
+    xmas.hockey_open = xmas_hockey_load();      // true once the secret game is unlocked on this PC
     xmas.contest_last = "";     // the word contest's last word
     xmas.word_won = [];         // the levels of the word contest won since it was started: { at, who }
 }
@@ -426,6 +427,7 @@ function xmas_games_menu_step(_menu)
             // Enter plays; so does the number of a level, if the event has levels.
             var _e = _all[xmas.event], _level = _menu.ok ? 0 : -1;
             if (variable_struct_exists(_e, "levels")) for (var _i = 0; _i < _e.levels; _i++) if (keyboard_check_pressed(ord("1") + _i)) _level = _i;
+            if (_e.name == xmas_skate_card() && xmas_hockey_key()) _level = xmas_skate_races();
             if (_level < 0) return;
             if (!variable_struct_exists(_e, "start") || xmas_pad_missing(0) || xmas_pad_missing(1) || (_online && (!variable_struct_exists(_e, "room") || xmas_room_old(_e.room)))) { xmas.note_t = 150; play_sfx(sfx.wrong); return; }
             xmas_sfx("jingle");

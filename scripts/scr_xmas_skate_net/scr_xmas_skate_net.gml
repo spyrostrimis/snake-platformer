@@ -19,7 +19,7 @@
 /// But a new variable that a step changes and needs again must be in the lists below (XSKATE_SNAKE and so on), or the friend's
 /// PC doesn't hear of it. In both cases raise NET_VERSION (scr_net) and XSKATE_VERSION together, as both copies
 /// must play the same way.
-#macro XSKATE_VERSION 30        // the oldest NET_VERSION that can play it
+#macro XSKATE_VERSION 31        // the oldest NET_VERSION that can play it
 #macro XSKATE_SPARE 1           // steps the friend's keys should be early...
 #macro XSKATE_TUNE 50           // ... and how many steps it looks at that, before it changes how far ahead it plays
 #macro XSKATE_STALL 45          // the most steps the friend's PC plays ahead of the host's news
@@ -64,7 +64,8 @@ function xmas_skate_net_begin(_level = 0)
 {
     with (obj_game)
     {
-        _level = clamp(_level, 0, array_length(xmas_skate_levels()) - 1);
+        // (The usual room's number keys go up to 9, but never to the secret hockey match.)
+        _level = clamp(_level, 0, xmas_skate_races() - ((state == "online" && xmas.room_page == "") ? 1 : 0));
         if (xmas_skate_net_old()) { play_sfx(sfx.wrong); return; }
         // (First both see how it's played, if they haven't. A rematch in hockey starts without its intro.)
         var _learn = xmas_skate_learn(_level), _intro = state != "xskate" || xmas.skate == undefined || xmas.skate.level != _level, _seed = irandom(1000000000);
@@ -96,6 +97,7 @@ function xmas_skate_net_step(_menu, _pause)
         var _g = xmas.skate;
         if (xmas_howto_net_step(_g, _menu)) return;
         if (xmas_event_net_paused(_g, _menu, _pause)) return;
+        if (xmas_hockey_page_step(_g, _menu)) return;
         if (_g.phase != "over")
         {
             if (_pause) net_pause(true); else _g.step();
@@ -111,7 +113,7 @@ function xmas_skate_net_step(_menu, _pause)
         if (_menu.ok) { play_sfx(sfx.select); xmas_skate_net_begin(_g.level + 1); return; }
         // (In the chat the numbers are only numbers.)
         if (chat_open || note_open) return;
-        for (var _i = 0; _i < array_length(xmas_skate_levels()); _i++) if (keyboard_check_pressed(ord("1") + _i)) { play_sfx(sfx.select); xmas_skate_net_begin(_i); return; }
+        for (var _i = 0; _i < xmas_skate_races(); _i++) if (keyboard_check_pressed(ord("1") + _i)) { play_sfx(sfx.select); xmas_skate_net_begin(_i); return; }
     }
 }
 
@@ -530,7 +532,7 @@ function xmas_skate_net_make(_first, _level, _serial, _seed, _intro, _host)
             tune_t = -ceil(max(0, obj_game.net.ping_ms) * 0.03) - 6 - abs(owed);
         };
 
-        heard = function(_e) {};        // (nothing goes as an event)
+        heard = function(_e) { xmas_hockey_page_event(self, _e); };     // (only the page after the last race goes as events)
 
         // ---------- Drawing ----------
 

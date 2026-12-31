@@ -3,7 +3,7 @@
 /// rules, speeds and sizes as they are in scr_xmas_skate; only what happens on the rink is put there by hand, and its two snakes
 /// are played by the scripts below. The snake of the player at this PC is the one that shows how it's done.
 ///
-/// Before rink 1 come the pages up to COCOA, before the others only what is new there (the hockey match has none yet). The track of the
+/// Before rink 1 come the pages up to COCOA, before the others only what is new there (the secret hockey match has none). The track of the
 /// third one has its own race in the window: HissTrackDemo, at the end.
 /// A page has a few short scenes, one after another: scenes_of lists them, set_up sets a scene up, teach and rival say
 /// what the two snakes press in it, and over ends it. Where a snake is on the round is told as in the race: 0 is the
