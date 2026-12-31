@@ -29,6 +29,7 @@ function touch_init()
         stick: undefined,       // the finger on the stick
         play: touch_no_controls(),
         q_down: false,          // Q is being pressed for the player (see touch_step)
+        typing: "",             // the phone's keyboard is up for this: type (a room code), type_ip, or ""
     };
     for (var _i = 0; _i < TOUCH_FINGERS; _i++) array_push(global.touch.fingers, { down: false, x: 0, y: 0, x0: 0, y0: 0, t: 0, role: "" });
 }
@@ -135,6 +136,8 @@ function touch_buttons(_mode)
             }
             return _b;
         case "menu":
+            // (While the phone's keyboard is up, only what stays above it.)
+            if (touch_typing()) return [{ name: "ok", x: 590, y: 60, r: 30, text: "OK" }, { name: "back", x: 42, y: 34, r: 24, text: "BACK" }];
             // (The title menu is a plain list: its items are tapped themselves.)
             if (state == "title" && menu_page == "main") return [];
             var _m = [{ name: "ok", x: 590, y: 300, r: 30, text: "OK" }, { name: "back", x: 42, y: 34, r: 24, text: "BACK" },
@@ -188,6 +191,7 @@ function touch_land(_f, _d)
     }
     if (_b != "") { _t.key = _b; return; }
     if (_t.mode == "tap") { _t.key = "ok"; return; }
+    if (_t.typing != "") { _t.typing = ""; return; }      // (the keyboard was put away: a tap brings it back)
     for (var _i = 0; _i < array_length(_t.items); _i++)
     {
         var _it = _t.items[_i];
@@ -196,6 +200,23 @@ function touch_land(_f, _d)
         if (_it.after != "") array_push(_t.queue, _it.after);
         return;
     }
+}
+
+/// True while a room code or an IP is typed on a phone (obj_game).
+function touch_typing() { return touch_device() && state == "online" && (online_mode == "type" || online_mode == "type_ip"); }
+
+/// Shows the phone's own keyboard while a room code or an IP is typed, and puts it away after (obj_game).
+function touch_keyboard()
+{
+    if (!touch_device()) return;
+    var _t = global.touch;
+    var _want = touch_typing() ? online_mode : "";
+    // (An iPhone's Go key isn't Enter: it puts a new line in the text.)
+    if (_want != "" && string_pos("\n", keyboard_string) > 0) _t.key = "ok";
+    if (_want == _t.typing) return;
+    _t.typing = _want;
+    if (_want == "") keyboard_virtual_hide();
+    else keyboard_virtual_show((_want == "type") ? kbv_type_ascii : kbv_type_numbers, kbv_returnkey_go, kbv_autocapitalize_characters, false);
 }
 
 /// Reads the fingers, once a step (obj_game, at the top of its Step).
@@ -210,6 +231,7 @@ function touch_step()
     _t.key = "";
     _t.play = touch_no_controls();
     if (_t.q_down) { keyboard_key_release(ord("Q")); _t.q_down = false; }
+    touch_keyboard();
     if (!_t.on) { _t.queue = []; _t.items = []; return; }
     if (chat_open || note_open) { _t.items = []; return; }
 
@@ -245,7 +267,8 @@ function touch_step()
     _t.items = [];      // (the next frame draws them again)
 
     // Android's own Back button: back in the menus, and pause (or carry on) in a game.
-    if (os_type == os_android && keyboard_check_pressed(vk_backspace))
+    // (Not while typing: there it is the keyboard's delete key.)
+    if (os_type == os_android && _t.typing == "" && keyboard_check_pressed(vk_backspace))
         _t.key = (_mode == "play" || _mode == "paused") ? "pause" : "back";
 
     // The Hiss-mas Games look for the Q key itself to leave a paused game.

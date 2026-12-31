@@ -319,18 +319,21 @@ switch (state)
                 break;
 
             case "type_ip":
-                hud_text(320, 120, "HOST IP", 0.5, fa_center);
-                hud_text(320, 160, online_ip + (_blink ? "-" : " "), 0.7, fa_center, _gold);
-                body_text(320, 220, "Type the IP, then Enter.    Esc: back", c_white, fa_center);
+                // (Higher up on a phone: its keyboard covers the lower half.)
+                var _up = touch_on() ? 50 : 0;
+                hud_text(320, 120 - _up, "HOST IP", 0.5, fa_center);
+                hud_text(320, 160 - _up * 1.3, online_ip + (_blink ? "-" : " "), 0.7, fa_center, _gold);
+                body_text(320, 220 - _up * 1.6, touch_hint("Type the IP, then Enter.    Esc: back", "Type the IP, then Go."), c_white, fa_center);
                 break;
 
             case "type":
-                hud_text(320, 120, "ROOM CODE", 0.5, fa_center);
+                var _up = touch_on() ? 50 : 0;
+                hud_text(320, 120 - _up, "ROOM CODE", 0.5, fa_center);
                 var _shown = online_code;
                 while (string_length(_shown) < NET_CODE_LEN) _shown += "-";
-                hud_text(320, 158, _shown, 1, fa_center, _gold);
+                hud_text(320, 158 - _up * 1.3, _shown, 1, fa_center, _gold);
                 if (online_ip != "") body_text(320, 214, "Joining " + online_ip, c_white, fa_center);
-                body_text(320, 232, "Type the 5-character code your friend sees, then Enter.    Esc: back", c_white, fa_center);
+                body_text(320, 232 - _up * 1.8, touch_hint("Type the 5-character code your friend sees, then Enter.    Esc: back", "Type the 5-character code your friend sees, then Go."), c_white, fa_center);
                 break;
 
             case "room":
