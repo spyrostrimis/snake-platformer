@@ -172,7 +172,6 @@ function xmas_games_setup()
     xmas.heist = undefined;
     xmas.skate = undefined;
     xmas.skate_learnt = [];     // the rinks whose pages have been shown since its card
-    xmas.hockey_open = xmas_hockey_load();      // true once the secret game is unlocked on this PC
     xmas.contest_last = "";     // the word contest's last word
     xmas.word_won = [];         // the levels of the word contest won since it was started: { at, who }
 }

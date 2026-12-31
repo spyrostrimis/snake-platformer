@@ -25,31 +25,13 @@
 //
 // The hockey match has no card and no medal, and nothing in the game tells of it, until the last race of the skating (THE SNOWMAN
 // SPEEDWAY) is over. Then, after its results, comes a page that offers the match: play it, back to WHERE TO?, or on to the
-// credits. From then on key 0 on the skating's card starts it too, on this PC, which no text says; before that the key does nothing.
-// Online the host chooses on the page, its friend sees it too, and both PCs have unlocked it.
+// credits. Key 0 on the skating's card starts it too, at any time (nothing has to be unlocked), which no text says.
+// Online the host chooses on the page, and its friend sees it too.
 
 #macro HOCKEY_PAGE_ITEMS ["PLAY ICE HOCKEY", "GO BACK TO WHERE TO?", "CONTINUE WITH CREDITS"]
 
-/// True if the match was unlocked on this PC. (Kept with the unlocked words.)
-function xmas_hockey_load()
-{
-    ini_open(WORDS_FILE);
-    var _open = ini_read_real("secrets", "hockey", 0) != 0;
-    ini_close();
-    return _open;
-}
-
-function xmas_hockey_unlock()
-{
-    if (obj_game.xmas.hockey_open) return;
-    obj_game.xmas.hockey_open = true;
-    ini_open(WORDS_FILE);
-    ini_write_real("secrets", "hockey", 1);
-    ini_close();
-}
-
-/// True if key 0 was pressed, and the match is unlocked.
-function xmas_hockey_key() { return obj_game.xmas.hockey_open && (keyboard_check_pressed(ord("0")) || keyboard_check_pressed(vk_numpad0)); }
+/// True if key 0 was pressed: on the skating's card it starts the match.
+function xmas_hockey_key() { return keyboard_check_pressed(ord("0")) || keyboard_check_pressed(vk_numpad0); }
 
 /// True if the page comes after _race: it's the last one.
 function xmas_hockey_page_after(_race) { return _race.level == xmas_skate_races() - 1; }
@@ -61,7 +43,6 @@ function xmas_hockey_page_step(_race, _menu)
     if (_race.phase != "over" || !xmas_hockey_page_after(_race)) return false;
     with (obj_game)
     {
-        xmas_hockey_unlock();
         _race.over_t++;
         _race.move_bits();
         var _join = xmas_net_joiner(), _pick = _race[$ "page_pick"];
