@@ -61,7 +61,7 @@ function xmas_in_season()
 /// Sets Christmas up. Called by obj_game at the end of its Create event, before the title's level.
 function xmas_init()
 {
-    xmas = { on: xmas_in_season(), ready: false, playing: false, phrase: "", last: "", keep: undefined, pick: 0, row: 0, end_t: 0, outro: -1, credits: false };
+    xmas = { on: xmas_in_season(), ready: false, playing: false, phrase: "", last: "", keep: undefined, pick: menu_off("PLAY ON THIS PC") ? 1 : 0, row: 0, end_t: 0, outro: -1, credits: false };
     xmas_net_init();
     if (xmas.on) xmas_setup();
 }
@@ -479,6 +479,7 @@ function xmas_menu_step(_menu)
         // (The browser version has no online play.)
         if (web_build()) xmas.pick = 0;
         if ((_menu.up || _menu.down) && !web_build()) { xmas.pick = 1 - xmas.pick; play_sfx(sfx.select); }
+        else if (_menu.ok && xmas.pick == 0 && menu_off("PLAY ON THIS PC")) play_sfx(sfx.wrong);
         else if (_menu.ok)
         {
             xmas_sfx("jingle");
@@ -520,10 +521,10 @@ function xmas_menu_draw()
         for (var _i = 0; _i < (web_build() ? 1 : 2); _i++)
         {
             var _on = (_i == xmas.pick);
-            hud_text(320, 200 + _i * 32, _where[_i], 0.6, fa_center, _on ? (_blink ? c_white : make_colour_rgb(255, 230, 120)) : make_colour_rgb(150, 160, 200));
+            hud_text(320, 200 + _i * 32, _where[_i], 0.6, fa_center, menu_off(_where[_i]) ? MENU_GREY : (_on ? (_blink ? c_white : make_colour_rgb(255, 230, 120)) : make_colour_rgb(150, 160, 200)));
             if (_on) for (var _k = -1; _k <= 1; _k += 2) draw_sprite_ext(spr_xmas_ornament, _i, 320 + _k * 222, 203 + _i * 32, 0.8, 0.8, 0, c_white, 1);
         }
-        body_text(320, 272, (xmas.pick == 0) ? ((web_build() && touch_on()) ? "Two players: player 1 plays by touch, player 2 needs a controller." : "Two players on this PC: with one keyboard, or with controllers.") : "Two players on two PCs: host a room, or join your friend's.", _hint, fa_center);
+        body_text(320, 272, (xmas.pick == 0) ? (menu_off("PLAY ON THIS PC") ? "Not on a phone: each player needs a screen. Play online with a room code." : "Two players on this PC: with one keyboard, or with controllers.") : "Two players on two PCs or phones: host a room, or join your friend's.", _hint, fa_center);
         body_text(320, 300, "Psst... Santa isn't the only one who fits down a chimney.", make_colour_rgb(255, 210, 120), fa_center);
         body_text(320, 330, "Up / Down: choose    " + xmas_hint_key("Enter", "A") + ": OK    " + xmas_hint_key("Esc", "B") + ": main menu", _hint, fa_center);
     }

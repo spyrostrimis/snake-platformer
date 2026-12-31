@@ -179,6 +179,8 @@ Two computers in the same home find each other over the home network (the first 
 
 If the code can't connect (both players behind CGNAT), install [Tailscale](https://tailscale.com) on both PCs, and join with **I** (join by IP) using the host's Tailscale address and the room code.
 
+On phones and tablets, two players play online with a room code only: playing on one screen and joining by IP are greyed out (`menu_off` in `scr_util`). In the browser version, which has no online play, 2 PLAYERS and CHRISTMAS TIME are grey there.
+
 How it is built: `scripts/scr_net` and `objects/obj_net` make the connection; the online game itself (the host runs the world, each PC its own snake) is in `objects/obj_game/Create_0.gml` under "Online game".
 
 ### Developer notes (F3)

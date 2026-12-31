@@ -51,7 +51,8 @@ switch (state)
                 xmas_draw_title();
                 var _items = title_menu_items();
                 menu_list(320, 170, _items, menu_sel.main, (array_length(_items) > 6) ? 22 : 25, 0.55);
-                body_text(320, 330, touch_hint("Arrows: choose    Enter: OK    M: sound on / off" + (web_build() ? "" : "    Alt+Enter: full screen")), _hint_col, fa_center);
+                if (menu_off(_items[menu_sel.main])) body_text(320, 330, "This one is for two players: open the site on a computer to play it.", _hint_col, fa_center);
+                else body_text(320, 330, touch_hint("Arrows: choose    Enter: OK    M: sound on / off" + (web_build() ? "" : "    Alt+Enter: full screen")), _hint_col, fa_center);
                 break;
 
             case "solo":
@@ -83,8 +84,8 @@ switch (state)
                 hud_text(320, 40, "2 PLAYERS", 0.75, fa_center, _title_col);
                 menu_list(320, 130, ["LOCAL", "ONLINE"], menu_sel.duo, 36, 0.6);
                 var _about = (menu_sel.duo == 0)
-                    ? "Two players on this PC: split screen, one keyboard (or gamepads)."
-                    : "Play with a friend on another PC: host a room or join with its code.";
+                    ? (menu_off("LOCAL") ? "Not on a phone: each player needs a screen. Choose ONLINE." : "Two players on this PC: split screen, one keyboard (or gamepads).")
+                    : "Play with a friend on another PC or phone: host a room or join with its code.";
                 body_text(320, 226, _about, c_white, fa_center);
                 body_text(320, 330, touch_hint("Arrows: choose    Enter: OK    Esc: back"), _hint_col, fa_center);
                 break;
@@ -108,7 +109,7 @@ switch (state)
                 title_arrow(340, 120, 1, _blink ? c_white : _hint_col);
                 if (_blink) hud_text(320, 240, touch_hint("PRESS ENTER TO START", "TAP OK TO START"), 0.45, fa_center);
                 if (settings.dev_level > 0) body_text(320, 264, "Starting at level " + string(settings.dev_level + 1) + " (Developer option)", make_colour_rgb(255, 170, 90), fa_center);
-                body_text(320, 286, (web_build() && touch_on()) ? "Player 1 plays by touch. Player 2 needs a controller: Options > Change keys." : "Keyboard or controller, and the keys: Options > Change keys (both on controllers: one each)", _hint_col, fa_center);
+                body_text(320, 286, "Keyboard or controller, and the keys: Options > Change keys (both on controllers: one each)", _hint_col, fa_center);
                 body_text(320, 330, touch_hint("Left / Right: swap snakes    Enter: start    Esc: back"), _hint_col, fa_center);
                 break;
 
@@ -309,11 +310,11 @@ switch (state)
         switch (online_mode)
         {
             case "menu":
-                body_text(320, 66, "Play with a friend on another PC.", _hint_col, fa_center);
+                body_text(320, 66, "Play with a friend on another PC or phone.", _hint_col, fa_center);
                 menu_list(320, 110, ["HOST A ROOM", "JOIN WITH A CODE", "JOIN BY IP"], menu_sel.online, 34, 0.5);
                 var _about = ["Make a room and give your friend its code (it's copied to the clipboard).",
                               "Type the 5-character code your friend's room shows.",
-                              "The fallback when the code doesn't connect: type the host's IP (for example its Tailscale address), then the code."];
+                              menu_off("JOIN BY IP") ? "Not on phones for now: use a room code." : "The fallback when the code doesn't connect: type the host's IP (for example its Tailscale address), then the code."];
                 body_text(320, 232, _about[menu_sel.online], c_white, fa_center);
                 body_text(320, 330, touch_hint("Arrows: choose    Enter: OK    Esc: back"), _hint_col, fa_center);
                 break;

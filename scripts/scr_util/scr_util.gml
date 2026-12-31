@@ -412,8 +412,27 @@ function parallax_for_view()
     obj_game.place_parallax(camera_get_view_x(_cam), camera_get_view_y(_cam));
 }
 
+#macro MENU_GREY make_colour_rgb(84, 90, 112)
+
+/// True for a menu's item that can't be chosen on phones and tablets: two players on one screen, and
+/// (for now) joining by IP. There two players play online, with a room code. The browser version has
+/// no online play, so on a phone it has nothing for two players.
+function menu_off(_item)
+{
+    if (!touch_device()) return false;
+    switch (_item)
+    {
+        case "LOCAL":
+        case "PLAY ON THIS PC":
+        case "JOIN BY IP":     return true;
+        case "2 PLAYERS":
+        case "CHRISTMAS TIME": return web_build();
+    }
+    return false;
+}
+
 /// A vertical menu of _items (strings) centred on _x from _y down, _gap apart; item _sel is
-/// highlighted between two blinking arrows.
+/// highlighted between two blinking arrows. Items that menu_off() are grey.
 function menu_list(_x, _y, _items, _sel, _gap = 26, _scale = 0.5)
 {
     var _blink = (obj_game.frame div 25) mod 2 == 0;
@@ -423,7 +442,7 @@ function menu_list(_x, _y, _items, _sel, _gap = 26, _scale = 0.5)
     {
         var _iy = _y + _i * _gap;
         var _on = _i == _sel;
-        hud_text(_x, _iy, _items[_i], _scale, fa_center, _on ? _gold : _dim);
+        hud_text(_x, _iy, _items[_i], _scale, fa_center, menu_off(_items[_i]) ? MENU_GREY : (_on ? _gold : _dim));
         touch_item(_x - 130, _iy - 5, _x + 130, _iy - 5 + _gap, _i, _sel);
         if (_on)
         {

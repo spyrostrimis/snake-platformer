@@ -79,6 +79,7 @@ switch (state)
                 var _items = title_menu_items();
                 var _items_n = array_length(_items);
                 if (_menu.up || _menu.down) { menu_sel.main = (menu_sel.main + (_menu.down ? 1 : _items_n - 1)) mod _items_n; play_sfx(sfx.select); }
+                else if (_menu.ok && menu_off(_items[menu_sel.main])) play_sfx(sfx.wrong);
                 else if (_menu.ok)
                 {
                     switch (_items[menu_sel.main])
@@ -121,6 +122,7 @@ switch (state)
             case "duo":
                 // Local (one PC, split screen) or online.
                 if (_menu.up || _menu.down) { menu_sel.duo = 1 - menu_sel.duo; play_sfx(sfx.select); }
+                else if (_menu.ok && menu_sel.duo == 0 && menu_off("LOCAL")) play_sfx(sfx.wrong);
                 else if (_menu.ok)
                 {
                     if (menu_sel.duo == 0) { players_n = 2; menu_go("local"); }
@@ -324,6 +326,7 @@ switch (state)
                     online_mode = "room";
                 }
                 else if (_pick == 1) { play_sfx(sfx.select); online_ip = ""; keyboard_string = ""; online_mode = "type"; }
+                else if (_pick == 2 && menu_off("JOIN BY IP")) play_sfx(sfx.wrong);
                 else if (_pick == 2) { play_sfx(sfx.select); online_ip = ""; keyboard_string = ""; online_mode = "type_ip"; }
                 else if (_menu.back) menu_go(xmas_online_back());
                 break;

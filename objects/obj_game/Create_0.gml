@@ -186,7 +186,7 @@ for (var _i = 0; _i < array_length(levels); _i++) array_push(level_names, level_
 //   options : volumes, controls, display and developer options
 //   keys    : the Controls page (key bindings)
 menu_page = "main";
-menu_sel = { main: 0, duo: 0, options: 0, online: 0 };   // the highlighted item on each menu
+menu_sel = { main: 0, duo: menu_off("LOCAL") ? 1 : 0, options: 0, online: 0 };   // the highlighted item on each menu
 keys_set = 0;           // Controls page: which key set (key_sets())
 keys_row = 0;           // 0: the set's tabs, then one row per action, then Reset and Back
 keys_col = 0;           // the key slot (0 to KEY_SLOTS - 1)
