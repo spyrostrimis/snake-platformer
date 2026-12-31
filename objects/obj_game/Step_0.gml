@@ -76,8 +76,7 @@ switch (state)
         switch (menu_page)
         {
             case "main":
-                // (At Christmas, xmas_menu_items adds CHRISTMAS TIME.)
-                var _items = xmas_menu_items(["1 PLAYER", "2 PLAYERS", "WORDS", "OPTIONS", "ABOUT", "QUIT GAME"]);
+                var _items = title_menu_items();
                 var _items_n = array_length(_items);
                 if (_menu.up || _menu.down) { menu_sel.main = (menu_sel.main + (_menu.down ? 1 : _items_n - 1)) mod _items_n; play_sfx(sfx.select); }
                 else if (_menu.ok)
@@ -85,7 +84,7 @@ switch (state)
                     switch (_items[menu_sel.main])
                     {
                         case "1 PLAYER":       players_n = 1; menu_go("solo"); break;
-                        case "2 PLAYERS":      menu_go("duo"); break;
+                        case "2 PLAYERS":      if (web_build()) { players_n = 2; menu_go("local"); } else menu_go("duo"); break;
                         case "CHRISTMAS TIME": menu_go("xmas"); break;
                         case "WORDS":          words_page = 0; menu_go("words"); break;
                         case "OPTIONS":        menu_go("options"); break;
@@ -134,7 +133,7 @@ switch (state)
                 // Left / Right swaps who plays which snake.
                 if (_menu.left || _menu.right) { character = 1 - character; play_sfx(sfx.select); }
                 else if (_menu.ok) { play_sfx(sfx.select); players_n = 2; new_game(min(settings.dev_level, array_length(levels) - 1)); }
-                else if (_menu.back) menu_go("duo");
+                else if (_menu.back) menu_go(web_build() ? "main" : "duo");
                 break;
 
             case "words":

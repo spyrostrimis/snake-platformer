@@ -17,7 +17,8 @@ font_hud = font_add_sprite_ext(spr_font_hud, glyphs, true, 1);
 // Windows finds the font by name; a Mac needs the path of the file (macOS comes with it), and
 // "Disable file system sandbox" on in the macOS Game Options, or the game may not read it.
 var _body_font = (os_type == os_macosx) ? "/System/Library/Fonts/Supplemental/Comic Sans MS Bold.ttf" : "Comic Sans MS";
-font_body = font_add(_body_font, 15, true, false, 32, 128);
+// (iPhones, iPads and browsers don't have it, and body_text draws with spr_text_font there.)
+font_body = (os_type == os_ios || web_build()) ? -1 : font_add(_body_font, 15, true, false, 32, 128);
 // (Chat and notes draw with spr_text_font instead, which has Turkish and Greek: see scr_chat.)
 
 // ---------- Sound ----------
@@ -30,7 +31,7 @@ sound_on = true;        // M mutes and unmutes everything (the music keeps going
 
 // ---------- Options (keys, volumes, display, developer), saved in settings.ini ----------
 settings = settings_load();
-window_set_fullscreen(settings.fullscreen);
+if (!web_build()) window_set_fullscreen(settings.fullscreen);
 window_alt_menu_off();
 
 /// Full screen on or off (Alt+Enter anywhere, or the Options), saved right away.
@@ -179,7 +180,7 @@ for (var _i = 0; _i < array_length(levels); _i++) array_push(level_names, level_
 // While state is "title", menu_page says which menu shows:
 //   main    : 1 PLAYER, 2 PLAYERS, WORDS, OPTIONS, ABOUT, QUIT GAME
 //   solo    : one player picks Peto or Sockee
-//   duo     : 2 PLAYERS: local (one PC) or online
+//   duo     : 2 PLAYERS: local (one PC) or online (not in the browser version, which goes straight to local)
 //   local   : two players on one PC pick who plays which snake
 //   words   : the words unlocked so far, one group (easy to expert) at a time
 //   options : volumes, controls, display and developer options
@@ -204,7 +205,7 @@ menu_go = function(_page)
 /// The Options menu's rows, in order (headers are drawn above the first row of each section).
 options_rows = function()
 {
-    return [
+    var _rows = [
         { name: "music",      header: "SOUND" },
         { name: "sfx",        header: "" },
         { name: "controls",   header: "CONTROLS" },
@@ -217,6 +218,9 @@ options_rows = function()
         { name: "notes",      header: "" },
         { name: "back",       header: "" },
     ];
+    // (No full screen and no notes folder in the browser version.)
+    if (web_build()) _rows = array_filter(_rows, function(_r) { return _r.name != "fullscreen" && _r.name != "notes"; });
+    return _rows;
 };
 egg_next   = 0;         // the face the next egg gets (see obj_egg); load_level sets it
 level_index = 0;

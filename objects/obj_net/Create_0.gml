@@ -141,6 +141,8 @@ begin_punch = function()
 /// networks get their own.)
 lan_call = function()
 {
+    // (iPhones and iPads block shouts, unless Apple gives the game permission. Room codes work without.)
+    if (os_type == os_ios) return;
     begin_punch();
     var _size = buffer_tell(out_buf);
     buffer_write(out_buf, buffer_text, packet_tag(out_buf, 0, _size));

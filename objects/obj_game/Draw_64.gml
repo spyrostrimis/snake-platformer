@@ -49,9 +49,9 @@ switch (state)
             case "main":
                 draw_sprite_ext(spr_logo, 0, 320, 92 + sin(frame * 0.04) * 4, 0.78, 0.78, sin(frame * 0.03) * 1.5, c_white, 1);
                 xmas_draw_title();
-                var _items = xmas_menu_items(["1 PLAYER", "2 PLAYERS", "WORDS", "OPTIONS", "ABOUT", "QUIT GAME"]);
+                var _items = title_menu_items();
                 menu_list(320, 170, _items, menu_sel.main, (array_length(_items) > 6) ? 22 : 25, 0.55);
-                body_text(320, 330, touch_hint("Arrows: choose    Enter: OK    M: sound on / off    Alt+Enter: full screen"), _hint_col, fa_center);
+                body_text(320, 330, touch_hint("Arrows: choose    Enter: OK    M: sound on / off" + (web_build() ? "" : "    Alt+Enter: full screen")), _hint_col, fa_center);
                 break;
 
             case "solo":
@@ -108,7 +108,7 @@ switch (state)
                 title_arrow(340, 120, 1, _blink ? c_white : _hint_col);
                 if (_blink) hud_text(320, 240, touch_hint("PRESS ENTER TO START", "TAP OK TO START"), 0.45, fa_center);
                 if (settings.dev_level > 0) body_text(320, 264, "Starting at level " + string(settings.dev_level + 1) + " (Developer option)", make_colour_rgb(255, 170, 90), fa_center);
-                body_text(320, 286, "Keyboard or controller, and the keys: Options > Change keys (both on controllers: one each)", _hint_col, fa_center);
+                body_text(320, 286, (web_build() && touch_on()) ? "Player 1 plays by touch. Player 2 needs a controller: Options > Change keys." : "Keyboard or controller, and the keys: Options > Change keys (both on controllers: one each)", _hint_col, fa_center);
                 body_text(320, 330, touch_hint("Left / Right: swap snakes    Enter: start    Esc: back"), _hint_col, fa_center);
                 break;
 

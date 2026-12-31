@@ -1,5 +1,6 @@
 /// Touch controls, for phones and tablets: a stick under the left thumb, buttons and swipes under
-/// the right one, and menus that can be tapped. They show on Android only; on a computer F9 switches
+/// the right one, and menus that can be tapped. They show on Android and iOS, and in
+/// the browser version on phones and tablets; on a computer F9 switches
 /// them on and off to try them with the mouse (which is one finger).
 ///
 /// The rest of the game hardly knows: read_controls() adds touch_play() to a player's controls, and
@@ -19,7 +20,7 @@ function touch_init()
 {
     global.touch =
     {
-        on: os_type == os_android,
+        on: touch_device(),
         mode: "menu",           // play | paused | menu | tap (a tap anywhere goes on)
         key: "",                // the menu key tapped this step: ok, back, up, down, left, right, pause, quit, skip
         queue: [],              // the keys still to come, one a step (a tap on a list walks to its item)
@@ -30,6 +31,30 @@ function touch_init()
         q_down: false,          // Q is being pressed for the player (see touch_step)
     };
     for (var _i = 0; _i < TOUCH_FINGERS; _i++) array_push(global.touch.fingers, { down: false, x: 0, y: 0, x0: 0, y0: 0, t: 0, role: "" });
+}
+
+/// True on phones and tablets: Android, iPhone and iPad, also in their browsers.
+function touch_device() { return os_type == os_android || os_type == os_ios || (web_build() && touch_browser()); }
+
+/// The browser version: true if the browser is on a phone or tablet. os_browser and os_device say
+/// nothing there (-1), so the web page tells us, with "touch=1" (an iPad's browser says it's a Mac's,
+/// and only the page can see its touch screen). On any other page, the runner's own guess has to do.
+function touch_browser()
+{
+    static _is = undefined;
+    if (!is_undefined(_is)) return _is;
+    _is = false;
+    for (var _i = 1; _i <= parameter_count(); _i++) if (parameter_string(_i) == "touch=1") _is = true;
+    if (!_is)
+    {
+        var _info = os_get_info();
+        if (_info != -1)
+        {
+            _is = (_info[? "mobile"] ?? 0) > 0;
+            ds_map_destroy(_info);
+        }
+    }
+    return _is;
 }
 
 /// True while the touch controls show.
@@ -177,7 +202,7 @@ function touch_land(_f, _d)
 function touch_step()
 {
     var _t = global.touch;
-    if (os_type != os_android && keyboard_check_pressed(vk_f9))
+    if (!touch_device() && keyboard_check_pressed(vk_f9))
     {
         _t.on = !_t.on;
         play_sfx(sfx.select);

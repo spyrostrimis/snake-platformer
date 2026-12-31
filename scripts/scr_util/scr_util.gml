@@ -187,10 +187,29 @@ function hud_text(_x, _y, _text, _scale = 0.5, _halign = fa_left, _col = c_white
     draw_set_halign(fa_left);
 }
 
+/// True in the browser version (GameMaker's "Opera GX" target, which runs in any browser). It has no
+/// online play (browsers have no UDP), no QUIT GAME, no full screen option and no F3 notes.
+function web_build() { return os_type == os_operagx; }
+
+/// The title menu's lines (at Christmas, xmas_menu_items adds CHRISTMAS TIME).
+function title_menu_items()
+{
+    var _items = ["1 PLAYER", "2 PLAYERS", "WORDS", "OPTIONS", "ABOUT"];
+    if (!web_build()) array_push(_items, "QUIT GAME");
+    return xmas_menu_items(_items);
+}
+
 /// Plain readable text (Comic Sans MS from Windows) with a dark outline. Coordinates are in
 /// the 640 x 360 HUD space; the text itself is drawn at full window resolution so it stays sharp.
 function body_text(_x, _y, _text, _col = c_white, _halign = fa_left)
 {
+    if (os_type == os_ios || web_build())
+    {
+        // No Comic Sans there: the chat font instead, which comes with the game (its outline is baked in).
+        var _w = (_halign == fa_left) ? 0 : rich_text(0, 0, _text, _col, 1, false);
+        rich_text(_x - ((_halign == fa_center) ? _w / 2 : _w), _y, _text, _col);
+        return;
+    }
     var _m = matrix_get(matrix_world);
     matrix_set(matrix_world, matrix_build_identity());
     _x *= 2;
@@ -359,7 +378,7 @@ function alt_held() { return (os_type == os_windows) ? keyboard_check_direct(vk_
 function enter_pressed() { return (keyboard_check_pressed(vk_enter) && !alt_held()) || touch_key("ok"); }
 
 /// True if Alt+Enter was pressed this step (full screen on / off).
-function alt_enter_pressed() { return keyboard_check_pressed(vk_enter) && alt_held(); }
+function alt_enter_pressed() { return !web_build() && keyboard_check_pressed(vk_enter) && alt_held(); }
 
 /// Stops Alt (with Space, which is Jump, or another key) from opening the menu in the corner of
 /// the window. That menu is Windows' own, so a small DLL does it: see native/snag_window.c.

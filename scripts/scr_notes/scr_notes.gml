@@ -30,7 +30,7 @@ function notes_init()
 /// True when F3 may open a note (not while something else is being typed).
 function note_can()
 {
-    if (!settings.notes_key || chat_open) return false;
+    if (web_build() || !settings.notes_key || chat_open) return false;
     if (state == "title" && keys_wait) return false;
     if (state == "online" && (online_mode == "type" || online_mode == "type_ip")) return false;
     return true;
