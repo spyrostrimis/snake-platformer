@@ -320,21 +320,19 @@ switch (state)
                 break;
 
             case "type_ip":
-                // (Higher up on a phone: its keyboard covers the lower half.)
-                var _up = touch_on() ? 50 : 0;
-                hud_text(320, 120 - _up, "HOST IP", 0.5, fa_center);
-                hud_text(320, 160 - _up * 1.3, online_ip + (_blink ? "-" : " "), 0.7, fa_center, _gold);
-                body_text(320, 220 - _up * 1.6, touch_hint("Type the IP, then Enter.    Esc: back", "Type the IP, then Go."), c_white, fa_center);
+                // (Higher up while the touch keys show under it.)
+                hud_text(320, touch_on() ? 58 : 120, "HOST IP", 0.5, fa_center);
+                hud_text(320, touch_on() ? 86 : 160, online_ip + (_blink ? "-" : " "), 0.7, fa_center, _gold);
+                body_text(320, touch_on() ? 122 : 220, touch_hint("Type the IP, then Enter.    Esc: back", "Tap the IP, then OK."), c_white, fa_center);
                 break;
 
             case "type":
-                var _up = touch_on() ? 50 : 0;
-                hud_text(320, 120 - _up, "ROOM CODE", 0.5, fa_center);
+                hud_text(320, touch_on() ? 54 : 120, "ROOM CODE", 0.5, fa_center);
                 var _shown = online_code;
                 while (string_length(_shown) < NET_CODE_LEN) _shown += "-";
-                hud_text(320, 158 - _up * 1.3, _shown, 1, fa_center, _gold);
-                if (online_ip != "") body_text(320, 214, "Joining " + online_ip, c_white, fa_center);
-                body_text(320, 232 - _up * 1.8, touch_hint("Type the 5-character code your friend sees, then Enter.    Esc: back", "Type the 5-character code your friend sees, then Go."), c_white, fa_center);
+                hud_text(320, touch_on() ? 76 : 158, _shown, 1, fa_center, _gold);
+                if (online_ip != "") body_text(touch_on() ? 540 : 320, touch_on() ? 60 : 214, "Joining " + online_ip, c_white, fa_center);
+                body_text(320, touch_on() ? 124 : 232, touch_hint("Type the 5-character code your friend sees, then Enter.    Esc: back", "Tap the 5-character code your friend sees, then OK."), c_white, fa_center);
                 break;
 
             case "room":
@@ -382,12 +380,12 @@ switch (state)
                     body_text(320, 240, _rink ? "Both snakes are alike: three skating races, and a hockey match!" : (_heist ? "Both snakes are alike: the first with " + string(GODS_WIN) + " diamonds on its tree wins!" : (_duel ? "Both snakes jump twice: the first to fill the other's basket wins!" : (_race ? "Both snakes are as fast: the first one down the mountain wins!" : (_contest ? "Both snakes move alike: the first to fill the word wins!" : _mine.nice + ": " + string_replace(_mine.power, "C:", act_text("p1", "boost") + ":"))))), c_white, fa_center);
                     if (_n.role == "host")
                     {
-                        if (_blink) hud_text(320, 258, "ENTER: START THE GAME", 0.45, fa_center, make_colour_rgb(160, 255, 140));
-                        body_text(320, 280, "Left / Right: choose your snake" + ((_race || _duel || _heist) ? "" : "    1-" + string(min(array_length(_rink ? xmas_skate_levels() : (_contest ? xmas_word_levels() : levels)), 9)) + ": start at that level"), c_white, fa_center);
+                        if (_blink) hud_text(320, 258, touch_hint("ENTER: START THE GAME", "TAP OK TO START"), 0.45, fa_center, make_colour_rgb(160, 255, 140));
+                        body_text(320, 280, touch_on() ? "Arrows: choose your snake" : "Left / Right: choose your snake" + ((_race || _duel || _heist) ? "" : "    1-" + string(min(array_length(_rink ? xmas_skate_levels() : (_contest ? xmas_word_levels() : levels)), 9)) + ": start at that level"), c_white, fa_center);
                     }
                     else body_text(320, 264, "Waiting for your friend to start the game...", make_colour_rgb(160, 255, 140), fa_center);
-                    body_text(320, 300, "Space: wave to your friend    You waved " + string(_n.waves_out) + "    Your friend waved " + string(_n.waves_in), _gold, fa_center);
-                    body_text(320, 318, "T: chat with your friend    Esc: leave the room", _hint_col, fa_center);
+                    body_text(320, 300, touch_hint("Space: wave to your friend    You waved " + string(_n.waves_out) + "    ") + ((touch_on() && _n.waves_in == 0) ? "" : "Your friend waved " + string(_n.waves_in)), _gold, fa_center);
+                    body_text(320, 318, touch_hint("T: chat with your friend    Esc: leave the room"), _hint_col, fa_center);
                     break;
                 }
                 if (_n.role == "host")
@@ -402,7 +400,7 @@ switch (state)
                 var _me = (_n.pub_ip != "") ? _n.pub_ip + ":" + string(_n.pub_port) : "unknown";
                 if (array_length(_n.lan_ips) > 0) body_text(320, 278, "Your home address: " + string_join_ext("  or  ", _n.lan_ips), make_colour_rgb(170, 190, 230), fa_center);
                 body_text(320, 296, "Your internet address: " + _me + "    Local port: " + string(_n.lport), make_colour_rgb(170, 190, 230), fa_center);
-                body_text(320, 318, "Esc: leave the room", _hint_col, fa_center);
+                body_text(320, 318, touch_hint("Esc: leave the room"), _hint_col, fa_center);
                 break;
         }
         break;
@@ -628,7 +626,7 @@ switch (state)
                 else
                 {
                     hud_text(320, 140, "WAIT! " + _friend.name + " HAS PAUSED HIS GAME!", 0.55, fa_center, _friend.colour);
-                    body_text(320, 190, "The game carries on when " + _friend.nice + " comes back.    Q: leave the online game", c_white, fa_center);
+                    body_text(320, 190, "The game carries on when " + _friend.nice + " comes back." + touch_hint("    Q: leave the online game"), c_white, fa_center);
                 }
             }
         }

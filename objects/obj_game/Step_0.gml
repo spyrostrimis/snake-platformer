@@ -325,28 +325,28 @@ switch (state)
                     clipboard_set_text(net.code);
                     online_mode = "room";
                 }
-                else if (_pick == 1) { play_sfx(sfx.select); online_ip = ""; keyboard_string = ""; online_mode = "type"; }
+                else if (_pick == 1) { play_sfx(sfx.select); online_ip = ""; online_code = ""; touch_text_set(""); online_mode = "type"; }
                 else if (_pick == 2 && menu_off("JOIN BY IP")) play_sfx(sfx.wrong);
-                else if (_pick == 2) { play_sfx(sfx.select); online_ip = ""; keyboard_string = ""; online_mode = "type_ip"; }
+                else if (_pick == 2) { play_sfx(sfx.select); online_ip = ""; touch_text_set(""); online_mode = "type_ip"; }
                 else if (_menu.back) menu_go(xmas_online_back());
                 break;
 
             case "type_ip":
-                var _t = "";
-                for (var _i = 1; _i <= string_length(keyboard_string) && string_length(_t) < 15; _i++)
+                var _t = "", _typed = touch_text(online_ip);
+                for (var _i = 1; _i <= string_length(_typed) && string_length(_t) < 15; _i++)
                 {
-                    var _c = string_char_at(keyboard_string, _i);
+                    var _c = string_char_at(_typed, _i);
                     if (string_pos(_c, "0123456789.") > 0) _t += _c;
                 }
-                keyboard_string = _t;
+                touch_text_set(_t);
                 online_ip = _t;
-                if (enter_pressed() && string_length(_t) >= 7) { play_sfx(sfx.select); keyboard_string = ""; online_mode = "type"; }
+                if (enter_pressed() && string_length(_t) >= 7) { play_sfx(sfx.select); online_code = ""; touch_text_set(""); online_mode = "type"; }
                 else if (_esc) { play_sfx(sfx.select); online_mode = "menu"; }
                 break;
 
             case "type":
-                online_code = net_clean_code(keyboard_string);
-                keyboard_string = online_code;
+                online_code = net_clean_code(touch_text(online_code));
+                touch_text_set(online_code);
                 if (enter_pressed() && string_length(online_code) == NET_CODE_LEN)
                 {
                     play_sfx(sfx.select);

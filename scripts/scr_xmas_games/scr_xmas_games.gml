@@ -602,7 +602,7 @@ function xmas_games_menu_draw()
             body_text(320, 272, _about, c_white, fa_center);
             if (_join) body_text(320, 294, "Your friend (the host) chooses.", make_colour_rgb(160, 255, 140), fa_center);
             else body_text(320, 294, _online ? "Online with your friend: you choose for both." : "On this PC", _hint, fa_center);
-            if (_online) body_text(320, 312, "T: chat with your friend", _hint, fa_center);
+            if (_online) body_text(320, 312, touch_hint("T: chat with your friend"), _hint, fa_center);
             body_text(320, 330, (_join ? "" : "Left / Right: choose    " + xmas_hint_key("Enter", "A") + ": OK    ") + xmas_hint_key("Esc", "B") + (_online ? ": leave the room, to the main menu" : ": main menu"), _hint, fa_center);
             return;
         }
@@ -655,7 +655,7 @@ function xmas_games_menu_draw()
         if (_online)
         {
             body_text(108, 294, _join ? "Your friend (the host) chooses." : "You choose for both.", make_colour_rgb(160, 255, 140), fa_center);
-            body_text(532, 294, "T: chat with your friend", _hint, fa_center);
+            body_text(532, 294, touch_hint("T: chat with your friend"), _hint, fa_center);
         }
         if (_join) body_text(320, 338, "Up / Down: keyboard or controller    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);
         else body_text(320, 338, "Left / Right: choose    Up / Down: keyboard or controller    " + xmas_hint_key("Enter", "A") + ": play" + (variable_struct_exists(_e, "levels") ? " (1 - " + string(_e.levels) + ": level)" : "") + "    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);

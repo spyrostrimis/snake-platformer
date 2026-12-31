@@ -52,7 +52,8 @@ switch (state)
                 state = "failed";
                 status = "Couldn't connect.";
                 detail = (os_type == os_macosx) ? "Mac: allow this game in System Settings > Privacy & Security > Local Network."
-                    : "A firewall may be blocking the game, or your routers block direct links (CGNAT).";
+                    : (touch_device() ? "Some mobile networks block direct links. Try with both of you on Wi-Fi."
+                    : "A firewall may be blocking the game, or your routers block direct links (CGNAT).");
             }
         }
         else if (role == "join" && offer_found == false && _now - stun_started > 60000)

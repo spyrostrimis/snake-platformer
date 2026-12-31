@@ -521,12 +521,13 @@ function xmas_menu_draw()
         for (var _i = 0; _i < (web_build() ? 1 : 2); _i++)
         {
             var _on = (_i == xmas.pick);
+            touch_item(120, 194 + _i * 32, 520, 226 + _i * 32, _i, xmas.pick);
             hud_text(320, 200 + _i * 32, _where[_i], 0.6, fa_center, menu_off(_where[_i]) ? MENU_GREY : (_on ? (_blink ? c_white : make_colour_rgb(255, 230, 120)) : make_colour_rgb(150, 160, 200)));
             if (_on) for (var _k = -1; _k <= 1; _k += 2) draw_sprite_ext(spr_xmas_ornament, _i, 320 + _k * 222, 203 + _i * 32, 0.8, 0.8, 0, c_white, 1);
         }
         body_text(320, 272, (xmas.pick == 0) ? (menu_off("PLAY ON THIS PC") ? "Not on a phone: each player needs a screen. Play online with a room code." : "Two players on this PC: with one keyboard, or with controllers.") : "Two players on two PCs or phones: host a room, or join your friend's.", _hint, fa_center);
         body_text(320, 300, "Psst... Santa isn't the only one who fits down a chimney.", make_colour_rgb(255, 210, 120), fa_center);
-        body_text(320, 330, "Up / Down: choose    " + xmas_hint_key("Enter", "A") + ": OK    " + xmas_hint_key("Esc", "B") + ": main menu", _hint, fa_center);
+        body_text(320, 330, touch_hint("Up / Down: choose    " + xmas_hint_key("Enter", "A") + ": OK    " + xmas_hint_key("Esc", "B") + ": main menu"), _hint, fa_center);
     }
 }
 
@@ -642,7 +643,7 @@ function xmas_snakes_draw()
         var _enter = (_rows[min(xmas.row, array_length(_rows) - 1)] == "keys") ? "change the keys" : "go on";
         if (_join && _enter == "go on") _enter = "";
         if (_join) body_text(320, 290, "Your friend (the host) goes on when you're both ready.", _green, fa_center);
-        if (_online) body_text(320, 312, "Space: wave (you " + string(net.waves_out) + ", your friend " + string(net.waves_in) + ")    T: chat", _hint, fa_center);
+        if (_online) body_text(320, 312, touch_hint("Space: wave (you " + string(net.waves_out) + ", your friend " + string(net.waves_in) + ")    T: chat"), _hint, fa_center);
         body_text(320, 330, "Up / Down: choose    Left / Right: change    " + ((_enter == "") ? "" : xmas_hint_key("Enter", "A") + ": " + _enter + "    ") + xmas_hint_key("Esc", "B") + (_online ? ": leave the room" : ": back"), _hint, fa_center);
     }
 }

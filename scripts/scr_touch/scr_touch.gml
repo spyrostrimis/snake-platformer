@@ -21,7 +21,7 @@ function touch_init()
     global.touch =
     {
         on: touch_device(),
-        mode: "menu",           // play | paused | menu | tap (a tap anywhere goes on)
+        mode: "menu",           // play | paused | menu | keys (a code to type) | tap (a tap anywhere goes on)
         key: "",                // the menu key tapped this step: ok, back, up, down, left, right, pause, quit, skip
         queue: [],              // the keys still to come, one a step (a tap on a list walks to its item)
         items: [],              // the tappable items the last frame drew (touch_item)
@@ -29,7 +29,8 @@ function touch_init()
         stick: undefined,       // the finger on the stick
         play: touch_no_controls(),
         q_down: false,          // Q is being pressed for the player (see touch_step)
-        typing: "",             // the phone's keyboard is up for this: type (a room code), type_ip, or ""
+        char: "",               // the letter tapped this step, on the keys of a room code or an IP
+        typed: "",              // keyboard_string as the game left it (see touch_text)
     };
     for (var _i = 0; _i < TOUCH_FINGERS; _i++) array_push(global.touch.fingers, { down: false, x: 0, y: 0, x0: 0, y0: 0, t: 0, role: "" });
 }
@@ -92,6 +93,7 @@ function touch_mode()
     switch (state)
     {
         case "play":   return "play";
+        case "online": return (online_mode == "type" || online_mode == "type_ip") ? "keys" : "menu";
         case "paused": return (net_mode == "" || net_pause_me) ? "paused" : "waiting";
         case "clear":
         case "gameover":
@@ -136,8 +138,6 @@ function touch_buttons(_mode)
             }
             return _b;
         case "menu":
-            // (While the phone's keyboard is up, only what stays above it.)
-            if (touch_typing()) return [{ name: "ok", x: 590, y: 60, r: 30, text: "OK" }, { name: "back", x: 42, y: 34, r: 24, text: "BACK" }];
             // (The title menu is a plain list: its items are tapped themselves.)
             if (state == "title" && menu_page == "main") return [];
             var _m = [{ name: "ok", x: 590, y: 300, r: 30, text: "OK" }, { name: "back", x: 42, y: 34, r: 24, text: "BACK" },
@@ -146,8 +146,50 @@ function touch_buttons(_mode)
             if (state != "title" || !array_contains(["solo", "local", "words"], menu_page))
                 array_push(_m, { name: "up", x: 62, y: 256, r: 18, text: "" }, { name: "down", x: 62, y: 324, r: 18, text: "" });
             return _m;
+        case "keys":
+            return [{ name: "ok", x: 594, y: 300, r: 30, text: "OK" }, { name: "del", x: 594, y: 216, r: 26, text: "DELETE" }, { name: "back", x: 42, y: 34, r: 24, text: "BACK" }];
     }
     return [];
+}
+
+/// The keys for typing a room code (only the characters codes use) or an IP: { ch, x, y, w, h },
+/// x and y being the middle (obj_game).
+function touch_keys()
+{
+    var _ip = online_mode == "type_ip";
+    var _chars = _ip ? "123456789.0" : NET_CODE_CHARS;
+    var _cols = _ip ? 3 : 8, _dx = _ip ? 76 : 56, _dy = 48;
+    var _ks = [];
+    for (var _i = 0; _i < string_length(_chars); _i++)
+        array_push(_ks, { ch: string_char_at(_chars, _i + 1), x: 320 + (_i mod _cols - (_cols - 1) / 2) * _dx, y: 170 + (_i div _cols) * _dy, w: _dx - 6, h: _dy - 6 });
+    return _ks;
+}
+
+/// The key at (_x, _y), or "". There are no gaps between them for a thumb to miss.
+function touch_char_at(_x, _y)
+{
+    var _ks = touch_keys();
+    for (var _i = 0; _i < array_length(_ks); _i++)
+        if (abs(_x - _ks[_i].x) <= _ks[_i].w / 2 + 3 && abs(_y - _ks[_i].y) <= _ks[_i].h / 2 + 3) return _ks[_i].ch;
+    return "";
+}
+
+/// The text being typed: _now is what there is so far. From the keyboard, or from the keys on the
+/// screen. (keyboard_string alone won't do: a phone need not keep what is written to it.)
+function touch_text(_now)
+{
+    var _t = global.touch;
+    if (!_t.on) return keyboard_string;
+    if (_t.char != "") return _now + _t.char;
+    if (_t.key == "del") return string_copy(_now, 1, string_length(_now) - 1);
+    return (keyboard_string != _t.typed) ? keyboard_string : _now;
+}
+
+/// Leaves the text, tidied up, for the next step.
+function touch_text_set(_text)
+{
+    keyboard_string = _text;
+    global.touch.typed = keyboard_string;
 }
 
 /// The name of the button at (_x, _y), or "". A little bigger than it looks, for thumbs.
@@ -191,7 +233,12 @@ function touch_land(_f, _d)
     }
     if (_b != "") { _t.key = _b; return; }
     if (_t.mode == "tap") { _t.key = "ok"; return; }
-    if (_t.typing != "") { _t.typing = ""; return; }      // (the keyboard was put away: a tap brings it back)
+    if (_t.mode == "keys")
+    {
+        _t.char = touch_char_at(_f.x, _f.y);
+        if (_t.char != "") play_sfx(sfx.select);
+        return;
+    }
     for (var _i = 0; _i < array_length(_t.items); _i++)
     {
         var _it = _t.items[_i];
@@ -200,23 +247,6 @@ function touch_land(_f, _d)
         if (_it.after != "") array_push(_t.queue, _it.after);
         return;
     }
-}
-
-/// True while a room code or an IP is typed on a phone (obj_game).
-function touch_typing() { return touch_device() && state == "online" && (online_mode == "type" || online_mode == "type_ip"); }
-
-/// Shows the phone's own keyboard while a room code or an IP is typed, and puts it away after (obj_game).
-function touch_keyboard()
-{
-    if (!touch_device()) return;
-    var _t = global.touch;
-    var _want = touch_typing() ? online_mode : "";
-    // (An iPhone's Go key isn't Enter: it puts a new line in the text.)
-    if (_want != "" && string_pos("\n", keyboard_string) > 0) _t.key = "ok";
-    if (_want == _t.typing) return;
-    _t.typing = _want;
-    if (_want == "") keyboard_virtual_hide();
-    else keyboard_virtual_show((_want == "type") ? kbv_type_ascii : kbv_type_numbers, kbv_returnkey_go, kbv_autocapitalize_characters, false);
 }
 
 /// Reads the fingers, once a step (obj_game, at the top of its Step).
@@ -229,9 +259,9 @@ function touch_step()
         play_sfx(sfx.select);
     }
     _t.key = "";
+    _t.char = "";
     _t.play = touch_no_controls();
     if (_t.q_down) { keyboard_key_release(ord("Q")); _t.q_down = false; }
-    touch_keyboard();
     if (!_t.on) { _t.queue = []; _t.items = []; return; }
     if (chat_open || note_open) { _t.items = []; return; }
 
@@ -267,8 +297,7 @@ function touch_step()
     _t.items = [];      // (the next frame draws them again)
 
     // Android's own Back button: back in the menus, and pause (or carry on) in a game.
-    // (Not while typing: there it is the keyboard's delete key.)
-    if (os_type == os_android && _t.typing == "" && keyboard_check_pressed(vk_backspace))
+    if (os_type == os_android && keyboard_check_pressed(vk_backspace))
         _t.key = (_mode == "play" || _mode == "paused") ? "pause" : "back";
 
     // The Hiss-mas Games look for the Q key itself to leave a paused game.
@@ -362,6 +391,29 @@ function touch_draw()
         draw_set_colour(c_white);
         draw_circle(_sx, _sy, TOUCH_STICK_R, true);
         draw_circle(_held ? _f.x : _sx, _held ? _f.y : _sy, 17, false);
+    }
+
+    if (_mode == "keys")
+    {
+        var _ks = touch_keys();
+        draw_set_font(font_hud);
+        for (var _i = 0; _i < array_length(_ks); _i++)
+        {
+            var _q = _ks[_i], _hit = false;
+            for (var _k = 0; _k < TOUCH_FINGERS; _k++)
+            {
+                var _g = _t.fingers[_k];
+                if (_g.down && abs(_g.x - _q.x) <= _q.w / 2 + 3 && abs(_g.y - _q.y) <= _q.h / 2 + 3) _hit = true;
+            }
+            draw_set_alpha(_hit ? 0.8 : 0.5);
+            draw_set_colour(_hit ? make_colour_rgb(90, 120, 210) : _edge);
+            draw_roundrect(_q.x - _q.w / 2, _q.y - _q.h / 2, _q.x + _q.w / 2, _q.y + _q.h / 2, false);
+            draw_set_alpha(0.7);
+            draw_set_colour(c_white);
+            draw_roundrect(_q.x - _q.w / 2, _q.y - _q.h / 2, _q.x + _q.w / 2, _q.y + _q.h / 2, true);
+            draw_set_alpha(1);
+            hud_text(_q.x, _q.y - string_height("A") * 0.3, _q.ch, 0.6, fa_center);
+        }
     }
 
     var _bs = touch_buttons(_mode);
