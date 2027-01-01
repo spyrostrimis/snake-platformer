@@ -491,6 +491,10 @@ function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_
             if (winner >= 0 || lap_of(snakes[leader()]) < GIANT_LAP) return;
             _g.awake = true;
             _g.t = 0;
+            // (From now on no more snowballs: those in the air fall apart.)
+            for (var _i = 0; _i < array_length(snows); _i++) spray(snows[_i].x, snows[_i].y, 12, c_white, 2.4, snows[_i].z);
+            snows = [];
+            kids.wind = 0;
             sound("growl");
             chime("howl");
         }

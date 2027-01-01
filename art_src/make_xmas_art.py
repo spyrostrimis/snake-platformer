@@ -1788,6 +1788,26 @@ def icehole(f):
 for f in range(3): save(f"spr_xmas_icehole_{f}", 160, 100, icehole(f))
 
 
+# A seal that looks out of such a hole (the game draws as much of it as is over the water): 0, 1, 2 a grey one (looks, blinks, waves), 3, 4, 5
+# a white pup.
+def seal(f):
+    pup, f = f // 3, f % 3
+    top, low, spot = (("#9fb2d2", "#6f83ab", "#566a94"), ("#ffffff", "#dbe6f6", "#c3d3ea"))[pup]
+    eye = lambda x: f'<path d="M{x - 6} 33 Q{x} 26.6 {x + 6} 33" stroke="#1a1426" stroke-width="3" fill="none" stroke-linecap="round"/>' if f == 2 else (f'<path d="M{x - 6} 32 Q{x} 36.6 {x + 6} 32" stroke="#1a1426" stroke-width="3" fill="none" stroke-linecap="round"/>' if f == 1 else
+        f'<ellipse cx="{x}" cy="31" rx="6.4" ry="7.4" fill="#1a1426"/><circle cx="{x + 2}" cy="27.8" r="2.5" fill="#fff"/><circle cx="{x - 2.2}" cy="34" r="1.3" fill="#fff" opacity="0.8"/>')
+    arm = "M72 62 Q88 52 89 34 Q90 28 84.6 30 Q74 36 68 50 Z" if f == 2 else "M71 64 Q84 68 88 78 Q80 82 68 76 Z"
+    mouth = '<path d="M43.6 47 Q48 55.6 52.4 47 Z" fill="#8a1c38" stroke="#1a1426" stroke-width="1.6" stroke-linejoin="round"/>' if f == 2 else '<path d="M48 43 V46 M41.6 46.4 Q45 50 48 46 Q51 50 54.4 46.4" stroke="#1a1426" stroke-width="2" fill="none" stroke-linecap="round"/>'
+    return f"""<path d="{arm}" fill="{low}" stroke="{INK}" stroke-width="2.8" stroke-linejoin="round"/><path d="M25 64 Q12 68 8 78 Q16 82 28 76 Z" fill="{low}" stroke="{INK}" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M18 84 Q19 64 21 52 Q14 42 18 27 Q25 5 48 5 Q71 5 78 27 Q82 42 75 52 Q77 64 78 84 Z" fill="{low}" stroke="{INK}" stroke-width="2.8" stroke-linejoin="round"/><path d="M21 38 Q19 9 48 7.4 Q77 9 75 38 Q70 20 48 19 Q26 20 21 38 Z" fill="{top}"/>
+    <path d="M30 84 Q30 60 48 59 Q66 60 66 84 Z" fill="{top}" opacity="0.8"/><circle cx="36" cy="13.4" r="2.4" fill="{spot}"/><circle cx="43" cy="10.8" r="1.7" fill="{spot}"/><circle cx="60" cy="13" r="2.2" fill="{spot}"/>
+    {eye(33)}{eye(63)}<circle cx="25.6" cy="42.6" r="4.4" fill="#ff8fa8" opacity="0.6"/><circle cx="70.4" cy="42.6" r="4.4" fill="#ff8fa8" opacity="0.6"/>
+    <ellipse cx="41.4" cy="44" rx="8.6" ry="7" fill="#fff"/><ellipse cx="54.6" cy="44" rx="8.6" ry="7" fill="#fff"/>{mouth}<path d="M42.6 37.4 Q48 34.6 53.4 37.4 Q52 43 48 43.4 Q44 43 42.6 37.4 Z" fill="#1a1426"/><ellipse cx="46.4" cy="38.2" rx="1.8" ry="1" fill="#fff" opacity="0.8"/>
+    <path d="M36 43 L19 40 M36 46 L19 48 M60 43 L77 40 M60 46 L77 48" stroke="{INK}" stroke-width="1.3" stroke-linecap="round" opacity="0.75"/>"""
+
+
+for f in range(6): save(f"spr_xmas_seal_{f}", 96, 84, seal(f))
+
+
 def fan(f):         # a penguin in the stands: 0, 1 for the red hat (sits, cheers), 2, 3 for the green one
     c, up = ("#e2283c", "#2aa552")[f // 2], f % 2
     wings = "M9 24 L1 9 M31 24 L39 9" if up else "M8.6 22 L4 31 M31.4 22 L36 31"

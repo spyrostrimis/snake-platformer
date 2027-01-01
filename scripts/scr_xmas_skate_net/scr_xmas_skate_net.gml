@@ -19,7 +19,7 @@
 /// But a new variable that a step changes and needs again must be in the lists below (XSKATE_SNAKE and so on), or the friend's
 /// PC doesn't hear of it. In both cases raise NET_VERSION (scr_net) and XSKATE_VERSION together, as both copies
 /// must play the same way.
-#macro XSKATE_VERSION 32        // the oldest NET_VERSION that can play it
+#macro XSKATE_VERSION 33        // the oldest NET_VERSION that can play it
 #macro XSKATE_SPARE 1           // steps the friend's keys should be early...
 #macro XSKATE_TUNE 50           // ... and how many steps it looks at that, before it changes how far ahead it plays
 #macro XSKATE_STALL 45          // the most steps the friend's PC plays ahead of the host's news
@@ -42,7 +42,7 @@
 #macro XSKATE_MACHINE "state:e x:f y:f z:f dir:f pace:f t:i turn:f turn_t:i face:i"
 #macro XSKATE_MAN "on:b x:f y:f z:f p:f r:f pace:f slip_t:i face:i note_t:i note:s"
 #macro XSKATE_FAIR "turn:f spin:f lap:i show:f pud_t:i wind:i"
-#macro XSKATE_HOLE "x:f y:f look:i was:i who:i age:i stay:f"
+#macro XSKATE_HOLE "x:f y:f look:i was:i who:i age:i stay:f seal:f"
 #macro XSKATE_MUG "x:f y:f fly:i from:i age:i"
 #macro XSKATE_PUD "x:f y:f z:f from_x:f from_y:f from_z:f to_x:f to_y:f fly:i age:i flip:i"
 #macro XSKATE_KIDS "go:f cd:i who:i wind:i"

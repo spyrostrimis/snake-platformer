@@ -472,6 +472,7 @@
     {"id":{"name":"spr_xmas_rinkrail","path":"sprites/spr_xmas_rinkrail/spr_xmas_rinkrail.yy",},},
     {"id":{"name":"spr_xmas_rock","path":"sprites/spr_xmas_rock/spr_xmas_rock.yy",},},
     {"id":{"name":"spr_xmas_sack","path":"sprites/spr_xmas_sack/spr_xmas_sack.yy",},},
+    {"id":{"name":"spr_xmas_seal","path":"sprites/spr_xmas_seal/spr_xmas_seal.yy",},},
     {"id":{"name":"spr_xmas_shroom","path":"sprites/spr_xmas_shroom/spr_xmas_shroom.yy",},},
     {"id":{"name":"spr_xmas_sign","path":"sprites/spr_xmas_sign/spr_xmas_sign.yy",},},
     {"id":{"name":"spr_xmas_skate","path":"sprites/spr_xmas_skate/spr_xmas_skate.yy",},},

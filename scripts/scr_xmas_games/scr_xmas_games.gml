@@ -129,7 +129,7 @@ function xmas_events()
             {
                 var _st = set_uses_pad(_ks) ? "Stick / " : "";
                 return ["To the middle: " + _st + act_text(_ks, "left") + "    To the outside: " + _st + act_text(_ks, "right"),
-                        "Tuck (faster, turns less): " + _st + act_text(_ks, "down"),
+                        "Boost (hold; turns less): " + _st + act_text(_ks, "down"),
                         "Jump, and get out of the snow or the lake: " + act_text(_ks, "jump"),
                         "Grab the snake in front (hold), or take cocoa: " + act_text(_ks, "tongue")];
             },

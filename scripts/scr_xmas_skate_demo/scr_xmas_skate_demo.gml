@@ -20,10 +20,10 @@ function xmas_skate_howto(_first, _me, _level)
     static _all =
     [
         {
-            title: "STEER AND TUCK", at: 0,
+            title: "STEER AND BOOST", at: 0,
             text: ["Your snake follows the rink by itself. Left is always to the middle, the shorter way;",
-                   "right is to the outside. Tuck to go faster, but not in a bend! First after " + string(xmas_skate_levels()[0].laps) + " laps wins."],
-            keys: [_turn, { acts: ["down"], label: ["HOLD: TUCK", "(FASTER)"] }],
+                   "right is to the outside. Boost to go faster, but not in a bend! First after " + string(xmas_skate_levels()[0].laps) + " laps wins."],
+            keys: [_turn, { acts: ["down"], label: ["HOLD: BOOST", "(FASTER)"] }],
         },
         {
             title: "BETWEEN THE RED LINES", at: 0,
@@ -45,14 +45,14 @@ function xmas_skate_howto(_first, _me, _level)
         },
         {
             title: "THE ICE MACHINE", at: 0,
-            text: ["In lap " + string(xmas_skate_levels()[0].machine) + " (lap " + string(xmas_skate_levels()[1].machine) + " on the second rink) it comes in and runs wild. Don't let it hit you!",
+            text: ["In lap " + string(xmas_skate_levels()[0].machine) + " it comes in and runs wild. Don't let it hit you!",
                    "But the ice behind it is smooth: skate there, and you're faster."],
             keys: [_turn],
         },
         {
             title: "HOT COCOA", at: 0,
             text: ["The penguins throw hot cocoa onto the ice, and a shadow shows where. Only your tongue",
-                   "takes it: skate straight at the mug, and shoot. Then you're fast for a moment!"],
+                   "takes it: shoot it into the ring round the mug. Then you're fast for a moment!"],
             keys: [{ acts: ["left", "right"], label: ["STRAIGHT AT", "THE MUG"] }, { acts: ["tongue"], label: ["TAKE THE", "COCOA"] }],
         },
         {
@@ -410,7 +410,7 @@ function HissSkateDemo(_first, _me, _page, _level) : HissSkate(_first, _level) c
     static hole = function(_along, _r, _look)
     {
         var _at = place(_along, _r);
-        array_push(holes, { x: _at[0], y: _at[1], look: _look, was: 0, who: 0, age: 100, stay: 9999 });
+        array_push(holes, { x: _at[0], y: _at[1], look: _look, was: 0, who: 0, age: 100, stay: 9999, seal: 0 });
     };
 
     /// A mug of cocoa, on the ice or still _fly steps from there.
@@ -475,7 +475,7 @@ function HissSkateDemo(_first, _me, _page, _level) : HissSkate(_first, _level) c
                 break;
 
             case "tuck":
-                hint = (_d < -190) ? "THE SAME SPEED..." : "HOLD THE TUCK KEY: FASTER!";
+                hint = (_d < -190) ? "THE SAME SPEED..." : "HOLD THE BOOST KEY: FASTER!";
                 if (_d < -190) glide(_p, _c, 186);
                 _c.down = _d >= -190;
                 if (_d > 290) over(1);
@@ -483,7 +483,7 @@ function HissSkateDemo(_first, _me, _page, _level) : HissSkate(_first, _level) c
 
             case "wide":
                 // (Both snakes steer to the middle from the same place; the tucked one gets there much later.)
-                hint = (_d < 260) ? "TUCKED INTO THE BEND..." : "... YOU HARDLY TURN!";
+                hint = (_d < 260) ? "BOOST INTO THE BEND..." : "... YOU HARDLY TURN!";
                 _c.down = true;
                 if (_d > 235) _c.left = true;
                 if (_d > 520) over(1);
