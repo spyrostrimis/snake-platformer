@@ -90,7 +90,8 @@ function HissHowTo(_name, _pages, _demo) constructor
 
         draw_window();
         var _online = obj_game.net_mode != "";
-        for (var _i = 0; _i < 2; _i++) if (!_online || _i == obj_game.my_pid) draw_keys(_i, _pg.keys);
+        for (var _i = 0; _i < 2; _i++) if (_online ? _i == obj_game.my_pid : (_i == 0 || !xmas_cpu_on())) draw_keys(_i, _pg.keys);
+        if (xmas_cpu_on()) xmas_cpu_draw_side();
 
         for (var _i = 0; _i < array_length(_pg.text); _i++) body_text(320, HOWTO_Y + HOWTO_H + 6 + _i * 15, _pg.text[_i], c_white, fa_center);
 
@@ -169,7 +170,7 @@ function HissHowTo(_name, _pages, _demo) constructor
         var _online = obj_game.net_mode != "";
         if (set_uses_pad((_online || _pid == 0) ? "p1" : "p2")) return true;
         var _first = xmas_first_snake();
-        return !_online && ((_pid == 0) ? _first : 1 - _first) == 1 && !set_uses_pad((_pid == 0) ? "p2" : "p1");
+        return !_online && !xmas_cpu_on() && ((_pid == 0) ? _first : 1 - _first) == 1 && !set_uses_pad((_pid == 0) ? "p2" : "p1");
     };
 
     /// The controller of player _pid (key set _ks), with the buttons for this page lit, and under it what they do.

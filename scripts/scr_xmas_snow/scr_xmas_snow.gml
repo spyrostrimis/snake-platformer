@@ -1,5 +1,5 @@
-/// BEST SERVED COLD: the snowball duel of the HISS-MAS GAMES (see scr_xmas_games), for two snakes on one PC, or
-/// online (see scr_xmas_snow_net), on one screen, with a net between them, like tennis.
+/// BEST SERVED COLD: the snowball duel of the HISS-MAS GAMES (see scr_xmas_games), for two snakes on one PC,
+/// online (see scr_xmas_snow_net) or against the computer (see scr_xmas_snow_cpu), on one screen, with a net between them, like tennis.
 ///
 /// Behind each snake stands a machine: a basket of net that goes up and down a mast, and over them a crate full of
 /// snow on a rail, with two doors under it that only a plank keeps shut. A snowball in the basket turns its ring a
@@ -59,7 +59,7 @@ function xmas_snow_start(_learn = false)
 {
     with (obj_game)
     {
-        xmas.duel = new HissSnow(character);
+        xmas.duel = xmas_cpu_on() ? new HissSnowCpu(character, xmas.cpu) : new HissSnow(character);
         if (_learn) xmas.duel.howto = xmas_snow_howto(character, 0);
         state = "xsnow";
         xmas_games_music();
@@ -82,7 +82,7 @@ function xmas_snow_step(_menu, _pause)
 /// Draws the duel over the whole screen (obj_game's Draw GUI, 640 x 360).
 function xmas_snow_draw() { if (!xmas_howto_draw(obj_game.xmas.duel)) obj_game.xmas.duel.draw(); }
 
-/// A duel. _first: player 1's snake (0 Peto, 1 Sockee), on the left.
+/// A duel. _first: player 1's snake (0 Peto, 1 Sockee), on the left. (Against the computer the other one is Veto.)
 function HissSnow(_first) : HissEvent() constructor
 {
     text_size = 1;              // how big the snakes' names and words are
@@ -95,6 +95,7 @@ function HissSnow(_first) : HissEvent() constructor
     chunks = [];                // the falling snow of the end: { x, y, vx, vy, r }
     halves = [];                // the broken plank: { x, y, vx, vy, ang, turn, left }
     net = { t: 0, y: 0, dir: 1 };       // the net in the middle swings: steps left, where it was hit, which way
+    goal_text = "Fill the basket behind your rival with snowballs, and guard your own!";
     snakes = [];
     rigs = [];                  // the machine behind each snake
     for (var _i = 0; _i < 2; _i++)
@@ -102,7 +103,7 @@ function HissSnow(_first) : HissEvent() constructor
         var _s = (_i == 0) ? 1 : -1;
         var _p =
         {
-            pid: _i, who: (_i == 0) ? _first : 1 - _first,
+            pid: _i, who: (_i == 0) ? _first : xmas_second_snake(_first),
             side: _s,                               // the way to the net: 1 right, -1 left
             x: SNOW_W / 2 - _s * 230, y: SNOW_FLOOR - 12, vx: 0, vy: 0,
             facing: _s, ground: true, coyote: 0, buffer: 0, blink: 0,
@@ -138,6 +139,7 @@ function HissSnow(_first) : HissEvent() constructor
 
     static chime = function(_name) { xmas_sfx(_name); };
     static award = function(_who) { xmas_games_won(_who); };
+    static tally = function() { return undefined; };     // the score on the results, if it isn't Peto's and Sockee's cups
 
     static tell = function(_p, _text, _col = c_white, _time = 60) { _p.note = _text; _p.note_t = _time; _p.note_col = _col; };
 
@@ -679,7 +681,7 @@ function HissSnow(_first) : HissEvent() constructor
             draw_set_colour(c_white);
             draw_ready();
             hud_text(320, 122, "BEST SERVED COLD", 0.55, fa_center, make_colour_rgb(160, 255, 200));
-            body_text(320, 226, "Fill the basket behind your rival with snowballs, and guard your own!", c_white, fa_center);
+            body_text(320, 226, goal_text, c_white, fa_center);
         }
         else if (drop_t > 60) xmas_rainbow_text(320, 96, "SNOWED UNDER!", 1.1);
     };
@@ -964,7 +966,7 @@ function HissSnow(_first) : HissEvent() constructor
         if (_q <= 0) return;
         // The hat pops out once it's all down, and wiggles: somebody is in there.
         var _top = SNOW_FLOOR + 4 - 74 * _q, _up = clamp((drop_t - 60) / 6, 0, 1);
-        if (_up > 0) draw_sprite_ext(spr_xmas_hat, _p.who, _p.x + 2, _top - 12 * _up + 14 * (1 - _up), _p.facing, 1, (drop_t mod 70 < 24) ? sin(drop_t * 0.9) * 9 : 0, c_white, 1);
+        if (_up > 0) draw_sprite_ext((_p.who == VETO) ? spr_xmas_vetohat : spr_xmas_hat, (_p.who == VETO) ? 0 : _p.who, _p.x + 2, _top - 12 * _up + 14 * (1 - _up), _p.facing, 1, (drop_t mod 70 < 24) ? sin(drop_t * 0.9) * 9 : 0, c_white, 1);
         draw_sprite_ext(spr_xmas_heap, 0, _p.x, SNOW_FLOOR + 4, 0.95 + 0.15 * _q, 0.9 * _q, 0, c_white, 1);
     };
 
@@ -987,7 +989,7 @@ function HissSnow(_first) : HissEvent() constructor
 
     static draw_over = function()
     {
-        if (!draw_results(obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", "REMATCH")) return;
+        if (!draw_results(obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", "REMATCH", tally())) return;
         for (var _i = 0; _i < 2; _i++)
         {
             draw_result(_i, snakes[_i].who, winner == _i, true, string(rigs[1 - _i].n) + " OUT OF " + string(SNOW_FILL));

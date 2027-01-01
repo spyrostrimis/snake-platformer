@@ -8,7 +8,8 @@
 /// state of obj_game's own, with a line in its Step and one in its Draw GUI (see "xrace", the snowboard race in
 /// scr_xmas_race, "xword", the word contest in scr_xmas_word, "xsnow", the snowball duel in scr_xmas_snow,
 /// "xgods", the temple heist in scr_xmas_gods, and "xskate", the ice-skating races in scr_xmas_skate, with the secret hockey match of scr_xmas_hockey). It is a struct made from HissEvent, below. At its end it calls xmas_games_won.
-/// Before it starts it can show how it's played: see scr_xmas_howto.
+/// Before it starts it can show how it's played: see scr_xmas_howto. With cpu: true on its card, Enter first asks who the
+/// rival is, a friend or the computer: see scr_xmas_cpu.
 
 /// The events, in the order of their cards. One without start() isn't ready: its card is a wrapped present.
 function xmas_events()
@@ -68,6 +69,7 @@ function xmas_events()
             name: "BEST SERVED COLD", kind: "Snowball duel", tests: "ACCURACY",
             about: "Serve snowballs over the net into the basket behind your rival. A full one brings the snow down on them!",
             room: XROOM_SNOW,
+            cpu: true,
             start: function() { xmas_snow_start(true); },
             keys: function(_ks)
             {
@@ -174,6 +176,7 @@ function xmas_games_setup()
     xmas.skate_learnt = [];     // the rinks whose pages have been shown since its card
     xmas.contest_last = "";     // the word contest's last word
     xmas.word_won = [];         // the levels of the word contest won since it was started: { at, who }
+    xmas_cpu_setup();
 }
 
 /// The tune of the event that plays now, by obj_game's state ("" if there is none).
@@ -342,6 +345,7 @@ function xmas_games_back()
 {
     with (obj_game)
     {
+        xmas.cpu = 0;
         if (music_id != -1) audio_sound_pitch(music_id, 1);
         play_music("mus_xmas.ogg");     // (an event may have had a song of its own)
         menu_go("xmas_games");
@@ -352,6 +356,7 @@ function xmas_games_back()
 function xmas_pad_missing(_pid)
 {
     if (obj_game.net_mode != "") return _pid == obj_game.my_pid && set_uses_pad("p1") && array_length(gamepads_connected()) == 0;
+    if (_pid == 1 && xmas_cpu_on()) return false;
     return set_uses_pad(control_set(_pid, 2)) && array_length(player_pads(_pid, 2)) == 0;
 }
 
@@ -417,6 +422,7 @@ function xmas_games_menu_step(_menu)
         }
         var _all = xmas_events();
         var _n = array_length(_all);
+        if (xmas.rival_ask) { xmas_rival_step(_menu, _all[xmas.event].start); return; }
         if (_menu.up || _menu.down) { xmas_devices_turn(_menu.down ? 1 : -1); xmas.note_t = 0; play_sfx(sfx.select); }
         else if (_menu.back) { if (_join) net_event({ t: "xback" }); else xmas_page_go("xmas_pick"); }
         else if (_join) return;
@@ -428,6 +434,8 @@ function xmas_games_menu_step(_menu)
             if (variable_struct_exists(_e, "levels")) for (var _i = 0; _i < _e.levels; _i++) if (keyboard_check_pressed(ord("1") + _i)) _level = _i;
             if (_e.name == xmas_skate_card() && xmas_hockey_key()) _level = xmas_skate_races();
             if (_level < 0) return;
+            // (Who is the rival? Player 2's controller only matters after that.)
+            if (!_online && variable_struct_exists(_e, "cpu") && !xmas_pad_missing(0)) { xmas.rival_ask = true; xmas.note_t = 0; play_sfx(sfx.select); return; }
             if (!variable_struct_exists(_e, "start") || xmas_pad_missing(0) || xmas_pad_missing(1) || (_online && (!variable_struct_exists(_e, "room") || xmas_room_old(_e.room)))) { xmas.note_t = 150; play_sfx(sfx.wrong); return; }
             xmas_sfx("jingle");
             if (_online) xmas_room_play(_e.room, _level); else _e.start(_level);
@@ -667,5 +675,6 @@ function xmas_games_menu_draw()
             hud_text(306, 60, "PETO " + string(xmas.medals[0]), 0.34, fa_right, snakes[0].colour);
             hud_text(334, 60, string(xmas.medals[1]) + " SOCKEE", 0.34, fa_left, snakes[1].colour);
         }
+        if (xmas.rival_ask) xmas_rival_draw(_e.name);
     }
 }

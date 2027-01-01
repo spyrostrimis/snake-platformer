@@ -22,6 +22,7 @@ INK = "#2a1a30"
 DEFS = """
 <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a5a"/><stop offset="1" stop-color="#b8142c"/></linearGradient>
 <linearGradient id="green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd36a"/><stop offset="1" stop-color="#12753a"/></linearGradient>
+<linearGradient id="coal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5078"/><stop offset="1" stop-color="#191226"/></linearGradient>
 <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a0"/><stop offset="1" stop-color="#e59a12"/></linearGradient>
 <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#bcd8f4"/></linearGradient>
 <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8f6ff"/><stop offset="1" stop-color="#5fb4e6"/></linearGradient>
@@ -54,6 +55,44 @@ def hat(col, w=1.0):
 
 save("spr_xmas_hat_0", 44, 30, hat("red"))
 save("spr_xmas_hat_1", 44, 30, hat("green"))
+
+
+# ---------- Veto, Peto's bad eldest cousin: the snake the computer plays (see scr_xmas_cpu) ----------
+# The family's head (that of make_art.js), but violet, with a scar, a fang, a gray goatee, a look that kills, and a black hat.
+# 64 x 58, its middle at (32, 36). 0 as ever, 1 blinks, 2 mouth open, 3 hurt.
+VETO = dict(skin="#9a4fd0", dark="#3c1160", spot="#6a2aa0", belly="#d8c6e6")
+
+
+def vetohat():
+    return f"""<path d="M7 22 Q8 5 21 3 Q33 3 38 15 L35 17 Q29 11 26 12 Q31 16 31 22 Z" fill="url(#coal)" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M12 17 Q14 8 21 6" stroke="#c8b8ff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.6"/>
+    <rect x="3" y="19" width="32" height="8.5" rx="4.2" fill="#8c86a4" stroke="{INK}" stroke-width="1.8"/><path d="M7 21.6 H30" stroke="#c4bfd8" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M37 11 L38.6 15 L43 14.6 L40.4 18 L43 21.4 L38.6 21 L37 25 L35.4 21 L31 21.4 L33.6 18 L31 14.6 L35.4 15 Z" fill="#c8c4dc" stroke="{INK}" stroke-width="1.4" stroke-linejoin="round"/>"""
+
+
+def veto(f):
+    v, eye = VETO, ""
+    if f == 1: eye = '<path d="M18.5 15 q5.5 3.6 11 0" stroke="#1c0630" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+    elif f == 3: eye = '<path d="M20 10.5 L28 18.5 M28 10.5 L20 18.5" stroke="#1c0630" stroke-width="2.6" stroke-linecap="round"/>'
+    else: eye = '<ellipse cx="24" cy="14.5" rx="6.4" ry="6.8" fill="#ffe14a" stroke="#1c0630" stroke-width="1.6"/><ellipse cx="26.2" cy="15.4" rx="1.7" ry="4.2" fill="#1c0630"/><circle cx="22" cy="17" r="1.1" fill="#fff8c8"/>'
+    # (The brow: down over the eye, towards the nose.)
+    brow = '<path d="M14.8 9.4 L32.4 16.4 L32 11.8 L17 6 Z" fill="#3c1160" stroke="#1c0630" stroke-width="1.2" stroke-linejoin="round"/>'
+    if f == 2: mouth = f'<path d="M28 23 L41 17.6 L41 31 Z" fill="#7a0f1c" stroke="{v["dark"]}" stroke-width="1.5" stroke-linejoin="round"/><path d="M33.6 20.8 L35.4 25.2 L37 19.4 Z" fill="#fff" stroke="#1c0630" stroke-width="0.7"/>'
+    elif f == 3: mouth = '<path d="M30 27 q2 -2 4 0 q2 2 4 0" stroke="#1c0630" stroke-width="1.6" fill="none"/>'
+    else: mouth = '<path d="M27.6 25.4 Q33 27.6 38.6 21.6" stroke="#1c0630" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M32 26.2 L33.6 30.4 L35.4 25 Z" fill="#fff" stroke="#1c0630" stroke-width="0.8" stroke-linejoin="round"/>'
+    return f"""<g transform="translate(11 18)"><path d="M24 30 Q24 37 29.6 39.6 Q29.4 36.8 31.4 36.6 Q34.4 34 33.4 29 Z" fill="#c9c6d6" stroke="#4a4260" stroke-width="1.2" stroke-linejoin="round"/><path d="M27.4 31.6 Q27.6 35 29 36.8" stroke="#8c86a4" stroke-width="1.1" fill="none"/>
+    <ellipse cx="17" cy="21" rx="15" ry="12.5" fill="{v['skin']}" stroke="{v['dark']}" stroke-width="2"/>
+    <ellipse cx="29" cy="23" rx="10" ry="8" fill="{v['skin']}" stroke="{v['dark']}" stroke-width="2"/>
+    <ellipse cx="22" cy="23" rx="15" ry="9" fill="{v['skin']}"/><ellipse cx="22" cy="29" rx="13" ry="4.5" fill="{v['belly']}"/>
+    <circle cx="9.6" cy="22" r="2.6" fill="{v['spot']}"/><circle cx="14" cy="16" r="2" fill="{v['spot']}"/><circle cx="36" cy="20" r="1" fill="#1c0630"/>
+    {eye}<path d="M17.4 18.6 L21.6 25.6 M17.6 22.8 L20.6 21 M19.4 25.4 L22.2 23.6" stroke="#f0d8ff" stroke-width="1.3" stroke-linecap="round"/>{mouth}</g>
+    <g transform="translate(31.5 18.6) rotate(8) scale(0.78) translate(-22 -15)">{vetohat()}</g><g transform="translate(11 18)">{brow if f in (0, 2) else ""}</g>"""
+
+
+for f in range(4): save(f"spr_xmas_veto_{f}", 64, 62, veto(f))
+save("spr_xmas_vetobody_0", 24, 24, f'<circle cx="12" cy="12" r="10" fill="{VETO["skin"]}" stroke="{VETO["dark"]}" stroke-width="2"/><path d="M3 15 Q12 22 21 15 L20 19 Q12 24 4 19 Z" fill="{VETO["belly"]}"/><path d="M8 3.4 L12 11 L16 3.4 Q12 1.6 8 3.4 Z" fill="{VETO["spot"]}"/><path d="M4.8 9 q0.8 -2 2.2 -3" stroke="#e6c4ff" stroke-width="1.5" fill="none" stroke-linecap="round"/>')
+save("spr_xmas_vetotail_0", 18, 18, f'<circle cx="9" cy="9" r="6.5" fill="{VETO["spot"]}" stroke="{VETO["dark"]}" stroke-width="2"/><circle cx="7" cy="7" r="1.6" fill="{VETO["skin"]}"/>')
+save("spr_xmas_vetohat_0", 44, 30, vetohat())
 
 # ---------- Ground: 11 tiles of snow on blue frozen earth (the same places as every level tileset) ----------
 def tileset(kind):
