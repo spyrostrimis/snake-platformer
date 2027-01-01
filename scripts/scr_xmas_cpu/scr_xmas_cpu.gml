@@ -1,7 +1,7 @@
 /// THE COMPUTER'S SNAKE in the HISS-MAS GAMES: Ari, Peto's bad eldest cousin, for who has nobody to play with. This is what every
 /// game needs for that: his looks, the page that asks who the rival is, and how good he is. How he plays is in a script of each
 /// game's own (scr_xmas_snow_cpu, the snowball duel; scr_xmas_race_cpu, the snowboard race; scr_xmas_skate_cpu, the skating;
-/// scr_xmas_hockey_cpu, the hockey match).
+/// scr_xmas_hockey_cpu, the hockey match; scr_xmas_word_cpu, the word contest).
 ///
 /// He is player 2, and a snake like the others (obj_game.xmas.snakes[ARI]), with the same keys: a game only has to ask him for them
 /// instead of a player. So he can't do anything a player can't. Better only means: quicker, and with fewer mistakes.

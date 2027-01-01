@@ -1,5 +1,5 @@
 /// LETTER HISS-TERIA: the word contest of the HISS-MAS GAMES (see scr_xmas_games), for two snakes on
-/// one PC, or online (see scr_xmas_word_net), on one screen, like Bubble Bobble: platforms to jump on, and letters that come and go.
+/// one PC, or online (see scr_xmas_word_net), or for one against the computer (see scr_xmas_word_cpu), on one screen, like Bubble Bobble: platforms to jump on, and letters that come and go.
 ///
 /// Both snakes look for the same hidden word. Each has its own copy of it at its side of the screen,
 /// and fills it with the letters it takes, with its body or its tongue; the first with the whole word
@@ -233,6 +233,7 @@ function xmas_word_start(_at = 0, _fresh = true)
     {
         if (_fresh) xmas.word_won = [];
         xmas.contest = new HissWord(character, _at, xmas_word_pick(_at));
+        if (xmas_cpu_on()) xmas_word_cpu_join(xmas.contest, xmas.cpu);
         xmas.contest.howto = xmas_word_howto(character, 0, _at, _fresh);
         state = "xword";
         xmas_games_music();
@@ -252,7 +253,7 @@ function xmas_word_free()
     obj_game.xmas.contest = undefined;
 }
 
-/// How many levels snake _who (0 Peto, 1 Sockee) has won since the first one played.
+/// How many levels snake _who (0 Peto, 1 Sockee, ARI) has won since the first one played.
 function xmas_word_wins(_who)
 {
     var _n = 0, _won = obj_game.xmas.word_won;
@@ -260,12 +261,15 @@ function xmas_word_wins(_who)
     return _n;
 }
 
+/// The two snakes of the contest, as they're named in the score: Peto and Sockee, or the player's and Ari.
+function xmas_word_pair() { return xmas_cpu_on() ? [obj_game.character, ARI] : [0, 1]; }
+
 /// The Wordsolver Champion: the snake with the most levels, or with as many each (which only happens if they didn't
 /// start with level 1), the one that won the last level.
 function xmas_word_champion()
 {
-    var _a = xmas_word_wins(0), _b = xmas_word_wins(1);
-    return (_a == _b) ? array_last(obj_game.xmas.word_won).who : ((_a > _b) ? 0 : 1);
+    var _pair = xmas_word_pair(), _a = xmas_word_wins(_pair[0]), _b = xmas_word_wins(_pair[1]);
+    return (_a == _b) ? array_last(obj_game.xmas.word_won).who : _pair[(_a > _b) ? 0 : 1];
 }
 
 /// One step of the state "xword" (obj_game). _pause: P, Esc or Start was pressed.
@@ -388,7 +392,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
         var _s = (_i == 0) ? 1 : -1;
         var _p =
         {
-            pid: _i, who: (_i == 0) ? _first : 1 - _first,
+            pid: _i, who: (_i == 0) ? _first : xmas_second_snake(_first),
             x: (_i == 0) ? wall_l + 60 : wall_r - 60, y: floor_y - 12, vx: 0, vy: 0,
             facing: _s, ground: true, coyote: 0, buffer: 0,
             tongue_t: 0, tongue_len: 0, tongue_max: WORD_TONGUE, blink: 0, honey_t: 0, honey_cd: 0,
@@ -2257,7 +2261,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             _by += 6;
         }
         // (What it says takes the place of its P1 / P2.)
-        var _side = max(50 * zoom, string_length(_p.note) * text_size(5.4));
+        var _side = max(50 * zoom, string_length(_p.note) * text_size(6));
         if (_p.note_t > 0) hud_text(clamp(_p.x, wall_l + _side, wall_r - _side), max(roof + 2, _p.y - 48 * lerp(1, zoom, 0.4)), _p.note, text_size(0.42), fa_center, _p.note_col, min(1, _p.note_t / 15));
         else hud_text(_p.x, max(roof + 2, _p.y - 42 * lerp(1, zoom, 0.4)), label(_p.pid), text_size(0.3), fa_center, _sn.colour);
     };
@@ -2278,7 +2282,8 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
 
     static draw_over = function()
     {
-        var _score = "LEVELS WON:  PETO " + string(xmas_word_wins(0)) + " - " + string(xmas_word_wins(1)) + " SOCKEE";
+        var _pair = xmas_word_pair(), _names = obj_game.xmas.snakes;
+        var _score = "LEVELS WON:  " + _names[_pair[0]].name + " " + string(xmas_word_wins(_pair[0])) + " - " + string(xmas_word_wins(_pair[1])) + " " + _names[_pair[1]].name;
         if (!draw_results(obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", is_last() ? "AND THE CHAMPION IS..." : "LEVEL " + string(level_at + 2), _score, !is_last())) return;
         for (var _i = 0; _i < 2; _i++)
         {
@@ -2293,7 +2298,7 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
     /// other one below it, and who won which level.
     static draw_champion = function()
     {
-        var _c1 = make_colour_rgb(14, 10, 48), _c2 = make_colour_rgb(74, 34, 104), _snakes = obj_game.xmas.snakes, _t = crown_t - CROWN_ROLL;
+        var _c1 = make_colour_rgb(14, 10, 48), _c2 = make_colour_rgb(74, 34, 104), _snakes = obj_game.xmas.snakes, _pair = xmas_word_pair(), _t = crown_t - CROWN_ROLL;
         draw_rectangle_colour(0, 0, 640, 360, _c1, _c1, _c2, _c2, false);
         draw_set_colour(c_white);
         if (_t < 0)
@@ -2305,14 +2310,14 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             hud_text(320, 126, "IS...", 0.6, fa_center, make_colour_rgb(190, 210, 255));
             for (var _i = 0; _i < 2; _i++)
             {
-                var _x = 220 + _i * 200, _on = _lit == _i;
+                var _x = 220 + _i * 200, _on = _lit == _i, _sn = _snakes[_pair[_i]];
                 if (_on) champion_light(_x, 236, 70);
-                draw_sprite_ext(_snakes[_i].head, 0, _x + random_range(-1, 1), 236, (1 - _i * 2) * 2.4, 2.4, 0, _on ? c_white : make_colour_rgb(80, 74, 120), 1);
-                hud_text(_x, 290, _snakes[_i].name, 0.5, fa_center, _on ? _snakes[_i].colour : make_colour_rgb(110, 104, 150));
+                draw_sprite_ext(_sn.head, 0, _x + random_range(-1, 1), 236, (1 - _i * 2) * 2.4, 2.4, 0, _on ? c_white : make_colour_rgb(80, 74, 120), 1);
+                hud_text(_x, 290, _sn.name, 0.5, fa_center, _on ? _sn.colour : make_colour_rgb(110, 104, 150));
             }
             return;
         }
-        var _who = xmas_word_champion(), _best = _snakes[_who], _other = _snakes[1 - _who], _in = min(1, _t / 14);
+        var _who = xmas_word_champion(), _best = _snakes[_who], _other = _snakes[(_who == _pair[0]) ? _pair[1] : _pair[0]], _in = min(1, _t / 14);
         // Rays of light behind it, turning slowly.
         gpu_set_blendmode(bm_add);
         draw_set_colour(make_colour_rgb(255, 190, 80));
@@ -2353,8 +2358,8 @@ function HissWord(_first, _at, _word) : HissEvent() constructor
             hud_text(_x - 15, 293, string(_won[_i].at + 1), 0.36, fa_center, make_colour_rgb(190, 210, 255));
             draw_sprite_ext(_sn.head, (_won[_i].who == _who) ? 2 : 0, _x + 8, 304, 0.8, 0.8, 0, c_white, 1);
         }
-        var _a = xmas_word_wins(0), _b = xmas_word_wins(1);
-        body_text(320, 320, (_a == _b) ? "As many levels each, so the last one decides!" : "Levels won: Peto " + string(_a) + ", Sockee " + string(_b), c_white, fa_center);
+        var _a = xmas_word_wins(_pair[0]), _b = xmas_word_wins(_pair[1]);
+        body_text(320, 320, (_a == _b) ? "As many levels each, so the last one decides!" : "Levels won: " + _snakes[_pair[0]].nice + " " + string(_a) + ", " + _snakes[_pair[1]].nice + " " + string(_b), c_white, fa_center);
         for (var _i = 0; _i < array_length(bits); _i++)
         {
             var _q = bits[_i];
