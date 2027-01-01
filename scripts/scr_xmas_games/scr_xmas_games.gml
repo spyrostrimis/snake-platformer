@@ -643,7 +643,7 @@ function xmas_games_menu_draw()
             hud_text(320, 230, _e.name, 0.5, fa_center, _gold);
             if (_online && !variable_struct_exists(_e, "room")) body_text(320, 252, "This one is only for two players on one PC, for now.", (xmas.note_t > 0 && (frame div 8) mod 2 == 0) ? c_white : make_colour_rgb(255, 200, 140), fa_center);
             else if (_online && !_join && xmas_room_old(_e.room)) body_text(320, 252, "Your friend's copy of the game is too old for this: send a new one.", make_colour_rgb(255, 200, 140), fa_center);
-            else if (xmas_alone() && !variable_struct_exists(_e, "cpu")) body_text(320, 252, "Ari doesn't play this one: play it online with a friend.", (xmas.note_t > 0 && (frame div 8) mod 2 == 0) ? c_white : make_colour_rgb(255, 200, 140), fa_center);
+            else if (xmas_alone() && !variable_struct_exists(_e, "cpu")) body_text(320, 252, web_build() ? "Ari doesn't play this one: open the site on a computer to play it with a friend." : "Ari doesn't play this one: play it online with a friend.", (xmas.note_t > 0 && (frame div 8) mod 2 == 0) ? c_white : make_colour_rgb(255, 200, 140), fa_center);
             else body_text(320, 252, _e.about, c_white, fa_center);
             for (var _i = 0; _i < 2; _i++)
             {

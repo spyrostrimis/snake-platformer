@@ -514,7 +514,7 @@ function xmas_menu_draw()
         var _blink = (frame div 25) mod 2 == 0;
         xmas_page_back();
         xmas_rainbow_text(320, 30, "CHRISTMAS TIME", 0.85);
-        body_text(320, 70, "Save WINTER WONDERLAND together, or compete in the HISS-MAS GAMES!", c_white, fa_center);
+        body_text(320, 70, (web_build() && touch_device()) ? "Compete in the HISS-MAS GAMES!" : "Save WINTER WONDERLAND together, or compete in the HISS-MAS GAMES!", c_white, fa_center);
         for (var _i = 0; _i < 2; _i++)
         {
             var _s = (_i == 0) ? 2.4 : -2.4;

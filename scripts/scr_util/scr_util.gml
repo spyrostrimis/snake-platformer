@@ -418,16 +418,15 @@ function parallax_for_view()
 
 /// True for a menu's item that can't be chosen on phones and tablets: two players on one screen, and
 /// (for now) joining by IP. There two players play online, with a room code. The browser version has
-/// no online play, so on a phone it has nothing for two players.
+/// no online play, so on a phone it has nothing for two players (but CHRISTMAS TIME against Ari: see xmas_alone).
 function menu_off(_item)
 {
     if (!touch_device()) return false;
     switch (_item)
     {
         case "LOCAL":
-        case "JOIN BY IP":     return true;
-        case "2 PLAYERS":
-        case "CHRISTMAS TIME": return web_build();
+        case "JOIN BY IP": return true;
+        case "2 PLAYERS":  return web_build();
     }
     return false;
 }
