@@ -34,15 +34,16 @@ function xmas_second_snake(_first) { return xmas_cpu_on() ? ARI : 1 - _first; }
 /// The score against him, for the results.
 function xmas_cpu_score() { return "YOU " + string(obj_game.xmas.cpu_won[0]) + " - " + string(obj_game.xmas.cpu_won[1]) + " ARI"; }
 
-/// The lines of the page that asks who the rival is.
+/// The lines of the page that asks who the rival is. (Alone on a phone the first, a friend, isn't there.)
 function xmas_rival_items() { return ["A FRIEND, ON THIS PC", "ARI: EASY", "ARI: NORMAL", "ARI: HARD"]; }
 
 /// One step of that page (obj_game). _card: the game's (see xmas_events).
 function xmas_rival_step(_menu, _card)
 {
     var _n = array_length(xmas_rival_items());
+    if (xmas_alone()) xmas.rival = max(1, xmas.rival);
     if (_menu.back) { xmas.rival_ask = false; play_sfx(sfx.select); }
-    else if (_menu.up || _menu.down) { xmas.rival = (xmas.rival + (_menu.down ? 1 : _n - 1)) mod _n; xmas.note_t = 0; play_sfx(sfx.select); }
+    else if (_menu.up || _menu.down) { xmas.rival = (xmas.rival + (_menu.down ? 1 : _n - 1)) mod _n; if (xmas_alone() && xmas.rival == 0) xmas.rival = _menu.down ? 1 : _n - 1; xmas.note_t = 0; play_sfx(sfx.select); }
     else if (_menu.ok)
     {
         // (He needs no controller.)
@@ -75,8 +76,9 @@ function xmas_rival_draw(_name)
     draw_roundrect_ext(80, 60, 560, 300, 18, 18, false);
     draw_set_colour(c_white);
     hud_text(320, 70, _name, 0.34, fa_center, _hint);
-    xmas_rainbow_text(320, 86, "WHO IS YOUR RIVAL?", 0.62);
-    menu_list(236, 128, xmas_rival_items(), _g.xmas.rival, 27, 0.44);
+    xmas_rainbow_text(320, 86, xmas_alone() ? "HOW GOOD IS ARI?" : "WHO IS YOUR RIVAL?", 0.62);
+    if (xmas_alone()) menu_list(236, 141, ["EASY", "NORMAL", "HARD"], _g.xmas.rival - 1, 27, 0.44);
+    else menu_list(236, 128, xmas_rival_items(), _g.xmas.rival, 27, 0.44);
     // He waits at the right, and laughs when he's chosen; or a friend does, the other snake.
     var _who = _on ? ARI : 1 - xmas_first_snake(), _sn = _g.xmas.snakes[_who], _f = _g.frame, _hop = _on ? abs(sin(_f * 0.12)) * 5 : 0;
     draw_sprite_ext(_sn.head, _on ? ((_f mod 50 < 25) ? 2 : 0) : ((_f mod 150 < 10) ? 1 : 0), 462, 174 - _hop, -1.9, 1.9, 0, c_white, 1);

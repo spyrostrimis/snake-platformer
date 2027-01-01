@@ -710,7 +710,7 @@ function xmas_event_net_paused(_ev, _menu, _pause)
     _ev.paused = net_pause_me || net_pause_peer;
     if (_ev.paused != _was) { if (_ev.paused) audio_pause_all(); else audio_resume_all(); }
     if (!_ev.paused) return false;
-    if (keyboard_check_pressed(ord("Q")) || any_pad_pressed(gp_select))
+    if (keyboard_check_pressed(ord("Q")) || touch_key("quit") || any_pad_pressed(gp_select))
     {
         audio_resume_all();
         xmas_event_net_free();

@@ -425,7 +425,6 @@ function menu_off(_item)
     switch (_item)
     {
         case "LOCAL":
-        case "PLAY ON THIS PC":
         case "JOIN BY IP":     return true;
         case "2 PLAYERS":
         case "CHRISTMAS TIME": return web_build();

@@ -33,7 +33,6 @@ function touch_init()
         stick: undefined,       // the finger on the stick
         tap_t: 1000,            // steps since the stick was last tapped (for a double tap)
         play: touch_no_controls(),
-        q_down: false,          // Q is being pressed for the player (see touch_step)
         char: "",               // the letter tapped this step, on the keys of a room code or an IP
         typed: "",              // keyboard_string as the game left it (see touch_text)
     };
@@ -313,7 +312,6 @@ function touch_step()
     _t.key = "";
     _t.char = "";
     _t.play = touch_no_controls();
-    if (_t.q_down) { keyboard_key_release(ord("Q")); _t.q_down = false; }
     if (!_t.on) { _t.queue = []; _t.items = []; return; }
     if (chat_open || note_open) { _t.items = []; return; }
 
@@ -357,9 +355,6 @@ function touch_step()
     // Android's own Back button: back in the menus, and pause (or carry on) in a game.
     if (os_type == os_android && keyboard_check_pressed(vk_backspace))
         _t.key = (_mode == "play" || _mode == "paused") ? "pause" : "back";
-
-    // The Hiss-mas Games look for the Q key itself to leave a paused game.
-    if (_t.key == "quit" && state != "paused") { keyboard_key_press(ord("Q")); _t.q_down = true; }
 }
 
 /// What a finger that is down does in a game, every step (obj_game).

@@ -61,7 +61,7 @@ function xmas_in_season()
 /// Sets Christmas up. Called by obj_game at the end of its Create event, before the title's level.
 function xmas_init()
 {
-    xmas = { on: xmas_in_season(), ready: false, playing: false, phrase: "", last: "", keep: undefined, pick: menu_off("PLAY ON THIS PC") ? 1 : 0, row: 0, end_t: 0, outro: -1, credits: false };
+    xmas = { on: xmas_in_season(), ready: false, playing: false, phrase: "", last: "", keep: undefined, pick: 0, row: 0, end_t: 0, outro: -1, credits: false };
     xmas_net_init();
     if (xmas.on) xmas_setup();
 }
@@ -470,6 +470,10 @@ function xmas_music_step()
     }
 }
 
+/// True on a phone or a tablet that isn't online: one player, and only the computer to play with (see scr_xmas_cpu).
+/// So no Winter Wonderland, and of the Hiss-mas Games only those with cpu: true.
+function xmas_alone() { return touch_device() && obj_game.net_mode == ""; }
+
 /// The CHRISTMAS TIME page: Up / Down chooses this PC or online, Enter goes on.
 function xmas_menu_step(_menu)
 {
@@ -479,7 +483,6 @@ function xmas_menu_step(_menu)
         // (The browser version has no online play.)
         if (web_build()) xmas.pick = 0;
         if ((_menu.up || _menu.down) && !web_build()) { xmas.pick = 1 - xmas.pick; play_sfx(sfx.select); }
-        else if (_menu.ok && xmas.pick == 0 && menu_off("PLAY ON THIS PC")) play_sfx(sfx.wrong);
         else if (_menu.ok)
         {
             xmas_sfx("jingle");
@@ -517,15 +520,15 @@ function xmas_menu_draw()
             var _s = (_i == 0) ? 2.4 : -2.4;
             draw_sprite_ext(xmas.snakes[_i].head, 0, 250 + _i * 140, 152 - abs(sin(frame * 0.07 + _i * 1.5)) * 8, _s, 2.4, 0, c_white, 1);
         }
-        var _where = [web_build() ? "PLAY HERE" : "PLAY ON THIS PC", "PLAY ONLINE WITH A FRIEND"];
+        var _where = [touch_device() ? "PLAY AGAINST ARI" : (web_build() ? "PLAY HERE" : "PLAY ON THIS PC"), "PLAY ONLINE WITH A FRIEND"];
         for (var _i = 0; _i < (web_build() ? 1 : 2); _i++)
         {
             var _on = (_i == xmas.pick);
             touch_item(120, 194 + _i * 32, 520, 226 + _i * 32, _i, xmas.pick);
-            hud_text(320, 200 + _i * 32, _where[_i], 0.6, fa_center, menu_off(_where[_i]) ? MENU_GREY : (_on ? (_blink ? c_white : make_colour_rgb(255, 230, 120)) : make_colour_rgb(150, 160, 200)));
+            hud_text(320, 200 + _i * 32, _where[_i], 0.6, fa_center, _on ? (_blink ? c_white : make_colour_rgb(255, 230, 120)) : make_colour_rgb(150, 160, 200));
             if (_on) for (var _k = -1; _k <= 1; _k += 2) draw_sprite_ext(spr_xmas_ornament, _i, 320 + _k * 222, 203 + _i * 32, 0.8, 0.8, 0, c_white, 1);
         }
-        body_text(320, 272, (xmas.pick == 0) ? (menu_off("PLAY ON THIS PC") ? "Not on a phone: each player needs a screen. Play online with a room code." : "Two players on this PC: with one keyboard, or with controllers.") : "Two players on two PCs or phones: host a room, or join your friend's.", _hint, fa_center);
+        body_text(320, 272, (xmas.pick == 0) ? (touch_device() ? "You against the computer: Ari, Peto's bad eldest cousin." : "Two players on this PC: with one keyboard, or with controllers.") : "Two players on two PCs or phones: host a room, or join your friend's.", _hint, fa_center);
         body_text(320, 300, "Psst... Santa isn't the only one who fits down a chimney.", make_colour_rgb(255, 210, 120), fa_center);
         body_text(320, 330, touch_hint("Up / Down: choose    " + xmas_hint_key("Enter", "A") + ": OK    " + xmas_hint_key("Esc", "B") + ": main menu"), _hint, fa_center);
     }
@@ -535,6 +538,7 @@ function xmas_menu_draw()
 /// of each player on this PC, and the way to the Controls page.
 function xmas_snakes_rows()
 {
+    if (xmas_alone()) return ["snakes"];
     if (obj_game.net_mode == "") return ["snakes", "p1", "p2", "keys"];
     return xmas_net_joiner() ? ["p1", "keys"] : ["snakes", "p1", "keys"];
 }
@@ -574,7 +578,7 @@ function xmas_snakes_step(_menu)
                 keys_note = "";
                 menu_go("keys");
             }
-            else if (!xmas_net_joiner()) { xmas_sfx("jingle"); xmas_page_go("xmas_pick"); }
+            else if (!xmas_net_joiner()) { xmas_sfx("jingle"); xmas_page_go(xmas_alone() ? "xmas_games" : "xmas_pick"); }
         }
         else if (_menu.back)
         {
@@ -607,16 +611,17 @@ function xmas_snakes_draw()
         var _blink = (frame div 25) mod 2 == 0;
         var _online = net_mode != "", _join = xmas_net_joiner(), _first = xmas_first_snake();
         xmas_page_back();
-        xmas_rainbow_text(320, 26, _online ? "PICK YOUR SNAKE" : "PICK YOUR SNAKES", 0.8);
+        xmas_rainbow_text(320, 26, (_online || xmas_alone()) ? "PICK YOUR SNAKE" : "PICK YOUR SNAKES", 0.8);
         if (_online) xmas_room_draw_link(62);
-        else body_text(320, 62, "Who plays which snake, and with what?", c_white, fa_center);
+        else body_text(320, 62, xmas_alone() ? "Who will teach Ari a lesson?" : "Who plays which snake, and with what?", c_white, fa_center);
         for (var _i = 0; _i < 2; _i++)
         {
             var _mine = !_online || _i == my_pid;
-            var _sn = xmas.snakes[(_i == 0) ? _first : 1 - _first], _x = 180 + _i * 280;
+            var _sn = xmas.snakes[(_i == 0) ? _first : (xmas_alone() ? ARI : 1 - _first)], _x = 180 + _i * 280;
             var _ks = (_online || _i == 0) ? "p1" : "p2";
             draw_sprite_ext(_sn.head, 0, _x, 122 + sin(frame * 0.1 + _i * 3) * 3, 1.9, 1.9, 0, _mine ? c_white : make_colour_rgb(190, 190, 215), 1);
-            hud_text(_x, 152, (_online ? (_mine ? "YOU: " : "FRIEND: ") : "P" + string(_i + 1) + " ") + _sn.name, 0.48, fa_center, _sn.colour);
+            hud_text(_x, 152, (_online ? (_mine ? "YOU: " : "FRIEND: ") : (xmas_alone() ? ((_i == 0) ? "YOU: " : "") : "P" + string(_i + 1) + " ")) + _sn.name, 0.48, fa_center, _sn.colour);
+            if (_i == 1 && xmas_alone()) { body_text(_x, 186, "Peto's bad eldest cousin", _hint, fa_center); continue; }
             if (!_mine) { body_text(_x, 186, "Your friend chooses their own controls.", _hint, fa_center); continue; }
             body_text(_x, 172, "Move: " + act_text(_ks, "left") + ", " + act_text(_ks, "right") + "    Down: " + act_text(_ks, "down"), c_white, fa_center);
             body_text(_x, 188, "Jump: " + act_text(_ks, "jump") + "    Tongue: " + act_text(_ks, "tongue") + "    Parry: " + act_text(_ks, "parry"), c_white, fa_center);
@@ -631,7 +636,7 @@ function xmas_snakes_draw()
             var _on = _i == xmas.row, _y = 240 + _i * 20, _text = "";
             switch (_rows[_i])
             {
-                case "snakes": _text = _online ? "YOUR SNAKE: " + xmas.snakes[_first].name : "SWAP SNAKES"; break;
+                case "snakes": _text = (_online || xmas_alone()) ? "YOUR SNAKE: " + xmas.snakes[_first].name : "SWAP SNAKES"; break;
                 case "keys":   _text = "CHANGE KEYS"; break;
                 default:       _text = (_online ? "PLAY WITH: " : ((_rows[_i] == "p1") ? "PLAYER 1: " : "PLAYER 2: ")) + (set_uses_pad(_rows[_i]) ? "CONTROLLER" : "KEYBOARD");
             }
@@ -644,7 +649,8 @@ function xmas_snakes_draw()
         if (_join && _enter == "go on") _enter = "";
         if (_join) body_text(320, 290, "Your friend (the host) goes on when you're both ready.", _green, fa_center);
         if (_online) body_text(320, 312, touch_hint("Space: wave (you " + string(net.waves_out) + ", your friend " + string(net.waves_in) + ")    T: chat"), _hint, fa_center);
-        body_text(320, 330, "Up / Down: choose    Left / Right: change    " + ((_enter == "") ? "" : xmas_hint_key("Enter", "A") + ": " + _enter + "    ") + xmas_hint_key("Esc", "B") + (_online ? ": leave the room" : ": back"), _hint, fa_center);
+        if (xmas_alone()) body_text(320, 330, "Left / Right: change    OK: go on    BACK: back", _hint, fa_center);
+        else body_text(320, 330, "Up / Down: choose    Left / Right: change    " + ((_enter == "") ? "" : xmas_hint_key("Enter", "A") + ": " + _enter + "    ") + xmas_hint_key("Esc", "B") + (_online ? ": leave the room" : ": back"), _hint, fa_center);
     }
 }
 
@@ -885,7 +891,7 @@ function xmas_credits_step(_menu)
             state = "online";
             online_mode = "room";
         }
-        else menu_go("xmas_pick");
+        else menu_go(xmas_alone() ? "xmas_games" : "xmas_pick");
         play_music("mus_xmas.ogg");
         return true;
     }

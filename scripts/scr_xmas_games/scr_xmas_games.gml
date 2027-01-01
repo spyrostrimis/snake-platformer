@@ -216,7 +216,7 @@ function xmas_event_step(_ev, _menu, _pause, _again, _free)
     var _unplugged = xmas_pad_missing(0) || xmas_pad_missing(1);    // (the event waits for the controller)
     if (_ev.paused)
     {
-        if (keyboard_check_pressed(ord("Q")) || any_pad_pressed(gp_select)) _quit = true;
+        if (keyboard_check_pressed(ord("Q")) || touch_key("quit") || any_pad_pressed(gp_select)) _quit = true;
         else if ((_pause || _menu.ok) && !_unplugged) { _ev.paused = false; audio_resume_all(); }
     }
     else if (_ev.phase == "over")
@@ -425,8 +425,9 @@ function xmas_games_menu_step(_menu)
         var _all = xmas_events();
         var _n = array_length(_all);
         if (xmas.rival_ask) { xmas_rival_step(_menu, _all[xmas.event]); return; }
+        if ((_menu.up || _menu.down) && xmas_alone()) return;
         if (_menu.up || _menu.down) { xmas_devices_turn(_menu.down ? 1 : -1); xmas.note_t = 0; play_sfx(sfx.select); }
-        else if (_menu.back) { if (_join) net_event({ t: "xback" }); else xmas_page_go("xmas_pick"); }
+        else if (_menu.back) { if (_join) net_event({ t: "xback" }); else xmas_page_go(xmas_alone() ? "xmas_snakes" : "xmas_pick"); }
         else if (_join) return;
         else if (_menu.left || _menu.right) { xmas.event = (xmas.event + (_menu.right ? 1 : _n - 1)) mod _n; xmas.note_t = 0; play_sfx(sfx.select); }
         else
@@ -439,7 +440,7 @@ function xmas_games_menu_step(_menu)
             // (Who is the rival? Player 2's controller only matters after that. The hockey match is only for two players.)
             var _hockey = _e.name == xmas_skate_card() && _level == xmas_skate_races();
             if (!_online && !_hockey && variable_struct_exists(_e, "cpu") && !xmas_pad_missing(0)) { xmas.rival_ask = true; xmas.rival_level = _level; xmas.note_t = 0; play_sfx(sfx.select); return; }
-            if (!variable_struct_exists(_e, "start") || xmas_pad_missing(0) || xmas_pad_missing(1) || (_online && (!variable_struct_exists(_e, "room") || xmas_room_old(_e.room)))) { xmas.note_t = 150; play_sfx(sfx.wrong); return; }
+            if (xmas_alone() || !variable_struct_exists(_e, "start") || xmas_pad_missing(0) || xmas_pad_missing(1) || (_online && (!variable_struct_exists(_e, "room") || xmas_room_old(_e.room)))) { xmas.note_t = 150; play_sfx(sfx.wrong); return; }
             xmas_sfx("jingle");
             if (_online) xmas_room_play(_e.room, _level); else _e.start(_level);
         }
@@ -642,14 +643,17 @@ function xmas_games_menu_draw()
             hud_text(320, 230, _e.name, 0.5, fa_center, _gold);
             if (_online && !variable_struct_exists(_e, "room")) body_text(320, 252, "This one is only for two players on one PC, for now.", (xmas.note_t > 0 && (frame div 8) mod 2 == 0) ? c_white : make_colour_rgb(255, 200, 140), fa_center);
             else if (_online && !_join && xmas_room_old(_e.room)) body_text(320, 252, "Your friend's copy of the game is too old for this: send a new one.", make_colour_rgb(255, 200, 140), fa_center);
+            else if (xmas_alone() && !variable_struct_exists(_e, "cpu")) body_text(320, 252, "Ari doesn't play this one: play it online with a friend.", (xmas.note_t > 0 && (frame div 8) mod 2 == 0) ? c_white : make_colour_rgb(255, 200, 140), fa_center);
             else body_text(320, 252, _e.about, c_white, fa_center);
             for (var _i = 0; _i < 2; _i++)
             {
-                // (Online: only this PC's player.)
+                // (Online: only this PC's player. So too alone on a phone.)
                 if (_online && _i != my_pid) continue;
-                var _sn = snakes[(_i == 0) ? _first : 1 - _first], _x = _online ? 320 : 170 + _i * 300;
+                if (xmas_alone() && (_i == 1 || !variable_struct_exists(_e, "cpu"))) continue;
+                var _sn = snakes[(_i == 0) ? _first : 1 - _first], _x = (_online || xmas_alone()) ? 320 : 170 + _i * 300;
                 var _ks = (_online || _i == 0) ? "p1" : "p2", _lines = _e.keys(_ks);
-                hud_text(_x, 268, (_online ? "YOU: " : "P" + string(_i + 1) + " ") + _sn.name + ": " + (set_uses_pad(_ks) ? "CONTROLLER" : "KEYBOARD"), 0.32, fa_center, _sn.colour);
+                if (xmas_alone()) hud_text(_x, 268, "YOU: " + _sn.name, 0.32, fa_center, _sn.colour);
+                else hud_text(_x, 268, (_online ? "YOU: " : "P" + string(_i + 1) + " ") + _sn.name + ": " + (set_uses_pad(_ks) ? "CONTROLLER" : "KEYBOARD"), 0.32, fa_center, _sn.colour);
                 if (xmas_pad_missing(_i))
                 {
                     var _red = (xmas.note_t > 0 && (frame div 8) mod 2 == 0) ? c_white : make_colour_rgb(255, 170, 120);
@@ -671,6 +675,7 @@ function xmas_games_menu_draw()
             body_text(532, 294, touch_hint("T: chat with your friend"), _hint, fa_center);
         }
         if (_join) body_text(320, 338, "Up / Down: keyboard or controller    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);
+        else if (xmas_alone()) body_text(320, 338, "Left / Right: choose    OK: play    BACK: back", _hint, fa_center);
         else body_text(320, 338, "Left / Right: choose    Up / Down: keyboard or controller    " + xmas_hint_key("Enter", "A") + ": play" + (variable_struct_exists(_e, "levels") ? " (1 - " + string(_e.levels) + ": level)" : "") + "    " + xmas_hint_key("Esc", "B") + ": back", _hint, fa_center);
         // Who won how many.
         if (xmas.medals[0] + xmas.medals[1] > 0)
