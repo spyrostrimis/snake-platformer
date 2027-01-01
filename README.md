@@ -204,6 +204,7 @@ The notes and screenshots (`notes_shots/`) stay on your own PC, in the game's sa
 - Split the work by area, so you aren't both editing the same `.gml` file at once.
 - Adding a resource (object, sprite, script) changes `snake_hangman5.yyp`: pull just before, push soon after.
 - Check `git status` before committing: GameMaker sometimes re-saves files you didn't touch.
+- Changed how a snake is drawn? Anything new its Draw event uses goes in `snake_looks_init()` (`scripts/scr_util`), which the one-player partner shares. Then run `python3 art_src/check_partner.py`: it says OK, or what the partner is missing (that would crash the game at the combo spots).
 - Share playable builds as GitHub Releases, not in git.
 - Project notes for Claude Code (and how to edit GameMaker files safely) are in `CLAUDE.md`.
 

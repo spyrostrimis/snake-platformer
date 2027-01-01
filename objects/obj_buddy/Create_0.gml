@@ -1,68 +1,28 @@
 /// The partner, one player only (see scr_buddy): the other snake, delivered in a crate at a
 /// combo spot. obj_crate sets spot (the obj_combo_spot) and skin_id (which snake it is).
-/// It has the snake's own variables (so it's drawn with the snake's own Draw event and the
-/// SNUG-ATTACK / SLINGSHOT code treats it as the other snake) and plays its half by itself.
+/// It has the snake's own variables (snake_looks_init, so it's drawn with the snake's own Draw
+/// event and the SNUG-ATTACK / SLINGSHOT code treats it as the other snake) and plays its half
+/// by itself.
 var _g = obj_game;
 skin = _g.snakes[skin_id];
 owner = _g.pl[0].inst;      // the player's snake
 stats = _g.pl[0];           // what it scores and collects goes to the player
 pid = -1;
 remote = false;
-hidden = false;
+snake_looks_init();         // everything the snake's Draw event needs, and the body (see scr_util)
 hw = 10;
 hh = 12;
-vx = 0;
 vy = -6;                    // it pops out of the crate
 facing = (instance_exists(owner) && owner.x < x) ? -1 : 1;
-on_ground = false;
 hit_wall = 0;
 hit_ceiling = false;
 drop_through = false;
-copter = false;
-ball = false;
-ball_angle = 0;
-boost_t = 0;
 tongue_t = 0;
-tongue_len = 0;
-blink = 0;
-gulp_t = 0;
-invuln = 0;
-image_speed = 0;
 image_index = 0;
-talk = "";
-talk_t = 0;
-honey_t = 0;                // (the snake's Draw reads these: never stuck, never boss-bounced)
-honey_cd = 0;
+honey_cd = 0;               // (never stuck in honey, never boss-bounced)
 boss_safe = noone;
 boss_safe_t = 0;
-bitten_t = 0;
-firehat = false;
-smoke_t = 0;
-// The tail shield: the partner never parries, but the snake's Draw reads these.
-parry_t = 0;
-parry_safe_t = 0;
-parry_flash = 0;
-parry_draw_glow = function() {};
-// A boss's blow's red star: bosses never hit the partner, but the snake's Draw calls this.
-pow_draw = function() {};
-
-// SNUG-ATTACK and THE SLINGSHOT (the same variables as the snake's; see scr_snug, scr_sling).
-snug = "";
-snug_t = 0;
-snug_push = 1;
-snug_hold = -1;
-snug_call = 0;
-snug_cd = 0;
-sling = "";
-sling_t = 0;
-sling_hold = -1;
-sling_call = 0;
-sling_elev = 30;
-sling_side = 1;
-sling_draw = 0;
-sling_level = 1;
-sling_dir = 0;
-sling_cd = 0;
+reset_body();               // (again: it may face the other way)
 
 // Its part of the move: Peto is the bow (SLINGSHOT) or the ball (SNUG-ATTACK); Sockee is the
 // arrow or the C. Where it waits: the C and the bow on the spot; the arrow on the target's
@@ -82,42 +42,6 @@ rolling = false;            // the ball: rolling into the player's C
 shot_check = 0;             // the arrow: when to check again that a shot from the player's bow works
 shot_ok = true;
 explain_frame = 0;
-
-// The body, as the snake's.
-body_len = 5;
-seg_gap = 11;
-segs = [];
-reset_body = function()
-{
-    segs = [];
-    for (var _i = 1; _i <= 14; _i++) array_push(segs, [x - facing * _i * seg_gap, y + 4]);
-};
-reset_body();
-update_body = function()
-{
-    var _px = x - facing * 9;
-    var _py = y + 5;
-    for (var _i = 0; _i < body_len; _i++)
-    {
-        var _s = segs[_i];
-        var _r = (_i == body_len - 1) ? 5 : 8;
-        _s[@ 1] += 2.2;
-        var _t = tile_at(_s[0], _s[1] + _r);
-        if (is_blocking(_t) || (_t == T_ONEWAY && _s[1] + _r - 3 < floor((_s[1] + _r) / TILE) * TILE + 4)) _s[@ 1] = floor((_s[1] + _r) / TILE) * TILE - _r;
-        var _dx = _s[0] - _px;
-        var _dy = _s[1] - _py;
-        var _d = point_distance(0, 0, _dx, _dy);
-        if (_d > seg_gap)
-        {
-            _s[@ 0] = _px + _dx / _d * seg_gap;
-            _s[@ 1] = _py + _dy / _d * seg_gap;
-        }
-        _px = _s[0];
-        _py = _s[1];
-    }
-};
-mouth_x = function() { return x + facing * 17; };
-mouth_y = function() { return y + 6; };
 
 /// Smashes a cracked block or a speed block (the flung ball; see snug_smash_ahead).
 smash = function(_tx, _ty) { obj_game.smash_tile(_tx, _ty, stats); };

@@ -18,6 +18,8 @@
 #macro PARRY_SAFE 12     // ...frames it stays safe after the shield drops, if the shield blocked a hit (0.2 s)...
 #macro PARRY_CD 30       // ...and the wait after the shield drops before the next parry
 
+#macro PARRY_RADIUS 24  // how far from the head the tail shield curls
+
 /// Tile type at grid cell (_tx, _ty). The level's sides are walls; above and below are open.
 function grid_type(_tx, _ty)
 {
@@ -513,4 +515,229 @@ function draw_hit_box(_x, _y, _hw, _hh, _col)
 function setting(_name, _value)
 {
     if (!variable_instance_exists(id, _name)) variable_instance_set(id, _name, _value);
+}
+
+/// Everything a snake's Draw event (obj_player's) reads, for the players' snakes and for the
+/// partner (obj_buddy), which is drawn with that same Draw event but isn't an obj_player. Both
+/// Create events call this, so the partner can't be missing something the Draw needs (that
+/// crashed the game as soon as it hopped out of its crate). So: ANYTHING NEW THE SNAKE'S DRAW
+/// READS OR CALLS IS SET HERE, never in obj_player's Create.
+/// art_src/check_partner.py checks that nothing was forgotten. (skin, stats and pid are set by
+/// each Create itself.)
+function snake_looks_init()
+{
+    vx = 0;
+    vy = 0;
+    facing = 1;
+    on_ground = false;
+    copter = false;         // tail-spin glide (green snake)
+    hidden = false;         // online joiner: fell in a pit, waiting for the host's "come back"
+    boost_t = 0;            // frames left in a boost (C); only a boost hurts creatures
+    invuln = 0;
+    ball = false;
+    ball_angle = 0;
+    tongue_len = 0;
+    blink = 0;
+    gulp_t = 0;             // counts down while a swallowed egg travels down the body
+    honey_t = 0;            // stuck in honey (the monkey's): frames left
+    bitten_t = 0;           // Big Cheese bit its tail: no red dash for this many frames
+    firehat = false;        // hatched from a scorched egg: it wears a firefighter's helmet...
+    smoke_t = 0;            // ...and smokes for this many frames
+    talk = "";              // something the snake says, in a bubble over its head ("THE PATH IS BLOCKED!")
+    talk_t = 0;             // frames the bubble still shows
+    image_speed = 0;
+    parry_t = 0;            // frames since Parry was pressed (0: not parrying); the shield is up after PARRY_WIND
+    parry_safe_t = 0;       // frames of safe time left after the shield dropped
+    parry_flash = 0;        // frames the shield still glows from a block
+
+    // Hit by a boss: a red comic star pops up where the blow landed and goes along with the
+    // snake as it's knocked back, then fades (take_hit sets it, pow_draw draws it, behind the snake).
+    // pow_spikes holds each spike's length, so every star is jagged in its own way.
+    pow_time = 18;          // how long a star lasts
+    pow_t = 0;
+    pow_dx = 0;             // where it is, from the snake's x, y
+    pow_dy = 0;
+    pow_angle = 0;
+    pow_spikes = [];
+
+    /// The degrees the tail shield covers, centred on the way the snake faces: as far round as
+    /// the tail reaches (each piece of body is seg_gap long), all the way round when it's long enough.
+    parry_arc = function()
+    {
+        return min(360, radtodeg(body_len * seg_gap / PARRY_RADIUS));
+    };
+
+    /// True while the tail shield is up (past the wind-up).
+    parry_up = function() { return parry_t > PARRY_WIND; };
+
+    /// Where the tail lies while it's a shield: piece _i (0 = the neck) on the arc round the head.
+    parry_seg_pos = function(_i)
+    {
+        var _arc = parry_arc();
+        var _front = (facing > 0) ? 0 : 180;
+        // The neck starts at the bottom end of the arc and the tail ends at the top end, the arc
+        // centred on the front (a full circle starts behind the head).
+        var _n = body_shown();
+        var _step = _arc / max(1, _n - 1);
+        if (_arc >= 360) _step = 360 / _n;
+        var _a = _front - facing * (_arc / 2 - _step * _i);
+        if (_arc >= 360) _a = _front + 180 - facing * _step * (_i + 0.5);
+        return [x + lengthdir_x(PARRY_RADIUS, _a), y - 4 + lengthdir_y(PARRY_RADIUS, _a)];
+    };
+
+    /// The shield's glow along the tail (brighter just after a block).
+    parry_draw_glow = function()
+    {
+        if (parry_safe_t > 0)
+        {
+            // The safe time after a block: a faint ring that flickers.
+            if ((obj_game.frame div 3) mod 2 == 0) return;
+            draw_set_colour(make_colour_rgb(170, 230, 255));
+            draw_set_alpha(0.45);
+            draw_circle(x, y - 4, PARRY_RADIUS + 4, true);
+            draw_set_alpha(1);
+            draw_set_colour(c_white);
+            return;
+        }
+        if (!parry_up()) return;
+        var _g = obj_game;
+        var _arc = parry_arc();
+        var _front = (facing > 0) ? 0 : 180;
+        var _a1 = (_arc >= 360) ? 0 : _front - _arc / 2;
+        var _a2 = (_arc >= 360) ? 360 : _front + _arc / 2;
+        draw_set_colour((parry_flash > 0) ? c_white : make_colour_rgb(170, 230, 255));
+        draw_set_alpha((parry_flash > 0) ? 0.9 : 0.55);
+        var _r = PARRY_RADIUS + 9;
+        for (var _a = _a1; _a < _a2; _a += 10)
+        {
+            var _b = min(_a + 10, _a2);
+            draw_line_width(x + lengthdir_x(_r, _a), y - 4 + lengthdir_y(_r, _a), x + lengthdir_x(_r, _b), y - 4 + lengthdir_y(_r, _b), 2);
+        }
+        draw_set_alpha(1);
+        draw_set_colour(c_white);
+    };
+
+    // ---------- SNUG-ATTACK (two players): Sockee catches, Peto is the ball ----------
+    // See scr_snug.
+    snug = "";              // "" | call | snug | hold | fling (Sockee) | caught | fired (Peto)
+    snug_t = 0;             // frames in the current state
+    snug_push = 1;          // the way Peto's ball was rolling when Sockee caught it (-1 or 1)
+    snug_hold = -1;         // Sockee: frames Roll + Tongue have been held (-1: not counting)
+    snug_call = 0;          // Sockee: frames the "SNUG!" call still shows
+    snug_cd = 0;            // a short wait after the move before the next one
+
+    // ---------- THE SLINGSHOT (two players): Peto is the bow, Sockee the arrow ----------
+    // See scr_sling.
+    sling = "";             // "" | call | bow | loose (Peto) | nocked | flying (Sockee)
+    sling_t = 0;            // frames in the current state
+    sling_hold = -1;        // Peto: frames Roll + Tongue have been held (-1: not counting)
+    sling_call = 0;         // Peto: frames the "SLING!" call still shows
+    sling_elev = 30;        // Peto: the aim, degrees above flat
+    sling_side = 1;         // Peto: the side the bow shoots to (at first back towards Sockee), -1 or 1
+    sling_draw = 0;         // Peto: frames drawn since Sockee sat in the string
+    sling_level = 1;        // the strength, 1 to 3 (Peto's when he lets go; Sockee's in flight)
+    sling_dir = 0;          // Sockee as the arrow: the way it points, degrees
+    sling_cd = 0;           // a short wait after the move before the next one
+
+    // The body is a little rope: each segment keeps a set distance from the one in front,
+    // falls with gravity and rests on the ground, so it trails, drapes and dangles naturally.
+    // body_len grows with every right letter (the tail shield reaches further round with it), but the
+    // snake never looks longer than BODY_MAX pieces: a long word would make it far too big.
+    body_len = 5;
+    seg_gap = 11;
+    segs = [];
+    body_shown = function() { return min(body_len, BODY_MAX); };
+
+    reset_body = function()
+    {
+        segs = [];
+        for (var _i = 1; _i <= 14; _i++) array_push(segs, [x - facing * _i * seg_gap, y + 4]);
+    };
+    reset_body();
+
+    update_body = function()
+    {
+        var _n = body_shown();
+        // Parrying: the tail lies curled round the head as a shield (afterwards it trails off again
+        // from there, like a rope).
+        // (In the wind-up it swings round, reaching its place just as the shield goes up.)
+        if (parry_t > 0)
+        {
+            var _k = parry_up() ? 1 : 1 / max(1, PARRY_WIND + 1 - parry_t);
+            for (var _i = 0; _i < _n; _i++)
+            {
+                var _sp = parry_seg_pos(_i);
+                var _s = segs[_i];
+                _s[@ 0] = lerp(_s[0], _sp[0], _k);
+                _s[@ 1] = lerp(_s[1], _sp[1], _k);
+            }
+            return;
+        }
+        var _px = x - facing * 9;
+        var _py = y + 5;
+        for (var _i = 0; _i < _n; _i++)
+        {
+            var _s = segs[_i];
+            var _r = (_i == _n - 1) ? 5 : 8;
+            _s[@ 1] += copter && _i == _n - 1 ? 0.5 : 2.2;
+            // Rest on solid ground (and on logs, from above).
+            var _t = tile_at(_s[0], _s[1] + _r);
+            if (is_blocking(_t) || (_t == T_ONEWAY && _s[1] + _r - 3 < floor((_s[1] + _r) / TILE) * TILE + 4))
+            {
+                _s[@ 1] = floor((_s[1] + _r) / TILE) * TILE - _r;
+            }
+            // Keep the set distance from the segment in front.
+            var _dx = _s[0] - _px;
+            var _dy = _s[1] - _py;
+            var _d = point_distance(0, 0, _dx, _dy);
+            if (_d > seg_gap)
+            {
+                _s[@ 0] = _px + _dx / _d * seg_gap;
+                _s[@ 1] = _py + _dy / _d * seg_gap;
+            }
+            _px = _s[0];
+            _py = _s[1];
+        }
+    };
+
+    mouth_x = function() { return x + facing * 17; };
+    mouth_y = function() { return y + 6; };
+
+    /// Draws the red comic star of a boss's blow (see pow_at), just behind the snake (its Draw
+    /// event draws it first, even while the snake blinks): it's there at once, big, on the spot of
+    /// the snake that was hit (it goes along as the snake is knocked back), settles, then fades.
+    pow_draw = function()
+    {
+        if (pow_t <= 0 || hidden) return;
+        var _age = pow_time - pow_t;
+        var _scale = (_age < 5) ? lerp(1.3, 1, _age / 5) : 1;
+        var _alpha = min(1, pow_t / 6);
+        var _px = x + pow_dx;
+        var _py = y + pow_dy;
+        var _r = 20 * _scale;
+        var _n = array_length(pow_spikes);
+
+        // Three layers of the same jagged star: a yellow burst, the red star, a white-hot middle.
+        var _layers = [
+            [1.3, 0.62, make_colour_rgb(255, 220, 60)],
+            [1.0, 0.5, make_colour_rgb(230, 30, 30)],
+            [0.38, 0.5, make_colour_rgb(255, 245, 200)],
+        ];
+        for (var _l = 0; _l < array_length(_layers); _l++)
+        {
+            var _out = _r * _layers[_l][0];
+            var _in = _out * _layers[_l][1];
+            var _col = _layers[_l][2];
+            draw_primitive_begin(pr_trianglefan);
+            draw_vertex_colour(_px, _py, _col, _alpha);
+            for (var _i = 0; _i <= _n * 2; _i++)
+            {
+                var _k = _i mod (_n * 2);
+                var _len = (_k mod 2 == 0) ? _out * pow_spikes[_k div 2] : _in;
+                var _a = pow_angle + _k * 180 / _n;
+                draw_vertex_colour(_px + lengthdir_x(_len, _a), _py + lengthdir_y(_len, _a), _col, _alpha);
+            }
+            draw_primitive_end();
+        }
+    };
 }
