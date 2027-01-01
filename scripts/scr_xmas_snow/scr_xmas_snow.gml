@@ -82,7 +82,7 @@ function xmas_snow_step(_menu, _pause)
 /// Draws the duel over the whole screen (obj_game's Draw GUI, 640 x 360).
 function xmas_snow_draw() { if (!xmas_howto_draw(obj_game.xmas.duel)) obj_game.xmas.duel.draw(); }
 
-/// A duel. _first: player 1's snake (0 Peto, 1 Sockee), on the left. (Against the computer the other one is Veto.)
+/// A duel. _first: player 1's snake (0 Peto, 1 Sockee), on the left. (Against the computer the other one is Ari.)
 function HissSnow(_first) : HissEvent() constructor
 {
     text_size = 1;              // how big the snakes' names and words are
@@ -966,7 +966,7 @@ function HissSnow(_first) : HissEvent() constructor
         if (_q <= 0) return;
         // The hat pops out once it's all down, and wiggles: somebody is in there.
         var _top = SNOW_FLOOR + 4 - 74 * _q, _up = clamp((drop_t - 60) / 6, 0, 1);
-        if (_up > 0) draw_sprite_ext((_p.who == VETO) ? spr_xmas_vetohat : spr_xmas_hat, (_p.who == VETO) ? 0 : _p.who, _p.x + 2, _top - 12 * _up + 14 * (1 - _up), _p.facing, 1, (drop_t mod 70 < 24) ? sin(drop_t * 0.9) * 9 : 0, c_white, 1);
+        if (_up > 0) draw_sprite_ext((_p.who == ARI) ? spr_xmas_arihat : spr_xmas_hat, (_p.who == ARI) ? 0 : _p.who, _p.x + 2, _top - 12 * _up + 14 * (1 - _up), _p.facing, 1, (drop_t mod 70 < 24) ? sin(drop_t * 0.9) * 9 : 0, c_white, 1);
         draw_sprite_ext(spr_xmas_heap, 0, _p.x, SNOW_FLOOR + 4, 0.95 + 0.15 * _q, 0.9 * _q, 0, c_white, 1);
     };
 

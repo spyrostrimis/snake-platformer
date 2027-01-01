@@ -57,21 +57,21 @@ save("spr_xmas_hat_0", 44, 30, hat("red"))
 save("spr_xmas_hat_1", 44, 30, hat("green"))
 
 
-# ---------- Veto, Peto's bad eldest cousin: the snake the computer plays (see scr_xmas_cpu) ----------
+# ---------- Ari, Peto's bad eldest cousin: the snake the computer plays (see scr_xmas_cpu) ----------
 # The family's head (that of make_art.js), but violet, with a scar, a fang, a gray goatee, a look that kills, and a black hat.
 # 64 x 58, its middle at (32, 36). 0 as ever, 1 blinks, 2 mouth open, 3 hurt.
-VETO = dict(skin="#9a4fd0", dark="#3c1160", spot="#6a2aa0", belly="#d8c6e6")
+ARI = dict(skin="#9a4fd0", dark="#3c1160", spot="#6a2aa0", belly="#d8c6e6")
 
 
-def vetohat():
+def arihat():
     return f"""<path d="M7 22 Q8 5 21 3 Q33 3 38 15 L35 17 Q29 11 26 12 Q31 16 31 22 Z" fill="url(#coal)" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>
     <path d="M12 17 Q14 8 21 6" stroke="#c8b8ff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.6"/>
     <rect x="3" y="19" width="32" height="8.5" rx="4.2" fill="#8c86a4" stroke="{INK}" stroke-width="1.8"/><path d="M7 21.6 H30" stroke="#c4bfd8" stroke-width="1.8" stroke-linecap="round"/>
     <path d="M37 11 L38.6 15 L43 14.6 L40.4 18 L43 21.4 L38.6 21 L37 25 L35.4 21 L31 21.4 L33.6 18 L31 14.6 L35.4 15 Z" fill="#c8c4dc" stroke="{INK}" stroke-width="1.4" stroke-linejoin="round"/>"""
 
 
-def veto(f):
-    v, eye = VETO, ""
+def ari(f):
+    v, eye = ARI, ""
     if f == 1: eye = '<path d="M18.5 15 q5.5 3.6 11 0" stroke="#1c0630" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
     elif f == 3: eye = '<path d="M20 10.5 L28 18.5 M28 10.5 L20 18.5" stroke="#1c0630" stroke-width="2.6" stroke-linecap="round"/>'
     else: eye = '<ellipse cx="24" cy="14.5" rx="6.4" ry="6.8" fill="#ffe14a" stroke="#1c0630" stroke-width="1.6"/><ellipse cx="26.2" cy="15.4" rx="1.7" ry="4.2" fill="#1c0630"/><circle cx="22" cy="17" r="1.1" fill="#fff8c8"/>'
@@ -86,13 +86,13 @@ def veto(f):
     <ellipse cx="22" cy="23" rx="15" ry="9" fill="{v['skin']}"/><ellipse cx="22" cy="29" rx="13" ry="4.5" fill="{v['belly']}"/>
     <circle cx="9.6" cy="22" r="2.6" fill="{v['spot']}"/><circle cx="14" cy="16" r="2" fill="{v['spot']}"/><circle cx="36" cy="20" r="1" fill="#1c0630"/>
     {eye}<path d="M17.4 18.6 L21.6 25.6 M17.6 22.8 L20.6 21 M19.4 25.4 L22.2 23.6" stroke="#f0d8ff" stroke-width="1.3" stroke-linecap="round"/>{mouth}</g>
-    <g transform="translate(31.5 18.6) rotate(8) scale(0.78) translate(-22 -15)">{vetohat()}</g><g transform="translate(11 18)">{brow if f in (0, 2) else ""}</g>"""
+    <g transform="translate(31.5 18.6) rotate(8) scale(0.78) translate(-22 -15)">{arihat()}</g><g transform="translate(11 18)">{brow if f in (0, 2) else ""}</g>"""
 
 
-for f in range(4): save(f"spr_xmas_veto_{f}", 64, 62, veto(f))
-save("spr_xmas_vetobody_0", 24, 24, f'<circle cx="12" cy="12" r="10" fill="{VETO["skin"]}" stroke="{VETO["dark"]}" stroke-width="2"/><path d="M3 15 Q12 22 21 15 L20 19 Q12 24 4 19 Z" fill="{VETO["belly"]}"/><path d="M8 3.4 L12 11 L16 3.4 Q12 1.6 8 3.4 Z" fill="{VETO["spot"]}"/><path d="M4.8 9 q0.8 -2 2.2 -3" stroke="#e6c4ff" stroke-width="1.5" fill="none" stroke-linecap="round"/>')
-save("spr_xmas_vetotail_0", 18, 18, f'<circle cx="9" cy="9" r="6.5" fill="{VETO["spot"]}" stroke="{VETO["dark"]}" stroke-width="2"/><circle cx="7" cy="7" r="1.6" fill="{VETO["skin"]}"/>')
-save("spr_xmas_vetohat_0", 44, 30, vetohat())
+for f in range(4): save(f"spr_xmas_ari_{f}", 64, 62, ari(f))
+save("spr_xmas_aribody_0", 24, 24, f'<circle cx="12" cy="12" r="10" fill="{ARI["skin"]}" stroke="{ARI["dark"]}" stroke-width="2"/><path d="M3 15 Q12 22 21 15 L20 19 Q12 24 4 19 Z" fill="{ARI["belly"]}"/><path d="M8 3.4 L12 11 L16 3.4 Q12 1.6 8 3.4 Z" fill="{ARI["spot"]}"/><path d="M4.8 9 q0.8 -2 2.2 -3" stroke="#e6c4ff" stroke-width="1.5" fill="none" stroke-linecap="round"/>')
+save("spr_xmas_aritail_0", 18, 18, f'<circle cx="9" cy="9" r="6.5" fill="{ARI["spot"]}" stroke="{ARI["dark"]}" stroke-width="2"/><circle cx="7" cy="7" r="1.6" fill="{ARI["skin"]}"/>')
+save("spr_xmas_arihat_0", 44, 30, arihat())
 
 # ---------- Ground: 11 tiles of snow on blue frozen earth (the same places as every level tileset) ----------
 def tileset(kind):

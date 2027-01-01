@@ -1,4 +1,4 @@
-/// BEST SERVED COLD AGAINST THE COMPUTER: the snowball duel (scr_xmas_snow) with Veto (see scr_xmas_cpu) on the right.
+/// BEST SERVED COLD AGAINST THE COMPUTER: the snowball duel (scr_xmas_snow) with Ari (see scr_xmas_cpu) on the right.
 ///
 /// HissSnowCpu is the ordinary duel. Only player 2's keys come from decide(), which each step looks at the duel as a player would
 /// and says what it presses:
@@ -37,7 +37,7 @@ function HissSnowCpu(_first, _level) : HissSnow(_first) constructor
         ball: undefined, ball_t: 0, sees: false,        // the other snake's snowball, the steps since he knows of it, and if he does anything about it
         block: undefined,                               // how: { x, y (where he meets it), left (steps until then) }
     });
-    goal_text = "Veto, Peto's bad eldest cousin, is after your basket. Bury him before he buries you!";
+    goal_text = "Ari, Peto's bad eldest cousin, is after your basket. Bury him before he buries you!";
 
     controls = function(_p) { return (_p.pid == 0) ? read_controls(0, 1) : decide(_p); };
     key_set = function(_p) { return "p1"; };
@@ -54,7 +54,7 @@ function HissSnowCpu(_first, _level) : HissSnow(_first) constructor
             go: ["PREPARE TO FREEZE!", "LAST ONE IN IS A WORM!", "WATCH AND LEARN!"],
             got: ["TOO EASY!", "HISS HISS HISS!", "IS THAT YOUR BASKET?", "READ IT AND WEEP!"],
             one: ["SAY GOODBYE!", "ONE MORE, LITTLE SNAKE!"],
-            block: ["VETOED!", "DENIED!", "NOT TODAY!"],
+            block: ["ARI-VEDERCI!", "DENIED!", "NOT TODAY!"],
             face: ["RIGHT IN THE FACE!", "SMILE!"],
             net: ["WHO PUT THAT NET THERE?", "BAH!"],
             close: ["THE RING MOVED!", "GRRR!"],
