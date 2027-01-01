@@ -164,9 +164,10 @@ function chat_init()
     chat_pick_i = 0;        // the emoji chosen in it
 }
 
-/// True when chat can be used: online, linked, in the room or a game.
+/// True when chat can be used: online, linked, in the room or a game. (Phones and tablets have no chat.)
 function chat_can()
 {
+    if (touch_device()) return false;
     if (net_mode == "" || net.state != "connected") return false;
     if (state == "online") return online_mode == "room";
     return state == "play" || state == "paused" || state == "clear" || state == "gameover" || state == "victory" || state == "xword" || state == "xrace" || state == "xsnow" || state == "xgods" || state == "xskate";
@@ -206,7 +207,7 @@ function chat_add(_skin, _text)
 /// A message from the friend's game (net_apply_event).
 function chat_receive(_m)
 {
-    if (!is_string(_m)) return;
+    if (!is_string(_m) || touch_device()) return;
     _m = text_clean(_m, CHAT_MAX_LEN, true);
     if (_m == "") return;
     chat_add(chat_skin(false), _m);

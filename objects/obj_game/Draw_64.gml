@@ -75,7 +75,7 @@ switch (state)
                 if (_blink) hud_text(320, 230, touch_hint("PRESS ENTER TO START", "TAP OK TO START"), 0.45, fa_center);
                 if (settings.dev_level > 0) body_text(320, 254, "Starting at level " + string(settings.dev_level + 1) + " (Developer option)", make_colour_rgb(255, 170, 90), fa_center);
                 body_text(320, 274, touch_hint("Move: " + act_text("p1", "left") + ", " + act_text("p1", "right") + "    Jump: " + act_text("p1", "jump"), "Left thumb: move    Right thumb: JUMP, TONGUE, PARRY"), c_white, fa_center);
-                body_text(320, 290, touch_hint("Tongue: " + act_text("p1", "tongue") + "    Roll (hold): " + act_text("p1", "roll") + "    Boost: " + act_text("p1", "boost") + "    Parry: " + act_text("p1", "parry"), "Swipe down and hold: roll    Swipe sideways: boost"), c_white, fa_center);
+                body_text(320, 290, touch_hint("Tongue: " + act_text("p1", "tongue") + "    Roll (hold): " + act_text("p1", "roll") + "    Boost: " + act_text("p1", "boost") + "    Parry: " + act_text("p1", "parry"), "Boost: " + act_text("p1", "boost") + "    Roll: " + act_text("p1", "roll")), c_white, fa_center);
                 body_text(320, 306, touch_hint("In a level:  P pause    F1 back to the checkpoint    F2 restart.  Keys: Options > Controls"), _hint_col, fa_center);
                 body_text(320, 330, touch_hint("Left / Right: choose    Enter: start    Esc: back"), _hint_col, fa_center);
                 break;

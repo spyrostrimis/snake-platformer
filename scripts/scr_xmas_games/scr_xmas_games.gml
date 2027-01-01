@@ -24,7 +24,7 @@ function xmas_events()
             {
                 // (On a controller the left stick always works too.)
                 var _st = set_uses_pad(_ks) ? "Stick / " : "";
-                return ["Turn: " + _st + act_text(_ks, "left") + ", " + act_text(_ks, "right") + "    Tuck (faster): " + _st + act_text(_ks, "down"),
+                return ["Turn: " + _st + act_text(_ks, "left") + ", " + act_text(_ks, "right") + "    Tuck (faster): " + ((touch_on() && _ks == "p1") ? "JUMP + swipe right, hold" : _st + act_text(_ks, "down")),
                         "Jump, and a trick in the air: " + act_text(_ks, "jump"),
                         "Brake, and throw snow behind you: " + act_text(_ks, "parry"),
                         "Use your present: " + act_text(_ks, "tongue")];
@@ -129,7 +129,7 @@ function xmas_events()
             {
                 var _st = set_uses_pad(_ks) ? "Stick / " : "";
                 return ["To the middle: " + _st + act_text(_ks, "left") + "    To the outside: " + _st + act_text(_ks, "right"),
-                        "Boost (hold; turns less): " + _st + act_text(_ks, "down"),
+                        "Boost (hold; turns less): " + ((touch_on() && _ks == "p1") ? "JUMP + swipe right" : _st + act_text(_ks, "down")),
                         "Jump, and get out of the snow or the lake: " + act_text(_ks, "jump"),
                         "Grab the snake in front (hold), or take cocoa: " + act_text(_ks, "tongue")];
             },

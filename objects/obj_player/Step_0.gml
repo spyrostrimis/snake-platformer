@@ -135,7 +135,7 @@ if (_mud)
         if (!variable_global_exists("mud_told"))
         {
             global.mud_told = true;
-            _g.say_here(skin.boost == "up" ? "STUCK IN THE MUD! BOOST (C) TO ROCKET OUT" : "STUCK IN THE MUD! BOOST (C) TO DASH OUT", 170);
+            _g.say_here("STUCK IN THE MUD! " + touch_hint("BOOST (C)", "JUMP + SWIPE " + (skin.boost == "up" ? "UP" : "RIGHT")) + (skin.boost == "up" ? " TO ROCKET OUT" : " TO DASH OUT"), 170);
         }
     }
     if (y - hh > _surface_y + 2)
@@ -163,11 +163,13 @@ was_mud = _mud;
 // The green rocket only launches from the ground; the red dash also works in mid-air.
 if (boost_cd > 0) boost_cd--;
 if (on_ground && boost_t == 0) boost_ready = true;
+// (On a phone the rocket is a swipe up from JUMP, so the snake has just left the ground. It gets as high as from there.)
+if (hop_t > 0) hop_t--;
 // (Under water the green rocket works anywhere: there's no ground to push off in the deep.)
 if ((water_at(x, y) || _mud) && boost_t == 0 && boost_cd == 0) boost_ready = true;
 // (Bitten by Big Cheese, the red dash won't go for a while: just a puff.)
 if (_boost_key && bitten_t > 0 && skin.boost == "dash") { _boost_key = false; _g.burst(x - facing * 14, y, c_white, 3); }
-if (_boost_key && tongue_t == 0 && boost_t == 0 && boost_cd == 0 && boost_ready && (skin.boost != "up" || on_ground || water_at(x, y) || _mud))
+if (_boost_key && tongue_t == 0 && boost_t == 0 && boost_cd == 0 && boost_ready && (skin.boost != "up" || on_ground || hop_t > 0 || water_at(x, y) || _mud))
 {
     boost_ready = false;
     dash_mud = _mud && skin.boost != "up";
@@ -176,7 +178,7 @@ if (_boost_key && tongue_t == 0 && boost_t == 0 && boost_cd == 0 && boost_ready 
         // Straight up, higher than a jump (~170 px: 5 tiles), with no sideways movement.
         boost_t = 36;
         vx = 0;
-        vy = -12.4;
+        vy = (hop_t > 0 && !on_ground) ? -sqrt(max(16, sqr(12.4) - 2 * gravity_pull * max(0, hop_y - y))) : -12.4;
     }
     else
     {
@@ -273,6 +275,7 @@ if (jump_buffer > 0 && coyote > 0)
     {
         vy = -jump_speed * (ball ? 1.08 : 1);
         _jumped = true;
+        if (touch_on()) { hop_t = 18; hop_y = y; }
         _g.play_sfx(_g.sfx.jump);
         part_particles_create(_g.ps, x, y + hh, _g.pt_dust, 4);
     }

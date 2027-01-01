@@ -1,5 +1,7 @@
-/// Touch controls, for phones and tablets: a stick under the left thumb, buttons and swipes under
-/// the right one, and menus that can be tapped. They show on Android and iOS, and in
+/// Touch controls, for phones and tablets: a stick under the left thumb, buttons under the right one,
+/// and menus that can be tapped. In a game the whole right half of the screen is buttons: a tap there
+/// presses the nearest one. Boost: JUMP, and swipe from it (up for Peto's rocket, right for the rest);
+/// roll: double tap the stick, and push it sideways the second time. They show on Android and iOS, and in
 /// the browser version on phones and tablets; on a computer F9 switches
 /// them on and off to try them with the mouse (which is one finger).
 ///
@@ -12,8 +14,10 @@
 #macro TOUCH_FINGERS 5
 #macro TOUCH_STICK_R 44         // how far the stick's knob goes from its middle
 #macro TOUCH_STICK_DEAD 12      // ... and how far before the snake moves
-#macro TOUCH_SWIPE 30           // a swipe goes at least this far...
-#macro TOUCH_SWIPE_T 15         // ... within this many steps (a quarter of a second)
+#macro TOUCH_SWIPE 28           // a swipe goes at least this far...
+#macro TOUCH_SWIPE_T 10         // ... within this many steps
+#macro TOUCH_TAP_T 14           // a tap is no longer than this...
+#macro TOUCH_TWICE_T 20         // ... and the next touch comes within this many steps, for a double tap
 
 /// Sets it up (obj_game's Create, before anything asks).
 function touch_init()
@@ -27,12 +31,15 @@ function touch_init()
         items: [],              // the tappable items the last frame drew (touch_item)
         fingers: [],
         stick: undefined,       // the finger on the stick
+        tap_t: 1000,            // steps since the stick was last tapped (for a double tap)
         play: touch_no_controls(),
         q_down: false,          // Q is being pressed for the player (see touch_step)
         char: "",               // the letter tapped this step, on the keys of a room code or an IP
         typed: "",              // keyboard_string as the game left it (see touch_text)
     };
-    for (var _i = 0; _i < TOUCH_FINGERS; _i++) array_push(global.touch.fingers, { down: false, x: 0, y: 0, x0: 0, y0: 0, t: 0, role: "" });
+    for (var _i = 0; _i < TOUCH_FINGERS; _i++) array_push(global.touch.fingers, { down: false, x: 0, y: 0, x0: 0, y0: 0, t: 0, role: "", far: false, twice: false, trail: [] });
+    // (Or GameMaker makes every quick second tap a click of the right button, and the game misses it.)
+    if (touch_device()) device_mouse_dbclick_enable(false);
 }
 
 /// True on phones and tablets: Android, iPhone and iPad, also in their browsers.
@@ -81,10 +88,11 @@ function touch_play(_c, _set)
     return _c;
 }
 
-/// Finger _d now: { down, x, y }.
+/// Finger _d now: { down, land (it came down in this step, maybe after lifting in it too), x, y }.
 function touch_finger(_d)
 {
-    return { down: device_mouse_check_button(_d, mb_left), x: device_mouse_x_to_gui(_d) / 2, y: device_mouse_y_to_gui(_d) / 2 };
+    var _land = device_mouse_check_button_pressed(_d, mb_left);
+    return { down: _land || device_mouse_check_button(_d, mb_left), land: _land, x: device_mouse_x_to_gui(_d) / 2, y: device_mouse_y_to_gui(_d) / 2 };
 }
 
 /// What the screen is for just now (obj_game).
@@ -204,6 +212,34 @@ function touch_button_at(_mode, _x, _y)
     return _best;
 }
 
+/// The button for a tap at (_x, _y) in a game: the nearest one, as the whole right half is theirs.
+function touch_play_button(_x, _y)
+{
+    var _bs = touch_buttons("play"), _best = "", _near = 10000;
+    for (var _i = 0; _i < array_length(_bs); _i++)
+    {
+        if (_bs[_i].name == "pause") continue;
+        var _d = point_distance(_x, _y, _bs[_i].x, _bs[_i].y) - _bs[_i].r;
+        if (_d < _near) { _near = _d; _best = _bs[_i].name; }
+    }
+    return _best;
+}
+
+/// True if this player's boost is Peto's rocket: a swipe up. (In the Hiss-mas Games both snakes are alike: right.)
+function touch_boost_up()
+{
+    with (obj_game)
+    {
+        if (array_contains(["xword", "xrace", "xsnow", "xgods", "xskate"], state)) return false;
+        if (state == "play" && array_length(pl) > 0) return pl[(net_mode == "") ? 0 : min(my_pid, array_length(pl) - 1)].skin.boost == "up";
+        return snakes[character].boost == "up";
+    }
+    return false;
+}
+
+/// True in the races of the Hiss-mas Games, where the boost is the Down key, held (obj_game).
+function touch_boost_down() { return state == "xrace" || (state == "xskate" && is_struct(xmas.skate) && !xmas.skate.rules.hockey); }
+
 /// Makes the item _i of a list on the screen tappable, in the box given (call it while drawing).
 /// _sel is the item chosen now. A tap goes there and then does _then ("ok", or "" to only choose it).
 function touch_item(_x1, _y1, _x2, _y2, _i, _sel, _then = "ok")
@@ -220,15 +256,19 @@ function touch_land(_f, _d)
     if (_t.mode == "play")
     {
         if (_b == "pause") { _t.key = "pause"; return; }
-        if (_b != "")
+        if (_f.y < 90) return;
+        if (_f.x < 300)
         {
-            _f.role = _b;
-            if (_b == "jump") _t.play.jump_pressed = true;
-            else if (_b == "tongue") _t.play.tongue = true;
-            else _t.play.parry = true;
+            if (!is_undefined(_t.stick)) return;
+            _f.role = "stick";
+            _f.twice = _t.tap_t <= TOUCH_TWICE_T;
+            _t.stick = _d;
+            return;
         }
-        else if (_f.x < 260 && _f.y > 90 && is_undefined(_t.stick)) { _f.role = "stick"; _t.stick = _d; }
-        else if (_f.x > 320) _f.role = "free";
+        _f.role = touch_play_button(_f.x, _f.y);
+        if (_f.role == "jump") _t.play.jump_pressed = true;
+        else if (_f.role == "tongue") _t.play.tongue = true;
+        else _t.play.parry = true;
         return;
     }
     if (_b != "") { _t.key = _b; return; }
@@ -247,6 +287,18 @@ function touch_land(_f, _d)
         if (_it.after != "") array_push(_t.queue, _it.after);
         return;
     }
+}
+
+/// Finger _f has just lifted.
+function touch_lift(_f)
+{
+    var _t = global.touch;
+    if (_f.role == "stick" || _f.role == "roll")
+    {
+        _t.stick = undefined;
+        if (_f.role == "stick" && !_f.far && _f.t <= TOUCH_TAP_T) _t.tap_t = 0;
+    }
+    _f.role = "";
 }
 
 /// Reads the fingers, once a step (obj_game, at the top of its Step).
@@ -275,13 +327,16 @@ function touch_step()
     }
     if (array_length(_t.queue) > 0) _t.key = array_shift(_t.queue);
 
+    _t.tap_t++;
     _t.stick = undefined;
-    for (var _i = 0; _i < TOUCH_FINGERS; _i++) if (_t.fingers[_i].down && _t.fingers[_i].role == "stick") _t.stick = _i;
+    for (var _i = 0; _i < TOUCH_FINGERS; _i++) if (_t.fingers[_i].down && (_t.fingers[_i].role == "stick" || _t.fingers[_i].role == "roll")) _t.stick = _i;
     for (var _i = 0; _i < TOUCH_FINGERS; _i++)
     {
         var _f = _t.fingers[_i], _now = touch_finger(_i), _was = _f.down;
         _f.down = _now.down;
-        if (!_f.down) { if (_f.role == "stick") _t.stick = undefined; _f.role = ""; continue; }
+        // (Quick thumbs can lift and land again in one step: that's a new tap too.)
+        if (_was && (!_f.down || _now.land)) { touch_lift(_f); _was = false; }
+        if (!_f.down) continue;
         _f.x = _now.x;
         _f.y = _now.y;
         if (!_was)
@@ -289,6 +344,9 @@ function touch_step()
             _f.x0 = _f.x;
             _f.y0 = _f.y;
             _f.t = 0;
+            _f.far = false;
+            _f.twice = false;
+            _f.trail = [];
             touch_land(_f, _i);
         }
         else _f.t++;
@@ -312,6 +370,11 @@ function touch_hold(_f)
     switch (_f.role)
     {
         case "stick":
+        case "roll":
+            if (point_distance(0, 0, _dx, _dy) > TOUCH_STICK_DEAD) _f.far = true;
+            // (Tapped twice, and pushed sideways: a ball, until the thumb lifts.)
+            if (_f.twice && _f.t <= 30 && abs(_dx) > TOUCH_STICK_DEAD * 1.3 && abs(_dx) >= abs(_dy)) _f.role = "roll";
+            if (_f.role == "roll") _p.roll_held = true;
             // The stick's middle is where the thumb landed; it comes along if the thumb goes far.
             var _len = point_distance(0, 0, _dx, _dy);
             if (_len > TOUCH_STICK_R)
@@ -323,32 +386,26 @@ function touch_hold(_f)
             }
             _p.left  = _dx < -TOUCH_STICK_DEAD;
             _p.right = _dx > TOUCH_STICK_DEAD;
-            _p.down  = _dy > TOUCH_STICK_DEAD * 1.5 && _dy > abs(_dx);
+            if (_dy > TOUCH_STICK_DEAD * 1.5 && _dy > abs(_dx)) _p.down = true;
             break;
 
         case "jump":
             _p.jump_held = true;
-            // (Sideways off the button: boost. The jump is still held.)
-            if (_f.t <= TOUCH_SWIPE_T && abs(_dx) > TOUCH_SWIPE && abs(_dx) > abs(_dy)) { _p.boost = true; _f.role = "jumped"; }
+            // A swipe from it: boost. (The jump has begun already, so it never waits: see hop_t in obj_player.)
+            array_push(_f.trail, [_f.x, _f.y]);
+            if (array_length(_f.trail) > TOUCH_SWIPE_T) array_shift(_f.trail);
+            var _sx = _f.x - _f.trail[0][0], _sy = _f.y - _f.trail[0][1];
+            if (touch_boost_up() ? (-_sy > TOUCH_SWIPE && -_sy > abs(_sx)) : (_sx > TOUCH_SWIPE && _sx > abs(_sy))) { _p.boost = true; _f.role = "boost"; }
             break;
 
-        case "jumped":
+        case "boost":
+            // (Until it lifts. In the races the boost lasts as long.)
             _p.jump_held = true;
+            if (touch_boost_down()) _p.down = true;
             break;
 
         case "tongue":
             _p.tongue_held = true;
-            break;
-
-        case "free":
-            // Swipe down, and hold, to roll; sideways to boost.
-            if (_f.t > TOUCH_SWIPE_T) { _f.role = "none"; break; }
-            if (_dy > TOUCH_SWIPE && _dy > abs(_dx)) { _f.role = "roll"; _p.roll_held = true; }
-            else if (abs(_dx) > TOUCH_SWIPE && abs(_dx) >= abs(_dy)) { _f.role = "none"; _p.boost = true; }
-            break;
-
-        case "roll":
-            _p.roll_held = true;
             break;
     }
 }
@@ -361,8 +418,8 @@ function touch_act_text(_act)
         case "left":   return "stick left";
         case "right":  return "stick right";
         case "down":   return "stick down";
-        case "roll":   return "swipe down";
-        case "boost":  return "swipe sideways";
+        case "roll":   return "double tap + push the stick";
+        case "boost":  return touch_boost_up() ? "JUMP + swipe up" : "JUMP + swipe right";
     }
     return string_upper(_act) + " button";
 }
@@ -390,6 +447,8 @@ function touch_draw()
         draw_set_alpha(_held ? 0.7 : 0.4);
         draw_set_colour(c_white);
         draw_circle(_sx, _sy, TOUCH_STICK_R, true);
+        // (Gold while it rolls.)
+        if (_held && _f.role == "roll") draw_set_colour(make_colour_rgb(255, 210, 60));
         draw_circle(_held ? _f.x : _sx, _held ? _f.y : _sy, 17, false);
     }
 
@@ -423,7 +482,9 @@ function touch_draw()
         for (var _k = 0; _k < TOUCH_FINGERS; _k++)
         {
             var _g = _t.fingers[_k];
-            if (_g.down && point_distance(_g.x, _g.y, _b.x, _b.y) < _b.r + 8) _on = true;
+            if (!_g.down) continue;
+            if (_mode == "play" && _b.name != "pause") { if (_g.role == _b.name || (_g.role == "boost" && _b.name == "jump")) _on = true; }
+            else if (point_distance(_g.x, _g.y, _b.x, _b.y) < _b.r + 8) _on = true;
         }
         draw_set_alpha(_on ? 0.65 : 0.35);
         draw_set_colour(_on ? make_colour_rgb(90, 120, 210) : _edge);

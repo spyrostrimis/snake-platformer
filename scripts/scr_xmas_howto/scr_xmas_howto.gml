@@ -10,6 +10,7 @@
 ///  - its draw function starts with if (xmas_howto_draw(_ev)) return;
 ///  - online, its step starts with if (xmas_howto_net_step(_ev, _menu)) return; (on one PC xmas_event_step does it),
 ///    and its start event says whether there are pages.
+/// Phones and tablets don't show them. Online such a player is through at once, and waits for a friend who has them.
 #macro HOWTO_WAIT 150           // steps a page stays before Enter works (2.5 seconds)
 #macro HOWTO_SKIP 60            // ... and steps the first page stays before Esc does (1 second)
 #macro HOWTO_X 128              // the window with the game (640 x 360)
@@ -327,14 +328,28 @@ function xmas_howto_end(_ev)
 function xmas_howto_draw(_ev)
 {
     if (is_undefined(_ev.howto)) return false;
-    _ev.howto.draw();
+    if (!touch_device()) { _ev.howto.draw(); return true; }
+    if (obj_game.net_mode == "") return false;
+    xmas_howto_wait_draw(_ev.howto);
     return true;
+}
+
+/// On a phone or a tablet: no page, only that the friend is reading.
+function xmas_howto_wait_draw(_h)
+{
+    var _c1 = make_colour_rgb(14, 12, 44), _c2 = make_colour_rgb(44, 40, 104);
+    draw_rectangle_colour(0, 0, 640, 360, _c1, _c1, _c2, _c2, false);
+    for (var _i = 0; _i < 4; _i++) xmas_lights(_i * 160, 4, _i * 160 + 160, 4, 10, 9);
+    xmas_rainbow_text(320, 120, _h.name, 0.62);
+    // (Two phones are through in a moment: nothing to say then.)
+    if (_h.t > 20) body_text(320, 190, "Your friend is reading how to play. It starts right after that!", make_colour_rgb(160, 255, 140), fa_center);
 }
 
 /// One step of the pages of event _ev, on one PC. False if it shows none (any more).
 function xmas_howto_step(_ev, _menu)
 {
     if (is_undefined(_ev.howto)) return false;
+    if (touch_device()) { xmas_howto_end(_ev); return false; }
     if (_ev.howto.step(_menu)) xmas_howto_end(_ev);
     return true;
 }
@@ -348,7 +363,11 @@ function xmas_howto_net_step(_ev, _menu)
     {
         // (Esc while this player waits for the friend: not a moment after it skipped the pages.)
         if (_menu.back && _h.passed && _h.t > HOWTO_SKIP) { xmas_event_net_leave(_ev); return true; }
-        if (_h.step(_menu)) net_event({ t: "xw", k: "learnt", n: _ev.serial });
+        var _through = false;
+        if (!touch_device()) _through = _h.step(_menu);
+        else if (_h.passed) _h.t++;
+        else { _h.passed = true; _h.t = 0; _through = true; }
+        if (_through) net_event({ t: "xw", k: "learnt", n: _ev.serial });
         if (net_mode != "host" || !_h.passed || !_h.friend_passed) return true;
         net_event({ t: "xw", k: "begin", n: _ev.serial });
         xmas_howto_end(_ev);

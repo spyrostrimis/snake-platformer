@@ -220,6 +220,8 @@ options_rows = function()
     ];
     // (No full screen and no notes folder in the browser version.)
     if (web_build()) _rows = array_filter(_rows, function(_r) { return _r.name != "fullscreen" && _r.name != "notes"; });
+    // (Nor any notes on phones and tablets.)
+    if (touch_device()) _rows = array_filter(_rows, function(_r) { return _r.name != "notes"; });
     return _rows;
 };
 egg_next   = 0;         // the face the next egg gets (see obj_egg); load_level sets it
