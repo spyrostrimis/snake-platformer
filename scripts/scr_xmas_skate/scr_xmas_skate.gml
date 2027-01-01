@@ -195,14 +195,20 @@ function xmas_skate_start(_level = 0)
     {
         var _rematch = xmas.skate != undefined && xmas.skate.level == _level, _learn = xmas_skate_learn(_level);
         xmas.skate = xmas_skate_make(character, _level, !_rematch);
+        if (xmas_cpu_on()) xmas_skate_cpu_join(xmas.skate, xmas.cpu);
         if (_learn) xmas.skate.howto = xmas_skate_howto(character, 0, _level);
         state = "xskate";
         xmas_games_music();
     }
 }
 
-/// After a race: on to the next one. After the hockey match: another. (After the last race: see xmas_hockey_page_step.)
-function xmas_skate_again() { xmas_skate_start(min(obj_game.xmas.skate.level + 1, xmas_skate_races())); }
+/// After a race: on to the next one. After the hockey match: another. (After the last race: see xmas_hockey_page_step; but against the
+/// computer, who doesn't play hockey, the first one again.)
+function xmas_skate_again()
+{
+    var _next = obj_game.xmas.skate.level + 1, _n = xmas_skate_races();
+    xmas_skate_start(xmas_cpu_on() ? _next mod _n : min(_next, _n));
+}
 
 function xmas_skate_free()
 {
@@ -330,7 +336,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
     snows = [];                 // their snowballs in the air: { x, y, z, from_x, from_y, from_z, to_x, to_y, fly (steps so far) }
     runs = undefined;           // where the way ahead is almost straight: see straights
     ice_t = 0;                  // steps until there's thin ice again somewhere, if some is missing
-    cheer = [0, 0];             // steps the fans of Peto and of Sockee are still beside themselves
+    cheer = xmas_cpu_on() ? [0, 0, 0] : [0, 0];     // steps the fans of Peto and of Sockee (and of Ari, who has none) are still beside themselves
     cards = { t: 0, seats: [0, 0, 0], text: ["10", "10", "10"] };       // the judges' cards, after a fall
     seats = xmas_skate_crowd(rules.crowd, rules.stand);
     full = false;               // true for a full house of supporters, who sing (the hockey match)
@@ -341,7 +347,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         var _x = SKATE_LINE - 24 - ((_i == inside) ? SKATE_STAGGER : 0), _y = (SKATE_SPLIT + ((_i == inside) ? SKATE_IN : SKATE_OUT)) / 2;
         var _p =
         {
-            pid: _i, who: (_i == 0) ? _first : 1 - _first,
+            pid: _i, who: (_i == 0) ? _first : xmas_second_snake(_first),
             x: _x, y: _y, z: 0, vx: 0, vy: 0, vz: 0,
             h: 0,                                   // the way it looks: 0 right, 90 to the players, 180 left, 270 away
             pace: 0,                                // the speed it skates at
@@ -378,6 +384,10 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
     static chime = function(_name) { xmas_sfx(_name); };
     static music = function(_pitch) { xmas_games_music(_pitch); };
     static award = function(_who) { xmas_games_won(_who); };
+    static tally = function() { return undefined; };     // the score on the results, if it isn't Peto's and Sockee's cups
+
+    /// All the fans are beside themselves for _time steps.
+    static cheer_all = function(_time) { for (var _i = 0; _i < array_length(cheer); _i++) cheer[_i] = _time; };
 
     static tell = function(_p, _text, _col = c_white, _time = 60) { _p.note = _text; _p.note_t = _time; _p.note_col = _col; };
 
@@ -483,13 +493,13 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
                 phase = "go";
                 t = 0;
                 sound("flag");
-                cheer = [90, 90];
+                cheer_all(90);
                 for (var _i = 0; _i < 2; _i++) { snakes[_i].pace = 1.6; tell(snakes[_i], "GO!", make_colour_rgb(160, 255, 140), 50); }
             }
         }
         if (shake > 0) shake--;
         if (cards.t > 0) cards.t--;
-        for (var _i = 0; _i < 2; _i++) if (cheer[_i] > 0) cheer[_i]--;
+        for (var _i = 0; _i < array_length(cheer); _i++) if (cheer[_i] > 0) cheer[_i]--;
         for (var _i = array_length(marks) - 1; _i >= 0; _i--) if (--marks[_i].life <= 0) array_delete(marks, _i, 1);
         for (var _i = array_length(shine) - 1; _i >= 0; _i--) if (--shine[_i].life <= 0) array_delete(shine, _i, 1);
         for (var _i = 0; _i < 2; _i++) move(snakes[_i]);
@@ -1710,7 +1720,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         let_go(_a);
         let_go(_b);
         for (var _i = 0; _i < 2; _i++) { snakes[_i].lick_t = 0; snakes[_i].boost_t = 0; snakes[_i].slip = 0; snakes[_i].slip_t = 0; snakes[_i].spin = 0; }
-        cheer = [400, 400];
+        cheer_all(400);
         sound("boss_win");
         if (winner == 2) return;
         tell(snakes[winner], "HISS-TORIC!", make_colour_rgb(255, 230, 120), 110);
@@ -2408,7 +2418,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
             draw_sprite_ext((_k == 4) ? _sn.tail : _sn.body, 0, _x + _sway, _y - (12 + _k * 9.5) * _s, _z, _z, 0, c_white, 1);
         }
         draw_sprite_ext(spr_xmas_heap, 0, _x, _y + 1 * _s, 0.35 * _s, 0.24 * _s, 0, c_white, 1);
-        draw_sprite_ext(spr_xmas_hat, _p.who, _x + 34 * _s, _y - 2 * _s, 0.8 * _s, 0.8 * _s, -14, c_white, 1);
+        draw_sprite_ext(_sn[$ "hat"] ?? spr_xmas_hat, (_p.who == ARI) ? 0 : _p.who, _x + 34 * _s, _y - 2 * _s, 0.8 * _s, 0.8 * _s, -14, c_white, 1);
         draw_tap(_p, _x, _y - 86 * _s);
     };
 
@@ -2528,7 +2538,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
     {
         // (After the last race there is only one way on: see xmas_hockey_page_step.)
         var _last = xmas_hockey_page_after(self);
-        if (!draw_results((winner == 2) ? "A DEAD HEAT!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", _last ? "CONTINUE" : "NEXT LEVEL", undefined, !_last)) return;
+        if (!draw_results((winner == 2) ? "A DEAD HEAT!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", _last ? "CONTINUE" : ((level + 1 < xmas_skate_races()) ? "NEXT LEVEL" : "FIRST LEVEL"), tally(), !_last)) return;
         if (over_t > 70 && chooses() && !_last) body_text(320, 310, "1 - " + string(xmas_skate_races()) + ": choose a level", make_colour_rgb(190, 210, 255), fa_center);
         for (var _i = 0; _i < 2; _i++)
         {

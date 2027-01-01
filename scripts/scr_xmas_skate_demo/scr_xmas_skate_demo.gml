@@ -204,7 +204,7 @@ function HissSkateDemo(_first, _me, _page, _level) : HissSkate(_first, _level) c
         shine = [];
         marks = [];
         bits = [];
-        cheer = [0, 0];
+        cheer_all(0);
         cards.t = 0;
         machine.state = "off";
         man.on = false;
@@ -856,7 +856,7 @@ function HissTrackDemo(_first, _me, _page, _level) : HissTrack(_first, _level) c
         snows = [];
         marks = [];
         bits = [];
-        cheer = [0, 0];
+        cheer_all(0);
         cards.t = 0;
         short.want = [0, 0];
         short.hit = [0, 0];

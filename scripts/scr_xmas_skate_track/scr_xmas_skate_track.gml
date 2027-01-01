@@ -761,7 +761,7 @@ function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_
         var _sn = obj_game.xmas.snakes[_p.who], _a = at(_p.x, _p.y), _s = _a[2], _x = _a[0], _y = _a[1] + 14 * _s, _tap = giant.taps[_p.pid], _move = dsin(t * 11) * 2 * _s;
         draw_sprite_ext(_sn.tail, 0, _x - 34 * _s, _y - (16 + dsin(t * 13) * 4) * _s, 0.9 * _s, 0.9 * _s, 30 + dsin(t * 13) * 20, c_white, 1);
         draw_sprite_ext(spr_xmas_heap, 0, _x, _y, 0.56 * _s, 0.42 * _s + _move * 0.004, 0, c_white, 1);
-        draw_sprite_ext(spr_xmas_hat, _p.who, _x + 6 * _s, _y - 36 * _s - _move, _s, _s, 8, c_white, 1);
+        draw_sprite_ext(_sn[$ "hat"] ?? spr_xmas_hat, (_p.who == ARI) ? 0 : _p.who, _x + 6 * _s, _y - 36 * _s - _move, _s, _s, 8, c_white, 1);
         if (_tap >= GIANT_TAPS || winner >= 0) return;
         draw_tap(_p, _x, _y - 78 * _s);
         for (var _i = 0; _i < GIANT_TAPS; _i++) { draw_set_colour((_i < _tap) ? make_colour_rgb(120, 230, 110) : make_colour_rgb(70, 80, 110)); draw_circle(_x + (_i - (GIANT_TAPS - 1) / 2) * 9, _y + 7, 3.2, false); }

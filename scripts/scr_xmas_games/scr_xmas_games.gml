@@ -127,6 +127,7 @@ function xmas_events()
             about: "Three races: mind the snow, the boards, the thin ice and the snowman!",
             levels: 3,      // (the races. The hockey match is a secret: see "The secret game" in scr_xmas_hockey)
             room: XROOM_SKATE,
+            cpu: true,
             start: function(_level = 0) { xmas_skate_start(_level); },
             keys: function(_ks)
             {
@@ -423,7 +424,7 @@ function xmas_games_menu_step(_menu)
         }
         var _all = xmas_events();
         var _n = array_length(_all);
-        if (xmas.rival_ask) { xmas_rival_step(_menu, _all[xmas.event].start); return; }
+        if (xmas.rival_ask) { xmas_rival_step(_menu, _all[xmas.event]); return; }
         if (_menu.up || _menu.down) { xmas_devices_turn(_menu.down ? 1 : -1); xmas.note_t = 0; play_sfx(sfx.select); }
         else if (_menu.back) { if (_join) net_event({ t: "xback" }); else xmas_page_go("xmas_pick"); }
         else if (_join) return;
@@ -435,8 +436,9 @@ function xmas_games_menu_step(_menu)
             if (variable_struct_exists(_e, "levels")) for (var _i = 0; _i < _e.levels; _i++) if (keyboard_check_pressed(ord("1") + _i)) _level = _i;
             if (_e.name == xmas_skate_card() && xmas_hockey_key()) _level = xmas_skate_races();
             if (_level < 0) return;
-            // (Who is the rival? Player 2's controller only matters after that.)
-            if (!_online && variable_struct_exists(_e, "cpu") && !xmas_pad_missing(0)) { xmas.rival_ask = true; xmas.note_t = 0; play_sfx(sfx.select); return; }
+            // (Who is the rival? Player 2's controller only matters after that. The hockey match is only for two players.)
+            var _hockey = _e.name == xmas_skate_card() && _level == xmas_skate_races();
+            if (!_online && !_hockey && variable_struct_exists(_e, "cpu") && !xmas_pad_missing(0)) { xmas.rival_ask = true; xmas.rival_level = _level; xmas.note_t = 0; play_sfx(sfx.select); return; }
             if (!variable_struct_exists(_e, "start") || xmas_pad_missing(0) || xmas_pad_missing(1) || (_online && (!variable_struct_exists(_e, "room") || xmas_room_old(_e.room)))) { xmas.note_t = 150; play_sfx(sfx.wrong); return; }
             xmas_sfx("jingle");
             if (_online) xmas_room_play(_e.room, _level); else _e.start(_level);

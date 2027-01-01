@@ -33,8 +33,8 @@
 /// True if key 0 was pressed: on the skating's card it starts the match.
 function xmas_hockey_key() { return keyboard_check_pressed(ord("0")) || keyboard_check_pressed(vk_numpad0); }
 
-/// True if the page comes after _race: it's the last one.
-function xmas_hockey_page_after(_race) { return _race.level == xmas_skate_races() - 1; }
+/// True if the page comes after _race: it's the last one. (Not against the computer, who doesn't play hockey.)
+function xmas_hockey_page_after(_race) { return _race.level == xmas_skate_races() - 1 && !xmas_cpu_on(); }
 
 /// One step of the last race's results, and of the page after them (obj_game). False if it isn't time for them. The page is there
 /// while the race has a page_pick: which of its items is chosen.

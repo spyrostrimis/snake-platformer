@@ -1,6 +1,6 @@
 /// THE COMPUTER'S SNAKE in the HISS-MAS GAMES: Ari, Peto's bad eldest cousin, for who has nobody to play with. This is what every
 /// game needs for that: his looks, the page that asks who the rival is, and how good he is. How he plays is in a script of each
-/// game's own (scr_xmas_snow_cpu, the snowball duel; scr_xmas_race_cpu, the snowboard race).
+/// game's own (scr_xmas_snow_cpu, the snowball duel; scr_xmas_race_cpu, the snowboard race; scr_xmas_skate_cpu, the skating).
 ///
 /// He is player 2, and a snake like the others (obj_game.xmas.snakes[ARI]), with the same keys: a game only has to ask him for them
 /// instead of a player. So he can't do anything a player can't. Better only means: quicker, and with fewer mistakes.
@@ -14,12 +14,13 @@ function xmas_cpu_setup()
 {
     xmas.cpu = 0;               // the game that plays now: 0 for two players, or how good Ari is (1 to 3)
     xmas.rival = 2;             // the page that asks for the rival: its line (0: a friend, 1 to 3: Ari)...
-    xmas.rival_ask = false;     // ... and true while it's there, over the cards
+    xmas.rival_ask = false;     // ... true while it's there, over the cards...
+    xmas.rival_level = 0;       // ... and the level that was chosen before it
     xmas.cpu_won = [0, 0];      // games won against him, and by him, since the game was opened
     xmas.snakes[ARI] =
     {
         name: "ARI", nice: "Ari", kind: "Peto's bad eldest cousin",
-        head: spr_xmas_ari, bare_head: spr_xmas_aribare, ball: spr_xmas_ariball, body: spr_xmas_aribody, tail: spr_xmas_aritail,
+        head: spr_xmas_ari, bare_head: spr_xmas_aribare, ball: spr_xmas_ariball, body: spr_xmas_aribody, tail: spr_xmas_aritail, hat: spr_xmas_arihat,
         colour: make_colour_rgb(206, 140, 255),
     };
 }
@@ -36,8 +37,8 @@ function xmas_cpu_score() { return "YOU " + string(obj_game.xmas.cpu_won[0]) + "
 /// The lines of the page that asks who the rival is.
 function xmas_rival_items() { return ["A FRIEND, ON THIS PC", "ARI: EASY", "ARI: NORMAL", "ARI: HARD"]; }
 
-/// One step of that page (obj_game). _start(): starts the game.
-function xmas_rival_step(_menu, _start)
+/// One step of that page (obj_game). _card: the game's (see xmas_events).
+function xmas_rival_step(_menu, _card)
 {
     var _n = array_length(xmas_rival_items());
     if (_menu.back) { xmas.rival_ask = false; play_sfx(sfx.select); }
@@ -49,7 +50,7 @@ function xmas_rival_step(_menu, _start)
         xmas.rival_ask = false;
         xmas.cpu = xmas.rival;
         xmas_sfx("jingle");
-        _start();
+        _card.start(xmas.rival_level);
     }
 }
 
