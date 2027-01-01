@@ -70,7 +70,7 @@ def arihat():
     <path d="M37 11 L38.6 15 L43 14.6 L40.4 18 L43 21.4 L38.6 21 L37 25 L35.4 21 L31 21.4 L33.6 18 L31 14.6 L35.4 15 Z" fill="#c8c4dc" stroke="{INK}" stroke-width="1.4" stroke-linejoin="round"/>"""
 
 
-def ari(f):
+def ari(f, bare=False):       # bare: without his hat (that flies behind him, see xmas_draw_flying_hat)
     v, eye = ARI, ""
     if f == 1: eye = '<path d="M18.5 15 q5.5 3.6 11 0" stroke="#1c0630" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
     elif f == 3: eye = '<path d="M20 10.5 L28 18.5 M28 10.5 L20 18.5" stroke="#1c0630" stroke-width="2.6" stroke-linecap="round"/>'
@@ -86,10 +86,20 @@ def ari(f):
     <ellipse cx="22" cy="23" rx="15" ry="9" fill="{v['skin']}"/><ellipse cx="22" cy="29" rx="13" ry="4.5" fill="{v['belly']}"/>
     <circle cx="9.6" cy="22" r="2.6" fill="{v['spot']}"/><circle cx="14" cy="16" r="2" fill="{v['spot']}"/><circle cx="36" cy="20" r="1" fill="#1c0630"/>
     {eye}<path d="M17.4 18.6 L21.6 25.6 M17.6 22.8 L20.6 21 M19.4 25.4 L22.2 23.6" stroke="#f0d8ff" stroke-width="1.3" stroke-linecap="round"/>{mouth}</g>
-    <g transform="translate(31.5 18.6) rotate(8) scale(0.78) translate(-22 -15)">{arihat()}</g><g transform="translate(11 18)">{brow if f in (0, 2) else ""}</g>"""
+    {"" if bare else f'<g transform="translate(31.5 18.6) rotate(8) scale(0.78) translate(-22 -15)">{arihat()}</g>'}<g transform="translate(11 18)">{brow if f in (0, 2) else ""}</g>"""
 
 
 for f in range(4): save(f"spr_xmas_ari_{f}", 64, 62, ari(f))
+for f in range(4): save(f"spr_xmas_aribare_{f}", 64, 62, ari(f, True))
+# Curled up, with his hat on (as the snakes' ball of make_art.js); and his snowboard: black, with a grin on it.
+save("spr_xmas_ariball_0", 52, 60, f"""<g transform="translate(4 16)"><circle cx="22" cy="22" r="19" fill="{ARI["skin"]}" stroke="{ARI["dark"]}" stroke-width="2.2"/>
+    <path d="M22 22 m-3 0 a3 3 0 1 1 6 0 a7 7 0 1 1 -14 0 a11 11 0 1 1 22 0 a15 15 0 1 1 -30 0" stroke="{ARI["dark"]}" stroke-width="2.2" fill="none"/>
+    <path d="M8 30 a15 15 0 0 0 28 0" stroke="{ARI["belly"]}" stroke-width="3" fill="none" opacity="0.8"/>
+    <ellipse cx="30" cy="12" rx="4.8" ry="5" fill="#ffe14a" stroke="#1c0630" stroke-width="1.3"/><ellipse cx="31.4" cy="12.6" rx="1.3" ry="3.2" fill="#1c0630"/><path d="M24.4 6.6 L36 11.4 L35.6 8 L26 4.4 Z" fill="#3c1160"/></g>
+    <g transform="translate(28 15) scale(0.8) translate(-22 -15)">{arihat()}</g>""")
+save("spr_xmas_ariboard_0", 28, 72, f"""<path d="M4 16 Q4 2 14 2 Q24 2 24 16 V54 Q24 70 14 70 Q4 70 4 54 Z" fill="url(#coal)" stroke="{INK}" stroke-width="2.2"/>
+    <path d="M7.4 16 Q7.4 5.4 14 5.4 Q20.6 5.4 20.6 16 V54 Q20.6 66.6 14 66.6 Q7.4 66.6 7.4 54 Z" fill="none" stroke="#a45ae0" stroke-width="1.8"/>
+    <circle cx="14" cy="13" r="2" fill="#ffe14a"/><path d="M9 54 L13 57 M19 54 L15 57" stroke="#ffe14a" stroke-width="2" stroke-linecap="round"/><path d="M8.8 60 L11.4 62.6 L14 60 L16.6 62.6 L19.2 60" stroke="#fff" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>""")
 save("spr_xmas_aribody_0", 24, 24, f'<circle cx="12" cy="12" r="10" fill="{ARI["skin"]}" stroke="{ARI["dark"]}" stroke-width="2"/><path d="M3 15 Q12 22 21 15 L20 19 Q12 24 4 19 Z" fill="{ARI["belly"]}"/><path d="M8 3.4 L12 11 L16 3.4 Q12 1.6 8 3.4 Z" fill="{ARI["spot"]}"/><path d="M4.8 9 q0.8 -2 2.2 -3" stroke="#e6c4ff" stroke-width="1.5" fill="none" stroke-linecap="round"/>')
 save("spr_xmas_aritail_0", 18, 18, f'<circle cx="9" cy="9" r="6.5" fill="{ARI["spot"]}" stroke="{ARI["dark"]}" stroke-width="2"/><circle cx="7" cy="7" r="1.6" fill="{ARI["skin"]}"/>')
 save("spr_xmas_arihat_0", 44, 30, arihat())

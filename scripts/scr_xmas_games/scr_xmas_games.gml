@@ -20,6 +20,7 @@ function xmas_events()
             name: "DOWNHILL HISS", kind: "Snowboard race", tests: "SPEED",
             about: "First down the mountain wins! Go through the red flags, and do tricks off the ramps, to get faster.",
             room: XROOM_RACE,
+            cpu: true,
             start: function() { xmas_race_start(true); },
             keys: function(_ks)
             {
@@ -512,7 +513,7 @@ function xmas_draw_snake(_who, _x, _y, _ang, _face = 1, _frame = 0, _scale = 1, 
     for (var _k = _low + 1; _k <= _n; _k++) _piece(_sn, _pieces[_k], _k == _n, _alpha);
 }
 
-/// The hat of a snake whose head is drawn at (_x, _y), flapping behind it in the wind: the same red or green hat, but
+/// The hat of a snake whose head is drawn at (_x, _y), flapping behind it in the wind: the same red or green hat (Ari's is black), but
 /// its tip streams up the slope. (The rest as for xmas_draw_snake.)
 function xmas_draw_flying_hat(_who, _x, _y, _ang, _face, _scale, _nod, _alpha, _fly)
 {
@@ -529,7 +530,8 @@ function xmas_draw_flying_hat(_who, _x, _y, _ang, _face, _scale, _nod, _alpha, _
         _hy[_i] = _by - dcos(_ang) * _len * _q - dsin(_ang) * _w;
         _hw[_i] = lerp(10, 3, _q) * _scale;
     }
-    var _light = (_who == 0) ? make_colour_rgb(255, 90, 90) : make_colour_rgb(79, 211, 106), _dark = (_who == 0) ? make_colour_rgb(184, 20, 44) : make_colour_rgb(18, 117, 58);
+    var _light = [make_colour_rgb(255, 90, 90), make_colour_rgb(79, 211, 106), make_colour_rgb(98, 88, 128)][_who], _dark = [make_colour_rgb(184, 20, 44), make_colour_rgb(18, 117, 58), make_colour_rgb(40, 32, 60)][_who];
+    var _fur = (_who == ARI) ? make_colour_rgb(150, 144, 174) : make_colour_rgb(240, 247, 255);
     draw_set_alpha(_alpha);
     for (var _l = 0; _l < 2; _l++)
     {
@@ -551,7 +553,7 @@ function xmas_draw_flying_hat(_who, _x, _y, _ang, _face, _scale, _nod, _alpha, _
     }
     for (var _l = 0; _l < 2; _l++)
     {
-        draw_set_colour((_l == 0) ? _ink : make_colour_rgb(240, 247, 255));
+        draw_set_colour((_l == 0) ? _ink : _fur);
         var _h = (4.2 - _l * 1.4) * _scale;
         draw_circle(_bx - _ex, _by - _ey, _h, false);
         draw_circle(_bx + _ex, _by + _ey, _h, false);

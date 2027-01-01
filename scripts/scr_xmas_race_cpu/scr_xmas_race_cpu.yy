@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_xmas_race_cpu",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_xmas_race_cpu",
+  "parent":{
+    "name":"Christmas",
+    "path":"folders/Christmas.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

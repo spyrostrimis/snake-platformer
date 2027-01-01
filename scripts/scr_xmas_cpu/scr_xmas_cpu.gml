@@ -1,6 +1,6 @@
 /// THE COMPUTER'S SNAKE in the HISS-MAS GAMES: Ari, Peto's bad eldest cousin, for who has nobody to play with. This is what every
 /// game needs for that: his looks, the page that asks who the rival is, and how good he is. How he plays is in a script of each
-/// game's own (scr_xmas_snow_cpu, the snowball duel).
+/// game's own (scr_xmas_snow_cpu, the snowball duel; scr_xmas_race_cpu, the snowboard race).
 ///
 /// He is player 2, and a snake like the others (obj_game.xmas.snakes[ARI]), with the same keys: a game only has to ask him for them
 /// instead of a player. So he can't do anything a player can't. Better only means: quicker, and with fewer mistakes.
@@ -19,7 +19,7 @@ function xmas_cpu_setup()
     xmas.snakes[ARI] =
     {
         name: "ARI", nice: "Ari", kind: "Peto's bad eldest cousin",
-        head: spr_xmas_ari, bare_head: spr_xmas_ari, body: spr_xmas_aribody, tail: spr_xmas_aritail,
+        head: spr_xmas_ari, bare_head: spr_xmas_aribare, ball: spr_xmas_ariball, body: spr_xmas_aribody, tail: spr_xmas_aritail,
         colour: make_colour_rgb(206, 140, 255),
     };
 }
@@ -59,7 +59,7 @@ function xmas_rival_draw(_name)
     static _about =
     [
         "Two players, side by side.",
-        "He is half asleep, and throws with his eyes shut.",
+        "He is half asleep, and it shows.",
         "He plays to win, and he lets you know it.",
         "He hasn't lost since the last ice age.",
     ];

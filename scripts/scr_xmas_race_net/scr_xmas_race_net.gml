@@ -97,14 +97,7 @@ function HissRaceOnline(_first, _seed, _serial) : HissRace(_first, _seed) constr
     // (The friend hears of the race a little later: this way GO comes at the same moment.)
     if (!is_host) t = late();
 
-    // More trees and lamps further out, as the view is wider here. (Only to look at.)
-    var _scene = [spr_xmas_pine, spr_xmas_tree, spr_xmas_pine, spr_xmas_lamp, spr_xmas_pine, spr_xmas_gifts, spr_xmas_pine, spr_xmas_snowman];
-    for (var _s = -1; _s <= 1; _s += 2) for (var _y = 40; _y < RACE_LEN + 700; _y += random_range(34, 62))
-    {
-        var _o = put("edge", _s * random_range(290, 470), _y, _s);
-        _o.spr = _scene[irandom(array_length(_scene) - 1)];
-    }
-    for (var _i = 0; _i < array_length(rows); _i++) array_sort(rows[_i], function(_a, _b) { return sign(_a.y - _b.y); });
+    widen();
 
     /// Tells the other PC event _e.
     static send = function(_e) { _e.t = "xw"; _e.n = serial; obj_game.net_event(_e); };

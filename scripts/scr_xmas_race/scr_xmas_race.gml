@@ -1,5 +1,5 @@
 /// DOWNHILL HISS: the snowboard race of the HISS-MAS GAMES (see scr_xmas_games), for two snakes on
-/// one PC (on two PCs: see scr_xmas_race_net). Seen from above, down the screen; the screen splits
+/// one PC (on two PCs: see scr_xmas_race_net; against the computer: see scr_xmas_race_cpu). Seen from above, down the screen; the screen splits
 /// left and right, one half a snake.
 /// It looks like Winter Wonderland: the game's own snakes, night sky, mountains, ground and trees.
 ///
@@ -51,7 +51,7 @@ function xmas_race_start(_learn = false)
     with (obj_game)
     {
         xmas_race_free();
-        xmas.race = new HissRace(character, irandom(1000000));
+        xmas.race = xmas_cpu_on() ? new HissRaceCpu(character, xmas.cpu, irandom(1000000)) : new HissRace(character, irandom(1000000));
         if (_learn) xmas.race.howto = xmas_race_howto(character, 0);
         state = "xrace";
         stop_music();       // (its song comes at GO: see step_song)
@@ -86,7 +86,7 @@ function xmas_race_step(_menu, _pause)
 function xmas_race_draw() { if (!xmas_howto_draw(obj_game.xmas.race)) obj_game.xmas.race.draw(); }
 
 /// A race. _first: player 1's snake (0 Peto, 1 Sockee); _seed: makes the slope, so the same number
-/// is the same slope.
+/// is the same slope. (Against the computer the other snake is Ari.)
 function HissRace(_first, _seed) : HissEvent() constructor
 {
     seed = _seed;
@@ -106,7 +106,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
     {
         array_push(riders,
         {
-            pid: _i, who: (_i == 0) ? _first : 1 - _first,
+            pid: _i, who: (_i == 0) ? _first : xmas_second_snake(_first),
             x: (_i == 0) ? -50 : 50, y: 0, z: 0,
             ang: 0,             // where the board points: 0 straight down, more is to the right
             v: 0, vz: 0, kick: 0,
@@ -202,6 +202,18 @@ function HissRace(_first, _seed) : HissEvent() constructor
         if (_y < RACE_LEN - 500) gate((_y + RACE_LEN) / 2);
         for (var _i = 0; _i < array_length(rows); _i++) array_sort(rows[_i], function(_a, _b) { return sign(_a.y - _b.y); });
         randomise();
+    };
+
+    /// More trees and lamps further out, for a view as wide as the screen. (Only to look at.)
+    static widen = function()
+    {
+        var _scene = [spr_xmas_pine, spr_xmas_tree, spr_xmas_pine, spr_xmas_lamp, spr_xmas_pine, spr_xmas_gifts, spr_xmas_pine, spr_xmas_snowman];
+        for (var _s = -1; _s <= 1; _s += 2) for (var _y = 40; _y < RACE_LEN + 700; _y += random_range(34, 62))
+        {
+            var _o = put("edge", _s * random_range(290, 470), _y, _s);
+            _o.spr = _scene[irandom(array_length(_scene) - 1)];
+        }
+        for (var _i = 0; _i < array_length(rows); _i++) array_sort(rows[_i], function(_a, _b) { return sign(_a.y - _b.y); });
     };
 
     /// A ramp, still being built: there's a tape before it.
@@ -338,6 +350,9 @@ function HissRace(_first, _seed) : HissEvent() constructor
         xmas_games_music();
     };
 
+    static award = function(_who) { xmas_games_won(_who); };
+    static tally = function() { return undefined; };     // the score on the results, if it isn't Peto's and Sockee's cups
+
     /// The race is over: who won, and on to the results.
     static finish = function()
     {
@@ -348,7 +363,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
         storms = [];
         if (_a.time >= 0 && _b.time >= 0 && _a.time == _b.time) winner = 2;
         else winner = (_b.time < 0 || (_a.time >= 0 && _a.time < _b.time)) ? 0 : 1;
-        if (winner < 2) xmas_games_won(riders[winner].who);
+        if (winner < 2) award(riders[winner].who);
         sound("boss_win");
     };
 
@@ -1318,17 +1333,20 @@ function HissRace(_first, _seed) : HissEvent() constructor
         draw_set_colour(c_white);
     };
 
+    /// What stands over snake _p, with tags.
+    static tag_of = function(_p) { return label(_p.pid); };
+
     static draw_rider = function(_p, _cx, _cy)
     {
         var _x = _p.x - _cx, _y = _p.y - _cy;
         if (_y < RACE_HORIZON || _y > RACE_VIEW_H + 90) return;
         var _a = haze(_y - 30);         // (its body is behind it: that mustn't lie on the mountains)
-        var _skin = obj_game.xmas.snakes[_p.who];
+        var _skin = obj_game.xmas.snakes[_p.who], _board = (_p.who == ARI) ? spr_xmas_ariboard : spr_xmas_board;
         if (_p.crash_t > 0)
         {
             // Off its board, seeing stars: the face it makes when it's hurt.
             draw_shadow(_x, _y, 22, _a);
-            draw_sprite_ext(spr_xmas_board, _p.who, _x + _p.face * 34, _y - 6, 1, 1, _p.face * 62, c_white, _a);
+            draw_sprite_ext(_board, _p.who, _x + _p.face * 34, _y - 6, 1, 1, _p.face * 62, c_white, _a);
             xmas_draw_snake(_p.who, _x, _y - 8, _p.face * -70, _p.face, 3, 1, undefined, 7, 0, _a);
             draw_set_colour(make_colour_rgb(255, 220, 60));
             for (var _i = 0; _i < 3; _i++)
@@ -1357,7 +1375,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
         {
             // A trick: curled up into its ball, while the board turns all the way round it.
             var _turn = (1 - _p.trick_t / RACE_TRICK) * 360 * _p.face;
-            draw_sprite_ext(spr_xmas_board, _p.who, _x - _dx * 0.6, _y - _z - _dy * 0.6, 1, 1, _p.ang + _turn, c_white, _a);
+            draw_sprite_ext(_board, _p.who, _x - _dx * 0.6, _y - _z - _dy * 0.6, 1, 1, _p.ang + _turn, c_white, _a);
             draw_sprite_ext(_skin.ball, 0, _x - _dx * 0.6, _y - _z - _dy * 0.6 - 6, 1, 1, -_turn, c_white, _a);
             return;
         }
@@ -1371,12 +1389,12 @@ function HissRace(_first, _seed) : HissEvent() constructor
         }
         _up = max(_up, _p.wave);
         var _f = (_p.air != "" || _p.boost_t > 0 || _p.hit_t > 0 || has_won(_p)) ? 2 : ((t mod 170 < 8) ? 1 : 0);
-        draw_sprite_ext(spr_xmas_board, _p.who, _x - _dx, _y - _z - _dy + 4, 1, 1, _p.ang, c_white, _a);
+        draw_sprite_ext(_board, _p.who, _x - _dx, _y - _z - _dy + 4, 1, 1, _p.ang, c_white, _a);
         xmas_draw_snake(_p.who, _x, _y - _z, _p.ang, _p.face, _f, 1, _p.angs, _p.tuck ? 8 : 9, (_p.party_t > 0) ? 28 * dcos(_p.ang) : (_p.tuck ? 44 : 28), _a, _up, _in, _p.flap);
         if (_in > 0) draw_dug(_x - dsin(_p.ang) * (55 + 8 * _in), _y - dcos(_p.ang) * (55 + 8 * _in), _in, _a);
         // (In a blizzard's cold.)
         if (_p.slow_t > 0) for (var _i = 0; _i < 6; _i++) draw_sprite_ext(spr_xmas_flake, 0, _x - _dx + dcos(t * 5 + _i * 60) * 24, _y - _z - _dy + dsin(t * 5 + _i * 60) * 30, 0.8, 0.8, t * 4, c_white, _a * min(1, _p.slow_t / 20));
-        if (tags) hud_text(_x - _dx * 4.7, _y - _z - _dy * 4.7 - 10, label(_p.pid), tag_size, fa_center, _skin.colour, _a);
+        if (tags) hud_text(_x - _dx * 4.7, _y - _z - _dy * 4.7 - 10, tag_of(_p), tag_size, fa_center, _skin.colour, _a);
     };
 
     /// The little hole a tail makes in the snow at (_x, _y), and the snow heaped up behind it.
@@ -1435,7 +1453,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
             var _ax = clamp(_m + (_other.x - _p.cam_x) * _s, _ox + 100, _ox + _w - 100), _ay = _up ? 61 : 330;
             draw_set_colour(make_colour_rgb(16, 26, 64));
             draw_triangle(_ax - 9, _ay + (_up ? -10 : 10), _ax + 9, _ay + (_up ? -10 : 10), _ax, _ay + (_up ? -21 : 21), false);
-            draw_set_colour(_g.snakes[_other.who].colour);
+            draw_set_colour(_g.xmas.snakes[_other.who].colour);
             draw_triangle(_ax - 6, _ay + (_up ? -12 : 12), _ax + 6, _ay + (_up ? -12 : 12), _ax, _ay + (_up ? -19 : 19), false);
             draw_set_colour(c_white);
             draw_sprite_ext(_g.xmas.snakes[_other.who].head, 0, _ax, _ay + 2, 0.55, 0.55, 0, c_white, 1);
@@ -1516,7 +1534,7 @@ function HissRace(_first, _seed) : HissEvent() constructor
     /// The results, like the end of Winter Wonderland.
     static draw_over = function()
     {
-        if (!draw_results((winner == 2) ? "A DEAD HEAT!" : obj_game.snakes[riders[winner].who].name + " WINS!", "RACE AGAIN")) return;
+        if (!draw_results((winner == 2) ? "A DEAD HEAT!" : obj_game.xmas.snakes[riders[winner].who].name + " WINS!", "RACE AGAIN", tally())) return;
         for (var _i = 0; _i < 2; _i++)
         {
             var _p = riders[_i];

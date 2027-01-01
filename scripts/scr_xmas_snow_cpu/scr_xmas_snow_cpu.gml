@@ -17,9 +17,9 @@ function xmas_snow_cpu_skills()
         // see: how many of the other snake's snowballs he sees (0 to 1), and react: after how many steps; slip: how many steps
         // his parry is off, at most; rest: steps between two throws (from, to); hold_off, aim_off: how much a throw is off, as a rule: in steps it's
         // held, and in steps the aim is turned (SNOW_AIM each); back: how far from his side of the screen he throws from (from, to); face: how often he throws at the snake instead of the basket.
-        { see: 0.35, react: 30, slip: 10, rest: [130, 240], back: [200, 400], hold_off: 7,   aim_off: 3.5, face: 0.1 },
+        { see: 0.2,  react: 36, slip: 12, rest: [180, 310], back: [200, 400], hold_off: 9,   aim_off: 4.5, face: 0.05 },
+        { see: 0.45, react: 26, slip: 9,  rest: [120, 220], back: [190, 370], hold_off: 5.8, aim_off: 2.9, face: 0.12 },
         { see: 0.65, react: 20, slip: 7,  rest: [80, 160],  back: [170, 330], hold_off: 3.6, aim_off: 1.8, face: 0.2 },
-        { see: 0.9,  react: 12, slip: 4,  rest: [40, 100],  back: [140, 240], hold_off: 1.4, aim_off: 0.6, face: 0.3 },
     ];
     return _all;
 }
