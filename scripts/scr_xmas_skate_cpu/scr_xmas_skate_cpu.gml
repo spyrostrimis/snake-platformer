@@ -1,5 +1,5 @@
 /// ROCKIN' AROUND THE HISS-MAS TREE AGAINST THE COMPUTER: the skating races (scr_xmas_skate, and scr_xmas_skate_track for the
-/// Speedway) with Ari (see scr_xmas_cpu) as player 2. (He doesn't play the hockey match.)
+/// Speedway) with Ari (see scr_xmas_cpu) as player 2. (For the hockey match: scr_xmas_hockey_cpu.)
 ///
 /// xmas_skate_cpu_join puts him into an ordinary race, on any of the rinks. Only player 2's keys come from cpu_decide(), which each
 /// step looks at the ice as a player would and says what it presses:

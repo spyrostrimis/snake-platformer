@@ -195,20 +195,15 @@ function xmas_skate_start(_level = 0)
     {
         var _rematch = xmas.skate != undefined && xmas.skate.level == _level, _learn = xmas_skate_learn(_level);
         xmas.skate = xmas_skate_make(character, _level, !_rematch);
-        if (xmas_cpu_on()) xmas_skate_cpu_join(xmas.skate, xmas.cpu);
+        if (xmas_cpu_on()) { if (xmas.skate.rules.hockey) xmas_hockey_cpu_join(xmas.skate, xmas.cpu); else xmas_skate_cpu_join(xmas.skate, xmas.cpu); }
         if (_learn) xmas.skate.howto = xmas_skate_howto(character, 0, _level);
         state = "xskate";
         xmas_games_music();
     }
 }
 
-/// After a race: on to the next one. After the hockey match: another. (After the last race: see xmas_hockey_page_step; but against the
-/// computer, who doesn't play hockey, the first one again.)
-function xmas_skate_again()
-{
-    var _next = obj_game.xmas.skate.level + 1, _n = xmas_skate_races();
-    xmas_skate_start(xmas_cpu_on() ? _next mod _n : min(_next, _n));
-}
+/// After a race: on to the next one. After the hockey match: another. (After the last race: see xmas_hockey_page_step.)
+function xmas_skate_again() { xmas_skate_start(min(obj_game.xmas.skate.level + 1, xmas_skate_races())); }
 
 function xmas_skate_free()
 {
@@ -221,7 +216,9 @@ function xmas_skate_free()
 function xmas_skate_ending(_game)
 {
     if (!_game.rules.hockey || _game.phase != "over") return;
-    if (_game.over_t >= XMAS_END_WAIT) xmas_outro_start();
+    if (_game.over_t < XMAS_END_WAIT) return;
+    obj_game.xmas.cpu = 0;      // (the game against the computer is over, too)
+    xmas_outro_start();
 }
 
 /// One step of the state "xskate" (obj_game). _pause: P, Esc or Start was pressed.
@@ -2538,7 +2535,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
     {
         // (After the last race there is only one way on: see xmas_hockey_page_step.)
         var _last = xmas_hockey_page_after(self);
-        if (!draw_results((winner == 2) ? "A DEAD HEAT!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", _last ? "CONTINUE" : ((level + 1 < xmas_skate_races()) ? "NEXT LEVEL" : "FIRST LEVEL"), tally(), !_last)) return;
+        if (!draw_results((winner == 2) ? "A DEAD HEAT!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", _last ? "CONTINUE" : "NEXT LEVEL", tally(), !_last)) return;
         if (over_t > 70 && chooses() && !_last) body_text(320, 310, "1 - " + string(xmas_skate_races()) + ": choose a level", make_colour_rgb(190, 210, 255), fa_center);
         for (var _i = 0; _i < 2; _i++)
         {

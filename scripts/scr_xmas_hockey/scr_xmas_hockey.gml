@@ -28,13 +28,26 @@
 // credits. Key 0 on the skating's card starts it too, at any time (nothing has to be unlocked), which no text says.
 // Online the host chooses on the page, and its friend sees it too.
 
-#macro HOCKEY_PAGE_ITEMS ["PLAY ICE HOCKEY", "GO BACK TO WHERE TO?", "CONTINUE WITH CREDITS"]
+// (Alone on a phone there is no WHERE TO?: the way back is to the cards. See xmas_alone.)
+#macro HOCKEY_PAGE_ITEMS ["PLAY ICE HOCKEY", xmas_alone() ? "GO BACK TO THE GAMES" : "GO BACK TO WHERE TO?", "CONTINUE WITH CREDITS"]
 
 /// True if key 0 was pressed: on the skating's card it starts the match.
 function xmas_hockey_key() { return keyboard_check_pressed(ord("0")) || keyboard_check_pressed(vk_numpad0); }
 
-/// True if the page comes after _race: it's the last one. (Not against the computer, who doesn't play hockey.)
-function xmas_hockey_page_after(_race) { return _race.level == xmas_skate_races() - 1 && !xmas_cpu_on(); }
+/// True if the page comes after _race: it's the last one.
+function xmas_hockey_page_after(_race) { return _race.level == xmas_skate_races() - 1; }
+
+/// What snake _who (0 Peto, 1 Sockee, ARI) has on for the match: [picture, which one of it] of its helmet, its stick and its banner.
+function xmas_hockey_gear(_who)
+{
+    static _all =
+    [
+        { helmet: [spr_xmas_helmet, 0], stick: [spr_xmas_hockeystick, 0], banner: [spr_xmas_banner, 0] },
+        { helmet: [spr_xmas_helmet, 1], stick: [spr_xmas_hockeystick, 1], banner: [spr_xmas_banner, 1] },
+        { helmet: [spr_xmas_arihelmet, 0], stick: [spr_xmas_aristick, 0], banner: [spr_xmas_aribanner, 0] },
+    ];
+    return _all[_who];
+}
 
 /// One step of the last race's results, and of the page after them (obj_game). False if it isn't time for them. The page is there
 /// while the race has a page_pick: which of its items is chosen.
@@ -101,7 +114,7 @@ function xmas_hockey_page_event(_race, _e)
 /// From the page to WHERE TO? ("where") or to the "credits".
 function xmas_hockey_page_go(_where)
 {
-    if (_where == "credits") { xmas_outro_start(); return; }
+    if (_where == "credits") { obj_game.xmas.cpu = 0; xmas_outro_start(); return; }
     with (obj_game)
     {
         if (net_mode != "")
@@ -115,7 +128,7 @@ function xmas_hockey_page_go(_where)
         }
         xmas_skate_free();
         xmas_games_back();
-        menu_page = "xmas_pick";
+        menu_page = xmas_alone() ? "xmas_games" : "xmas_pick";
     }
 }
 
@@ -123,11 +136,11 @@ function xmas_hockey_page_go(_where)
 function xmas_hockey_page_stick(_who, _x, _y, _tx, _ty, _face)
 {
     static _dark = make_colour_rgb(140, 10, 40), _pink = make_colour_rgb(255, 90, 130);
-    var _ang = point_direction(_x, _y, _tx, _ty), _up = _ang + 90 * _face;
+    var _ang = point_direction(_x, _y, _tx, _ty), _up = _ang + 90 * _face, _stick = xmas_hockey_gear(_who).stick;
     for (var _front = 0; _front < 2; _front++)
     {
         // (The stick only from where it's held, 34 along its picture: the end behind that would be over the eye.)
-        if (_front) draw_sprite_general(spr_xmas_hockeystick, _who, 34, 0, 130, 48, _x + lengthdir_x(21.6, _up), _y + lengthdir_y(21.6, _up),
+        if (_front) draw_sprite_general(_stick[0], _stick[1], 34, 0, 130, 48, _x + lengthdir_x(21.6, _up), _y + lengthdir_y(21.6, _up),
             point_distance(_x, _y, _tx, _ty) / 94, 0.6 * _face, _ang, c_white, c_white, c_white, c_white, 1);
         // The tongue, a coil: the half of each turn that is behind the stick, then the half before it.
         for (var _l = 0; _l < 2; _l++)
@@ -165,7 +178,8 @@ function xmas_hockey_page_draw(_race)
         {
             var _sn = xmas.snakes[_race.snakes[_i].who], _f = 1 - _i * 2, _x = 320 - _f * 84, _y = 160 - abs(sin(frame * 0.07 + _i * 1.5)) * 6;
             draw_sprite_ext(_sn.bare_head, 2, _x, _y, _f * 1.6, 1.6, 0, c_white, 1);
-            draw_sprite_ext(spr_xmas_helmet, _race.snakes[_i].who, _x, _y, _f * 0.8, 0.8, 0, c_white, 1);
+            var _helmet = xmas_hockey_gear(_race.snakes[_i].who).helmet;
+            draw_sprite_ext(_helmet[0], _helmet[1], _x, _y, _f * 0.8, 0.8, 0, c_white, 1);
             xmas_hockey_page_stick(_race.snakes[_i].who, _x + _f * 23, _y + 9, 320 - _f * 17, 187, _f);
         }
         draw_sprite_ext(spr_xmas_hisspuck, 0, 320, 188, 0.4, 0.45, 0, c_white, 1);
@@ -179,7 +193,7 @@ function xmas_hockey_page_draw(_race)
         hud_text(320, 218, "WANT TO PLAY?", 0.45, fa_center);
         menu_list(320, 246, HOCKEY_PAGE_ITEMS, _race.page_pick, 24, 0.45);
         if (_join) body_text(320, 322, "Your friend (the host) chooses.", make_colour_rgb(160, 255, 140), fa_center);
-        body_text(320, 338, (_join ? "" : touch_hint("Up / Down: choose    " + xmas_hint_key("Enter", "A") + ": OK    ")) + touch_hint(xmas_hint_key("Esc", "B") + ": back to WHERE TO?"), _hint, fa_center);
+        body_text(320, 338, (_join ? "" : touch_hint("Up / Down: choose    " + xmas_hint_key("Enter", "A") + ": OK    ")) + touch_hint(xmas_hint_key("Esc", "B") + (xmas_alone() ? ": back to the games" : ": back to WHERE TO?")), _hint, fa_center);
     }
     return true;
 }
@@ -342,7 +356,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
     {
         t++;
         if (shake > 0) shake--;
-        for (var _i = 0; _i < 2; _i++) if (cheer[_i] > 0) cheer[_i]--;
+        for (var _i = 0; _i < array_length(cheer); _i++) if (cheer[_i] > 0) cheer[_i]--;
         for (var _i = array_length(marks) - 1; _i >= 0; _i--) if (--marks[_i].life <= 0) array_delete(marks, _i, 1);
         if (phase == "intro") { move_intro(); return; }
         if (phase == "ready")
@@ -839,7 +853,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         winner = _who;
         end_t = 0;
         for (var _i = 0; _i < 2; _i++) { snakes[_i].charge = 0; snakes[_i].dash_t = 0; }
-        cheer = [400, 400];
+        cheer_all(400);
         chime("bell");
         sound("boss_win");
         ref.up = 200;
@@ -1113,7 +1127,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         // The crowd comes.
         if (t == 60) chime("jingle");
         if (t > 70 && t < 330 && t mod 34 == 0) sound("select");
-        if (t == 300) { cheer = [120, 120]; chime("bell"); }
+        if (t == 300) { cheer_all(120); chime("bell"); }
         // The balloons lift the carousel off.
         if (t == 330) chime("magic");
         if (t >= 330) fair.spin = min(7, fair.spin + 0.06);
@@ -1189,7 +1203,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             var _q = part(1120, 1196);
             ref.x = lerp(-118 * size, 0, _q);
             ref.y = lerp(-HOCKEY_Y + 6, -16, _q);
-            if (t == 1200) { ref.up = 40; sound("flag"); cheer = [90, 90]; }
+            if (t == 1200) { ref.up = 40; sound("flag"); cheer_all(90); }
         }
         move_ref();
         move_bits();
@@ -1294,7 +1308,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         static _all =
         [
             [20, 150, "MEANWHILE, AT THE WINTER FAIR..."], [170, 320, "THE WHOLE TOWN IS COMING!"], [345, 470, "UP, UP AND AWAY!"], [500, 640, "MAKE WAY FOR THE NEW ICE!"],
-            [775, 850, "IN GOAL: KRAMPUS... AND KRAMPUS!"], [870, 960, "THE BUMBLES! THEY LOVE HUGS!"], [985, 1110, "PETO AND SOCKEE!"], [1125, 1240, "THE REFEREE HAS THE PUCK!"],
+            [775, 850, "IN GOAL: KRAMPUS... AND KRAMPUS!"], [870, 960, "THE BUMBLES! THEY LOVE HUGS!"], [985, 1110, "PETO AND SOCKEE!", "AND NOW... OH NO. IT'S ARI!"], [1125, 1240, "THE REFEREE HAS THE PUCK!"],
         ];
         for (var _i = 0; _i < array_length(_all); _i++)
         {
@@ -1306,7 +1320,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             draw_roundrect_ext(110, 312, 530, 340, 14, 14, false);
             draw_set_alpha(1);
             draw_set_colour(c_white);
-            hud_text(320, 316, _c[2], 0.46, fa_center, make_colour_rgb(255, 236, 170), _q);
+            hud_text(320, 316, (array_length(_c) > 3 && xmas_cpu_on()) ? _c[3] : _c[2], 0.46, fa_center, make_colour_rgb(255, 236, 170), _q);
         }
         if (t > 15) body_text(632, 344, xmas_first_key((key_set(0) != "") ? key_set(0) : key_set(1), "jump") + ": skip", make_colour_rgb(200, 214, 255), fa_right);
     };
@@ -1326,6 +1340,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         {
             var _ks = key_set(_i), _x = 200 + _i * 240, _sn = obj_game.xmas.snakes[snakes[_i].who], _pad = set_uses_pad(_ks);
             hud_text(_x, 178, label(_i) + " " + _sn.name, 0.42, fa_center, _sn.colour);
+            if (_ks == "" && xmas_cpu_on()) { body_text(_x, 204, "The computer plays him.", c_white, fa_center); body_text(_x, 220, "He pushes, he steals, he boasts.", c_white, fa_center); continue; }
             if (_ks == "") { body_text(_x, 204, "On the other PC, with the", c_white, fa_center); body_text(_x, 220, "same moves as you.", c_white, fa_center); continue; }
             body_text(_x, 196, "Skate: " + (_pad ? "Stick" : xmas_first_key(_ks, "left") + " " + (_ks == "p1" ? "Up" : xmas_first_key(_ks, "jump")) + " " + xmas_first_key(_ks, "down") + " " + xmas_first_key(_ks, "right")), c_white, fa_center);
             body_text(_x, 212, "Shoot (hold: harder), and steal: " + xmas_first_key(_ks, "tongue"), c_white, fa_center);
@@ -1354,7 +1369,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         }
         // Their banners, over the front of the stand.
         var _open = (phase == "intro") ? part(240, 300) : 1;
-        if (_open > 0) for (var _i = 0; _i < 2; _i++) draw_cloth(spr_xmas_banner, snakes[_i].who, (_i == 0) ? 236 : 594, 163, 0.255 * _open, 1, 14, _i * 90);
+        if (_open > 0) for (var _i = 0; _i < 2; _i++) { var _cloth = xmas_hockey_gear(snakes[_i].who).banner; draw_cloth(_cloth[0], _cloth[1], (_i == 0) ? 236 : 594, 163, 0.255 * _open, 1, 14, _i * 90); }
         var _st = rules.stand, _y = _st[2] - 36 - (_st[3] - 1) * 23;
         for (var _k = 0; _k < 4; _k++) xmas_lights(_st[0] + 15 + _k * 115.5, _y, _st[0] + 15 + (_k + 1) * 115.5, _y, 5, 9, 2.6);
         for (var _i = 0; _i < array_length(foot); _i++) if (phase != "intro" || t >= foot[_i].in_t) draw_fan(come(foot[_i]), false);
@@ -1376,6 +1391,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
     /// What lies on the ice: scratches, the frost in the creases, and where a snake shoots to.
     static draw_floor = function()
     {
+        if (snakes[1].who == ARI && wipe > 900) draw_crease();
         draw_set_colour(make_colour_rgb(140, 180, 230));
         for (var _i = 0; _i < array_length(marks); _i++)
         {
@@ -1412,6 +1428,21 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
                 var _e = at(_b[0] + dcos(_p.aim) * (_n * 22 * (0.5 + _q) + 8), _b[1] + dsin(_p.aim) * (_n * 22 * (0.5 + _q) + 8));
                 draw_circle(_e[0], _e[1], (4.4 - _n * 0.4) * _e[2], false);
             }
+        }
+        draw_set_colour(c_white);
+    };
+
+    /// Ari's crease, in his violet (the picture of the rink has it in orange).
+    static draw_crease = function()
+    {
+        var _c = at(HOCKEY_GOAL, 0), _px = 0, _py = 0;
+        for (var _l = 0; _l < 2; _l++) for (var _a = -90; _a <= 90; _a += 6)
+        {
+            var _e = at(HOCKEY_GOAL - dcos(_a) * HOCKEY_CREASE, dsin(_a) * HOCKEY_CREASE);
+            draw_set_colour((_l == 0) ? make_colour_rgb(176, 128, 226) : make_colour_rgb(96, 40, 150));
+            if (_a > -90) { if (_l == 0) draw_triangle(_c[0], _c[1], _px, _py, _e[0], _e[1], false); else draw_line_width(_px, _py, _e[0], _e[1], 3); }
+            _px = _e[0];
+            _py = _e[1];
         }
         draw_set_colour(c_white);
     };
@@ -1556,7 +1587,8 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
             draw_circle_colour(_c[0] - _g.k * 50 * _a[2], _c[1], (26 + 7 * dsin(t * 30)) * _a[2], make_colour_rgb(90, 190, 255), c_black, false);
             gpu_set_blendmode(bm_normal);
         }
-        draw_sprite_ext(spr_xmas_krampus, _g.pid * 3 + _pose, _a[0], _a[1] + 4 * _a[2], -_g.k * _s, _s * (1 + _bob * 0.006), (_pose == 2) ? _g.k * 5 : 0, c_white, _g.show);
+        var _ari = snakes[_g.pid].who == ARI;
+        draw_sprite_ext(_ari ? spr_xmas_arikrampus : spr_xmas_krampus, (_ari ? 0 : _g.pid * 3) + _pose, _a[0], _a[1] + 4 * _a[2], -_g.k * _s, _s * (1 + _bob * 0.006), (_pose == 2) ? _g.k * 5 : 0, c_white, _g.show);
         draw_set_alpha(1);
     };
 
@@ -1566,7 +1598,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         if (_b.state == "hug") _pose = 4;
         else if (_b.state == "carry") { _pose = 5 + (t div 6) mod 2; _hop = abs(dsin(t * 15)) * 6; }
         else if (_run) { _pose = 2 + (t div 6) mod 2; _hop = abs(dsin(t * 15)) * 6; }
-        else if ((t + _b.odd * 3) mod 260 < 90 || cheer[0] > 0 || cheer[1] > 0) _pose = 1;
+        else if ((t + _b.odd * 3) mod 260 < 90 || cheer[0] > 0 || cheer[array_length(cheer) - 1] > 0) _pose = 1;
         var _squash = (_pose == 4) ? 1 + 0.05 * dsin(t * 14) : 1 + 0.02 * dsin(t * 4 + _b.odd);
         draw_shadow(_f[0], _f[1], 26 * _f[2], 0.3);
         // (He rolls about his middle.)
@@ -1640,7 +1672,8 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         var _a = at(_p.x, _p.y, _p.z), _s = _a[2], _b = blade(_p), _e = at(_b[0], _b[1]), _up = _p.stick_z;
         var _x = _a[0] + _p.face * 15 * _s, _y = _a[1] + 2 * _s - _up, _tx = _e[0], _ty = _e[1] + 3 * _e[2] - _up, _ang = point_direction(_x, _y, _tx, _ty), _len = max(14 * _s, point_distance(_x, _y, _tx, _ty));
         var _k = 0.44 * _s;
-        draw_sprite_ext(spr_xmas_hockeystick, _p.who, _x, _y, _len / 100, _k * _p.face, _ang, c_white, 1);
+        var _stick = xmas_hockey_gear(_p.who).stick;
+        draw_sprite_ext(_stick[0], _stick[1], _x, _y, _len / 100, _k * _p.face, _ang, c_white, 1);
         if (_up > 4) return;
         // The tongue comes out of the mouth, goes once round the stick, and its tip looks out.
         static _dark = make_colour_rgb(140, 10, 40), _pink = make_colour_rgb(255, 90, 130);
@@ -1667,8 +1700,9 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
         if (_turn == 0 && !_won) _turn = -dsin(_p.h) * 18 * _p.face + sin(_w) * 3 * _go;
         var _top = _y + (-5 + sin(_w) * 1.2 * _go) * _s;
         draw_sprite_ext(spr_xmas_skate, 0, _x + dsin(t * 9) * 4 * _go * _s, _y + 5 * _s, _wide * 1.1 * _s, 1.1 * _s, 0, c_white, _alpha);
-        draw_sprite_ext(_p.hat ? _sn.head : obj_game.snakes[_p.who].head, _f, _x, _top, _wide * _k, _k, _turn, chill(_p), _alpha);
-        if (!_p.hat || t > 1050) draw_sprite_ext(spr_xmas_helmet, _p.who, _x, _top - _p.helmet_z, _wide * _k * 0.5, _k * 0.5, _turn, c_white, _alpha);
+        draw_sprite_ext(_p.hat ? _sn.head : _sn.bare_head, _f, _x, _top, _wide * _k, _k, _turn, chill(_p), _alpha);
+        var _helmet = xmas_hockey_gear(_p.who).helmet;
+        if (!_p.hat || t > 1050) draw_sprite_ext(_helmet[0], _helmet[1], _x, _top - _p.helmet_z, _wide * _k * 0.5, _k * 0.5, _turn, c_white, _alpha);
     };
 
     /// The scoreboard (640 x 360): the names, the goals as pucks, and the clock.
@@ -1693,7 +1727,7 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
 
     static draw_over = function()
     {
-        if (!draw_results((winner == 2) ? "IT'S A DRAW!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", "REMATCH", "")) return;
+        if (!draw_results((winner == 2) ? "IT'S A DRAW!" : obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", "REMATCH", tally() ?? "")) return;
         if (over_t > 70 && chooses()) body_text(320, 310, "1 - " + string(xmas_skate_races()) + ": choose a level", make_colour_rgb(190, 210, 255), fa_center);
         for (var _i = 0; _i < 2; _i++)
         {
@@ -1722,11 +1756,11 @@ function HissHockey(_first, _level, _intro = true) : HissSkate(_first, _level) c
     for (var _y = 222; _y < 340; _y += 13) for (var _x = 10 + random(8); _x < 180; _x += random_range(23, 28)) for (var _k = 0; _k < 2; _k++)
     {
         var _sx = (_k == 0) ? _x : 960 - _x;
-        if (min(_out(_sx - 10, _y), _out(_sx + 10, _y)) > 34) array_push(foot, _late(xmas_skate_supporter(_sx, _y, 0.86 + (_y - 196) * 0.002, snakes[_k].who), (_k == 0) ? -40 : 1000, _y));
+        if (min(_out(_sx - 10, _y), _out(_sx + 10, _y)) > 34) array_push(foot, _late(xmas_skate_supporter(_sx, _y, 0.86 + (_y - 196) * 0.002, (_k == 0) ? _first : 1 - _first), (_k == 0) ? -40 : 1000, _y));
     }
     for (var _y = 520; _y < 590; _y += 17) for (var _x = 6 + random(12); _x < 955; _x += random_range(26, 33))
     {
-        if (min(_out(_x - 14, _y - 44), _out(_x + 14, _y - 44)) > -9) array_push(near, _late(xmas_skate_supporter(_x, _y + 8, 1.02, snakes[(_x < 480) ? 0 : 1].who, "back"), _x, 620));
+        if (min(_out(_x - 14, _y - 44), _out(_x + 14, _y - 44)) > -9) array_push(near, _late(xmas_skate_supporter(_x, _y + 8, 1.02, (_x < 480) ? _first : 1 - _first, "back"), _x, 620));
     }
     if (!_intro) { place_bumbles(true); begin_ready(); }
     else for (var _i = 0; _i < 2; _i++) snakes[_i].y = -2000;
