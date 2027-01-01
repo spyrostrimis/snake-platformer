@@ -119,6 +119,31 @@ function xmas_hockey_page_go(_where)
     }
 }
 
+/// On the page: the stick of snake _who, from its open mouth at (_x, _y) to the ice at (_tx, _ty), with its tongue coiled round it. _face: 1 or -1.
+function xmas_hockey_page_stick(_who, _x, _y, _tx, _ty, _face)
+{
+    static _dark = make_colour_rgb(140, 10, 40), _pink = make_colour_rgb(255, 90, 130);
+    var _ang = point_direction(_x, _y, _tx, _ty), _up = _ang + 90 * _face;
+    for (var _front = 0; _front < 2; _front++)
+    {
+        // (The stick only from where it's held, 34 along its picture: the end behind that would be over the eye.)
+        if (_front) draw_sprite_general(spr_xmas_hockeystick, _who, 34, 0, 130, 48, _x + lengthdir_x(21.6, _up), _y + lengthdir_y(21.6, _up),
+            point_distance(_x, _y, _tx, _ty) / 94, 0.6 * _face, _ang, c_white, c_white, c_white, c_white, 1);
+        // The tongue, a coil: the half of each turn that is behind the stick, then the half before it.
+        for (var _l = 0; _l < 2; _l++)
+        {
+            draw_set_colour((_l == 0) ? _dark : _pink);
+            for (var _n = -40; _n <= 560; _n += 8)
+            {
+                if ((dsin(_n) >= 0) != (_front == 1)) continue;
+                var _along = _n * 0.034, _off = -dcos(_n) * 5.4, _size = 2.9 - max(0, _n - 440) * 0.008;
+                draw_circle(_x + lengthdir_x(_along, _ang) + lengthdir_x(_off, _up), _y + lengthdir_y(_along, _ang) + lengthdir_y(_off, _up), _size - _l * 0.9, false);
+            }
+        }
+    }
+    draw_set_colour(c_white);
+}
+
 /// Draws the page (640 x 360). False if it isn't there.
 function xmas_hockey_page_draw(_race)
 {
@@ -139,9 +164,9 @@ function xmas_hockey_page_draw(_race)
         for (var _i = 0; _i < 2; _i++)
         {
             var _sn = xmas.snakes[_race.snakes[_i].who], _f = 1 - _i * 2, _x = 320 - _f * 84, _y = 160 - abs(sin(frame * 0.07 + _i * 1.5)) * 6;
-            draw_sprite_ext(_sn.bare_head, 0, _x, _y, _f * 1.6, 1.6, 0, c_white, 1);
+            draw_sprite_ext(_sn.bare_head, 2, _x, _y, _f * 1.6, 1.6, 0, c_white, 1);
             draw_sprite_ext(spr_xmas_helmet, _race.snakes[_i].who, _x, _y, _f * 0.8, 0.8, 0, c_white, 1);
-            draw_sprite_ext(spr_xmas_hockeystick, _race.snakes[_i].who, _x + _f * 21, _y + 3, 0.55, 0.6 * _f, (_i == 0) ? -28 : 208, c_white, 1);
+            xmas_hockey_page_stick(_race.snakes[_i].who, _x + _f * 23, _y + 9, 320 - _f * 17, 187, _f);
         }
         draw_sprite_ext(spr_xmas_hisspuck, 0, 320, 188, 0.4, 0.45, 0, c_white, 1);
         draw_set_alpha(0.55);
