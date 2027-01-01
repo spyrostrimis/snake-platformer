@@ -437,9 +437,8 @@ function xmas_games_menu_step(_menu)
             if (variable_struct_exists(_e, "levels")) for (var _i = 0; _i < _e.levels; _i++) if (keyboard_check_pressed(ord("1") + _i)) _level = _i;
             if (_e.name == xmas_skate_card() && xmas_hockey_key()) _level = xmas_skate_races();
             if (_level < 0) return;
-            // (Who is the rival? Player 2's controller only matters after that. The hockey match is only for two players.)
-            var _hockey = _e.name == xmas_skate_card() && _level == xmas_skate_races();
-            if (!_online && !_hockey && variable_struct_exists(_e, "cpu") && !xmas_pad_missing(0)) { xmas.rival_ask = true; xmas.rival_level = _level; xmas.note_t = 0; play_sfx(sfx.select); return; }
+            // (Who is the rival? Player 2's controller only matters after that.)
+            if (!_online && variable_struct_exists(_e, "cpu") && !xmas_pad_missing(0)) { xmas.rival_ask = true; xmas.rival_level = _level; xmas.note_t = 0; play_sfx(sfx.select); return; }
             if (xmas_alone() || !variable_struct_exists(_e, "start") || xmas_pad_missing(0) || xmas_pad_missing(1) || (_online && (!variable_struct_exists(_e, "room") || xmas_room_old(_e.room)))) { xmas.note_t = 150; play_sfx(sfx.wrong); return; }
             xmas_sfx("jingle");
             if (_online) xmas_room_play(_e.room, _level); else _e.start(_level);

@@ -2112,12 +2112,14 @@ for f in range(2): save(f"spr_xmas_teamflag_{f}", 132, 80, teamflag(f))
 
 # The long banners, 520 x 64: Peto's and Sockee's.
 def banner(f):
-    c, dark, text = (("#46c43c", "#1c7a2a", "PETO! PETO! PETO!"), ("#ff8a3a", "#c04a10", "SOCKEE! SOCKEE!"))[f]
+    c, dark, text = (("#46c43c", "#1c7a2a", "PETO! PETO! PETO!"), ("#ff8a3a", "#c04a10", "SOCKEE! SOCKEE!"), (ARI["skin"], ARI["dark"], "BOOO, ARI! BOOO!"))[f]
     ends = "".join(f'<g transform="translate({x} 32)"><path d="M0 -17 L4.6 -5.6 L17 -5 L7.4 2.8 L10.6 15 L0 8 L-10.6 15 L-7.4 2.8 L-17 -5 L-4.6 -5.6 Z" fill="#ffe26a" stroke="{INK}" stroke-width="2"/></g>' for x in (34, 486))
-    return f'<rect x="2" y="2" width="516" height="60" fill="{c}" stroke="{INK}" stroke-width="4"/><path d="M4 8 H516 M4 56 H516" stroke="#fff" stroke-width="4"/>{ends}<text x="260" y="47" font-family="Arial Black, Arial" font-weight="900" font-size="{46 if f == 0 else 37}" text-anchor="middle" fill="{"#ffe890" if f == 0 else "#fff"}" stroke="{dark}" stroke-width="7" paint-order="stroke" stroke-linejoin="round">{text}</text>'
+    return f'<rect x="2" y="2" width="516" height="60" fill="{c}" stroke="{INK}" stroke-width="4"/><path d="M4 8 H516 M4 56 H516" stroke="#fff" stroke-width="4"/>{ends}<text x="260" y="47" font-family="Arial Black, Arial" font-weight="900" font-size="{(46, 37, 36)[f]}" text-anchor="middle" fill="{"#ffe890" if f != 1 else "#fff"}" stroke="{dark}" stroke-width="7" paint-order="stroke" stroke-linejoin="round">{text}</text>'
 
 
 for f in range(2): save(f"spr_xmas_banner_{f}", 520, 64, banner(f))
+# Nobody cheers for Ari: against him the second banner is this one.
+save("spr_xmas_aribanner_0", 520, 64, banner(2))
 
 
 # ---------- The hockey match: its rink is built where the winter fair's was ----------
@@ -2229,8 +2231,8 @@ def fur_foot(x, y, r=0, k=1):
 # with small horns, a grey beard, a bell, a stick and goalkeeper's gloves. 0 to 2 with belt and gloves in Peto's green, 3 to 5 in Sockee's
 # orange: on guard, casting (the bell up high), saving (the stick low along the ice).
 def krampus(f):
-    pose, (fur, shade, line, belt) = f % 3, ("#f6eedf", "#eadfca", "#cdb994", ("#46b43c", "#e8762a")[f // 3])
-    deep = ("#1e7a2c", "#a8480e")[f // 3]
+    pose, (fur, shade, line, belt) = f % 3, ("#f6eedf", "#eadfca", "#cdb994", ("#46b43c", "#e8762a", ARI["skin"])[f // 3])
+    deep = ("#1e7a2c", "#a8480e", ARI["dark"])[f // 3]
 
     # An arm with a goalkeeper's glove: the blocker (a thick pad on the back of the hand), or the mitt, with its palm to us.
     def arm(x1, y1, xm, ym, x2, y2, mitt=False, turn=None):
@@ -2288,6 +2290,7 @@ def krampus(f):
 
 
 for f in range(6): save(f"spr_xmas_krampus_{f}", 330, 330, krampus(f))
+for f in range(3): save(f"spr_xmas_arikrampus_{f}", 330, 330, krampus(6 + f))       # (Ari's, in violet)
 
 
 # A Bumble: a friendly baby yeti, 200 x 190, the foot's middle at (100, 182). 0 waits, 1 waves, 2 and 3 run with open arms, 4 hugs (it
@@ -2339,7 +2342,7 @@ for f in range(3): save(f"spr_xmas_referee_{f}", 52, 56, referee(f))
 # A helmet, drawn over a snake's head at half this size: the head's middle is at (52, 52). 0 Peto's, 1 Sockee's,
 # in the colours of their goalkeepers' gloves.
 def helmet(f):
-    c, dark = (("#46b43c", "#1e7a2c"), ("#e8762a", "#a8480e"))[f]
+    c, dark = (("#46b43c", "#1e7a2c"), ("#e8762a", "#a8480e"), ("#3a3350", ARI["skin"]))[f]
     shell = "M12 58 Q4 14 48 10 Q82 10 86 36 L62 36 Q48 34 44 48 L42 70 Q24 74 12 58 Z"
     stripes = f'<path d="M17 72 Q8 22 48 20 Q74 20 84 40" stroke="#fff" stroke-width="17" fill="none"/><path d="M21 72 Q14 27 48 24 Q70 24 80 42 M13 72 Q3 17 48 15.4 Q78 16 88 38" stroke="{c}" stroke-width="3.6" fill="none"/>'
     stripes = f'<clipPath id="shell{f}"><path d="{shell}"/></clipPath><g clip-path="url(#shell{f})">{stripes}</g>'
@@ -2349,15 +2352,17 @@ def helmet(f):
 
 
 for f in range(2): save(f"spr_xmas_helmet_{f}", 104, 96, helmet(f))
+save("spr_xmas_arihelmet_0", 104, 96, helmet(2))
 
 
 # A hockey stick that is a candy cane, along the picture: the snake holds it at (34, 36), its heel is at (128, 36). 0 red, 1 green.
 def hockeystick(f):
-    c, d = ("#e2283c", "#2aa552")[f], "M8 36 H122 Q134 36 141 27 L152 13"
+    c, d = ("#e2283c", "#2aa552", ARI["spot"])[f], "M8 36 H122 Q134 36 141 27 L152 13"
     return f'<path d="{d}" stroke="{INK}" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="{d}" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="{d}" stroke="{c}" stroke-width="9" fill="none" stroke-dasharray="8 8"/><path d="M8 33.6 H122" stroke="#fff" stroke-width="2" opacity="0.7" fill="none"/>'
 
 
 for f in range(2): save(f"spr_xmas_hockeystick_{f}", 164, 48, hockeystick(f))
+save("spr_xmas_aristick_0", 164, 48, hockeystick(2))
 
 
 # The puck, 84 x 66, its middle at (42, 34): a candy-cane snake, curled up and hard as a peppermint. 8 pictures of its turning.
