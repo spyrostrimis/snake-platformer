@@ -1,15 +1,15 @@
 /// THE SNOWMAN SPEEDWAY, the third level of ROCKIN' AROUND THE HISS-MAS TREE (see scr_xmas_skate): a race on a longer and harder track.
 ///
-/// It's no oval: from the start over a hump in the middle, round the right side, up a ramp and along a raised track at the
-/// back, with the stand under it, and down again on the left. It's TRACK_WIDE snakes wide, and the snow beyond the red lines
-/// is wide here and missing there. The camera is twice as far away as on the other rinks, and higher.
-///     The split: after the bridge there's an island of snow in the middle, with a pile on it (a snake that hits that is stuck in it,
-///         headfirst). The way round the outside is wider (TRACK_UPPER), the one on the inside shorter and narrower (TRACK_LOWER).
-///     The closed way: under the hump, between the podium and the VIPs, from one side to the other: much shorter, but only SHORT_WIDE wide,
-///         with a little snow beyond its red lines, and then deep snow, where a snake is stuck for long. A bar, striped yellow and black,
-///         is in the way at each end: a snake has to jump over both. One that doesn't falls, and gets back on the track in front of
-///         the way's beginning, from both of them: so whoever fails at the second bar has been in there for nothing. Only a snake that
-///         steers right there gets into it; any other one stays on the track, however the ice carries it.
+/// It's no oval: from the start over a hump in the middle, round the right side, up a ramp and along a bridge of clear ice at the
+/// back, with the stand under it, and down again on the left. The bridge leans like a racing track for bicycles. The ice is about
+/// 3 snakes wide (on the bridge 2.5), and the snow beyond the red lines is wide here and missing there. The camera is twice as far
+/// away as on the other rinks, and higher.
+///     The closed way: under the hump, past the VIPs' bench, from one side to the other: much shorter, but only SHORT_WIDE wide, with
+///         snow on both sides, which only slows a snake. A row of cones, black and yellow, is in the way at each end: a snake has to
+///         jump over both. One that doesn't falls, and gets back on the track in front of the way's beginning, from both of them: so
+///         whoever fails at the second row has been in there for nothing. Only a snake that steers right there gets into it; any
+///         other one stays on the track, however the ice carries it. And nobody gets in at its end: for a snake on the track the cones
+///         there are like the boards.
 ///     The snowman: until the snake in front begins round GIANT_LAP the children throw snowballs from the left bend to the finish, as on
 ///         rink 2, and build a huge snowman. Then they stop, and he comes alive: whoever skates by there gets his fist (but only a snake
 ///         that has begun round GIANT_LAP itself: until then nothing of him touches the one behind). It rises over a
@@ -22,20 +22,16 @@
 #macro TRACK_FAR 2262           // ... how far away it is...
 #macro TRACK_HIGH 1730          // ... how high...
 #macro TRACK_SKY -1242          // ... and where on the screen the horizon would be
-#macro TRACK_WIDE 2.5           // so many snakes wide is the ice, from the outer red line inwards...
-#macro TRACK_UPPER 2            // ... but after the bridge, where it splits, the way round the outside is this...
-#macro TRACK_LOWER 1.5          // ... and the one on the inside this...
-#macro TRACK_ISLE 38            // ... with an island of snow between them, at the most so wide...
-#macro TRACK_HEAP 15            // ... and a pile on that, from its middle
 #macro TRACK_BOARD 8            // from the end of the snow (as far as a snake gets) to the boards
 #macro SHORT_WIDE 1.5           // the closed way: so many snakes wide...
-#macro SHORT_SNOW 4             // ... with so much snow on each side, and then it's deep
-#macro SHORT_BAR 13             // a bar is so high, a snake has to be higher...
-#macro SHORT_FROM 36            // ... and so far it is from where the way leaves the track, and comes back to it
-#macro SHORT_WANT 20           // steps a snake that steered right may still go into it
+#macro SHORT_SNOW 14            // ... with so much snow on each side, and no snake gets any farther
+#macro SHORT_CONES 15           // the cones are so far beyond the red line of the track, in its openings...
+#macro SHORT_NEAR 5             // ... a snake this near to them runs into them...
+#macro SHORT_BAR 13             // ... unless it's higher than this
+#macro SHORT_BACK 80            // a snake that fell there gets back on the track so far before the way
+#macro SHORT_WANT 20            // steps a snake that steered right may still go into it
 #macro SHORT_ROUGH 0.82         // the ice there isn't smooth: a snake is slower by this
-#macro SHORT_DOWN 152           // steps a snake lies there after a bar...
-#macro SHORT_DEEP 205           // ... or is stuck in the deep snow...
+#macro SHORT_DOWN 152           // steps a snake lies there after running into the cones...
 #macro SHORT_TAP 3              // ... less so many for each tap of Jump
 #macro GIANT_X -330             // where the snowman stands...
 #macro GIANT_Y 157
@@ -90,58 +86,39 @@ function xmas_skate_seats(_x1, _x2, _y, _rows, _in, _up, _gap, _s, _fill)
     return _all;
 }
 
-/// The middle line of the track, all the way round, in even steps: at: an array of { x, y, w (from red line to red line), snow (how
-/// wide that is, on each side), z (how high), up, gap, low (of w: the way round the outside, the island and the way on the inside, where
-/// it splits; elsewhere gap is 0), ang (the way it goes), bend (how much it turns there, radians for each unit) };
-/// n: how many; step: from one to the next; long: a round; up1, up2: the first and last one that is raised; split1, split2: ... that is
-/// wider for the split.
+/// The middle line of the track, all the way round, in even steps: at: an array of { x, y, w (from red line to red line), snow, snow_in
+/// (how wide that is, outside and inside), z (how high), tilt (so much it rises outwards, for each unit), u (the same place counted in
+/// control points, see below), ang (the way it goes), bend (how much it turns there, radians for each unit) };
+/// n: how many; step: from one to the next; long: a round; up1, up2: the first and last one that is raised; left: where the left side
+/// begins, in the snowman's reach.
 function xmas_skate_track_line()
 {
     static _line = undefined;
     if (_line != undefined) return _line;
-    // A smooth line is drawn along these: [x, y, w, snow, z]. (Its outer edge, w / 2 from it, is the outer red line.)
+    // The middle line is a smooth one along these: [x, y, w, snow outside, snow inside, z, tilt (so much it rises outwards, for each
+    // unit)]. (The bridge was drawn on the screen first, as a smooth ribbon that is as wide everywhere, and this is the track that looks like it.)
     var _by =
     [
-        [-258, 281, 80, 10, 0], [-193, 262, 80, 8, 0], [-144, 205, 80, 6, 0], [-120, 123, 80, 6, 0], [-127, 51, 80, 6, 0], [-110, -29, 80, 6, 0], [-40, -69, 80, 6, 0],   // the start, round the snowman, and up the hump
-        [40, -80, 92, 8, 0], [112, -89, 108, 8, 0], [184, -46, 110, 8, 0], [217, 53, 114, 8, 0], [236, 166, 132, 10, 0],            // over it
-        [281, 246, 156, 16, 0], [360, 275, 172, 22, 0], [445, 255, 170, 24, 0], [522, 190, 120, 14, 0],                             // the bend at the right
-        [533, 107, 80, 4, 0], [490, 25, 80, 2, 0], [513, -62, 80, 0, 10], [566, -152, 100, 0, 40],                                  // round the carousel, and the ramp
-        [487, -234, 128, 0, 80], [363, -251, 130, 0, 80], [237, -251, 130, 0, 80], [104, -251, 130, 0, 80], [-22, -249, 130, 0, 80],    // the raised part
-        [-126, -241, 124, 0, 52], [-212, -214, 124, 4, 18], [-299, -205, 140, 12, 0],                                               // down again
-        [-402, -239, 164, 14, 0], [-508, -203, 174, 16, 0], [-556, -95, 150, 18, 0], [-552, 36, 122, 12, 0],                        // the split, and the left side
-        [-516, 155, 134, 16, 0], [-434, 237, 150, 24, 0], [-345, 268, 140, 18, 0],
+        [-266.8, 285.8, 100, 17, 10, 0, 0], [-216.8, 271.3, 100, 11, 9, 0, 0], [-169.3, 243.7, 100, 7, 7, 0, 0], [-147, 194.5, 100, 7, 7, 0, 0], [-129.6, 145.3, 100, 7, 7, 0, 0], [-111.9, 95.5, 100, 7, 7, 0, 0],
+        [-88.3, 48.3, 100, 7, 7, 0, 0], [-54.2, 7.6, 100, 7, 7, 0, 0], [-9.7, -22, 100, 7, 7, 0, 0], [43.3, -31.9, 100, 7, 7, 0, 0], [95.5, -18.6, 100, 7, 7, 0, 0], [139, 12.2, 100, 7, 7, 0, 0],
+        [169.2, 56.3, 100, 7, 7, 0, 0], [187.9, 105.5, 100, 7, 7, 0, 0], [200.7, 157, 100, 7, 7, 0, 0], [220.9, 205.2, 100, 9, 7, 0, 0], [245.2, 253, 100, 21, 10, 0, 0], [289, 284.6, 100, 27, 9, 0, 0],
+        [339.8, 299.9, 100, 32, 9, 0, 0], [393.4, 299.8, 100, 35, 10, 0, 0.001], [442.5, 278.4, 100, 35, 10, 0, -0.001], [482.7, 243.5, 100, 31, 9, 0, 0.002], [510.1, 197.8, 99.9, 21, 6, 0, -0.005], [522.1, 146, 99.1, 14, 5, 1.1, 0.018],
+        [520.6, 92.8, 97.2, 6, 4, 2.8, 0.051], [503.7, 42.6, 93.6, 3, 2, 3.7, 0.071], [494.8, -9.7, 89.9, 1, 1, 4.1, 0.081], [506, -62.2, 90.2, 0, 0, 6.6, 0.131], [527.2, -110.1, 89.2, 0, 0, 15.6, 0.205], [550.6, -157.8, 86.2, 0, 0, 31.3, 0.284],
+        [554.2, -211.9, 82.5, 0, 0, 53.1, 0.374], [529.3, -260.3, 80.1, 0, 0, 69.6, 0.431], [490.9, -296.6, 80, 0, 0, 78.8, 0.453], [444.3, -322.2, 80, 0, 0, 83.7, 0.456], [394.3, -338.9, 80, 0, 0, 86.1, 0.452], [342.1, -347.2, 80, 0, 0, 86.7, 0.444],
+        [289.3, -347.3, 80, 0, 0, 85.1, 0.433], [237, -340.7, 80, 0, 0, 81.4, 0.419], [185.6, -329.1, 80, 0, 0, 75.3, 0.404], [134.9, -314.9, 80, 0, 0, 67.2, 0.39], [84.6, -299.2, 80, 0, 0, 57.7, 0.379], [34.5, -283, 80, 0, 0, 47.4, 0.372],
+        [-16.1, -268.5, 80, 0, 0, 37.8, 0.365], [-67.5, -256.7, 80.1, 0, 0, 29.7, 0.349], [-119.5, -248.5, 82.4, 0, 0, 23, 0.317], [-172, -244, 86, 0, 0, 17.6, 0.27], [-224.6, -242, 90.3, 0, 0, 13.2, 0.217], [-277.3, -240.5, 94.5, 2, 2, 10.1, 0.172],
+        [-329.8, -236.4, 98, 5, 4, 8.2, 0.142], [-381.7, -226.3, 100.1, 8, 6, 7.5, 0.13], [-430.8, -206.5, 100, 12, 9, 7.6, 0.131], [-474, -175.6, 100, 16, 13, 7.3, 0.128], [-508.9, -136, 100, 20, 15, 7.2, 0.124], [-533.6, -88.7, 100, 23, 18, 6.7, 0.112],
+        [-544.9, -37.3, 100, 25, 19, 6.9, 0.115], [-557.2, 14.2, 100, 26, 20, 4.1, 0.077], [-561.1, 66.7, 100, 25, 19, 0, -0.024], [-547.4, 118.5, 100, 24, 16, 0.6, 0.011], [-531.6, 168.4, 100, 26, 14, 0, -0.006], [-503.8, 213.8, 100, 31, 15, 0, 0.003],
+        [-469.7, 254.1, 100, 34, 17, 0, -0.002], [-423.8, 282, 100, 34, 17, 0, 0.001], [-371.9, 293.2, 100, 30, 15, 0, 0], [-319.2, 294.6, 100, 24, 12, 0, 0],
     ];
     var _n = array_length(_by), _all = [], _long = 0;
-    for (var _i = 0; _i < _n; _i++) for (var _k = 0; _k < 40; _k++)
+    for (var _i = 0; _i < _n; _i++) for (var _k = 0; _k < 20; _k++)
     {
-        var _t = _k / 40, _b = [power(1 - _t, 3) / 6, (3 * power(_t, 3) - 6 * _t * _t + 4) / 6, (-3 * power(_t, 3) + 3 * _t * _t + 3 * _t + 1) / 6, power(_t, 3) / 6], _q = [0, 0, 0, 0, 0];
-        for (var _j = 0; _j < 4; _j++) for (var _v = 0; _v < 5; _v++) _q[_v] += _b[_j] * _by[(_i + _j - 1 + _n) mod _n][_v];
+        var _t = _k / 20, _b = [power(1 - _t, 3) / 6, (3 * power(_t, 3) - 6 * _t * _t + 4) / 6, (-3 * power(_t, 3) + 3 * _t * _t + 3 * _t + 1) / 6, power(_t, 3) / 6], _q = [0, 0, 0, 0, 0, 0, 0, _i + _t];
+        for (var _j = 0; _j < 4; _j++) for (var _v = 0; _v < 7; _v++) _q[_v] += _b[_j] * _by[(_i + _j - 1 + _n) mod _n][_v];
         array_push(_all, _q);
     }
     var _m = array_length(_all);
-    // The outer red line stays where the list has it, and the middle line comes to half of the width from it. After the bridge (the
-    // numbers: where in the list) the ice gets wider, for both ways, and the island between them; before and after that the two
-    // are only parts of the one way. [..., the outer way, the island, the inner way]
-    var _beside = function(_from, _far)
-    {
-        var _to = [], _c = array_length(_from);
-        for (var _i = 0; _i < _c; _i++)
-        {
-            var _a = _from[(_i + _c - 1) mod _c], _b = _from[(_i + 1) mod _c], _q = _from[_i], _ang = darctan2(_b[1] - _a[1], _b[0] - _a[0]), _d = (_far == undefined) ? _q[2] / 2 : -_far[_i][2] / 2;
-            array_push(_to, [_q[0] - dsin(_ang) * _d, _q[1] + dcos(_ang) * _d, _q[2], _q[3], _q[4]]);
-        }
-        return _to;
-    };
-    var _soft = function(_from, _to, _x) { var _t = clamp((_x - _from) / (_to - _from), 0, 1); return _t * _t * (3 - 2 * _t); };
-    var _part = TRACK_UPPER / (TRACK_UPPER + TRACK_LOWER), _wide = [];
-    for (var _i = 0; _i < _m; _i++)
-    {
-        var _u = _i / 40, _more = _soft(26.4, 27.8, _u) * (1 - _soft(29, 31.2, _u)), _gap = TRACK_ISLE * _soft(27.1, 28.7, _u) * (1 - _soft(28.8, 30, _u));
-        var _up = lerp(TRACK_WIDE * _part, TRACK_UPPER, _more) * SKATE_TOUCH, _low = lerp(TRACK_WIDE * (1 - _part), TRACK_LOWER, _more) * SKATE_TOUCH;
-        array_push(_wide, [_up, _low, _up + _gap + _low, _gap]);
-    }
-    _all = _beside(_beside(_all, undefined), _wide);
-    for (var _i = 0; _i < _m; _i++) { var _w = _wide[_i]; _all[_i][2] = _w[2]; array_push(_all[_i], _w[0], _w[3], _w[1]); }
     for (var _i = 0; _i < _m; _i++) { var _a = _all[_i], _b = _all[(_i + 1) mod _m]; _long += point_distance(_a[0], _a[1], _b[0], _b[1]); }
     // The same line in even steps.
     var _c = round(_long / 10), _step = _long / _c, _at = [], _done = 0;
@@ -151,22 +128,23 @@ function xmas_skate_track_line()
         while (array_length(_at) < _c && array_length(_at) * _step < _done + _d)
         {
             var _t = (array_length(_at) * _step - _done) / _d;
-            array_push(_at, { x: lerp(_a[0], _b[0], _t), y: lerp(_a[1], _b[1], _t), w: lerp(_a[2], _b[2], _t), snow: lerp(_a[3], _b[3], _t), z: lerp(_a[4], _b[4], _t), up: lerp(_a[5], _b[5], _t), gap: lerp(_a[6], _b[6], _t), low: lerp(_a[7], _b[7], _t), ang: 0, bend: 0 });
+            array_push(_at, { x: lerp(_a[0], _b[0], _t), y: lerp(_a[1], _b[1], _t), w: lerp(_a[2], _b[2], _t), snow: lerp(_a[3], _b[3], _t), snow_in: lerp(_a[4], _b[4], _t), z: lerp(_a[5], _b[5], _t), tilt: lerp(_a[6], _b[6], _t), u: _a[7], ang: 0, bend: 0 });
         }
         _done += _d;
     }
-    var _up1 = _c, _up2 = 0, _split1 = _c, _split2 = 0;
+    var _up1 = _c, _up2 = 0, _left = _c;
     for (var _i = 0; _i < _c; _i++)
     {
         var _a = _at[(_i + _c - 1) mod _c], _b = _at[(_i + 1) mod _c], _q = _at[_i];
         _q.ang = darctan2(_b.y - _a.y, _b.x - _a.x);
         if (_q.snow < 1) _q.snow = 0;
-        if (_q.w > TRACK_WIDE * SKATE_TOUCH + 0.1) { _split1 = min(_split1, _i); _split2 = max(_split2, _i); }
+        if (_q.snow_in < 1) _q.snow_in = 0;
+        if (_q.u >= 51.6) _left = min(_left, _i);
         if (_q.z < 0.5) _q.z = 0;
         else { _up1 = min(_up1, _i); _up2 = max(_up2, _i); }
     }
     for (var _i = 0; _i < _c; _i++) _at[_i].bend = degtorad(angle_difference(_at[(_i + 1) mod _c].ang, _at[(_i + _c - 1) mod _c].ang)) / (2 * _step);
-    _line = { at: _at, n: _c, step: _step, long: _long, up1: _up1, up2: _up2, split1: _split1, split2: _split2 };
+    _line = { at: _at, n: _c, step: _step, long: _long, up1: _up1, up2: _up2, left: _left };
     return _line;
 }
 
@@ -175,7 +153,7 @@ function xmas_skate_track_short()
 {
     static _line = undefined;
     if (_line != undefined) return _line;
-    var _by = [[-284, 308], [-225, 284], [-166, 260], [-104, 244], [-41, 233], [23, 230], [86, 233], [149, 243], [211, 259], [270, 283], [329, 308]], _all = [], _at = [], _done = 0;
+    var _by = [[-345, 316], [-285, 317], [-225, 309], [-166, 296], [-104, 282], [-41, 272], [23, 269], [86, 272], [149, 281], [211, 295], [270, 310], [330, 318], [390, 318]], _all = [], _at = [], _done = 0;
     for (var _i = 0; _i < array_length(_by) - 3; _i++) for (var _k = 0; _k < 20; _k++)
     {
         var _t = _k / 20, _b = [power(1 - _t, 3) / 6, (3 * power(_t, 3) - 6 * _t * _t + 4) / 6, (-3 * power(_t, 3) + 3 * _t * _t + 3 * _t + 1) / 6, power(_t, 3) / 6], _q = [0, 0];
@@ -200,14 +178,13 @@ function xmas_skate_track_short()
 function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_rules(_level)) constructor
 {
     line = xmas_skate_track_line();
-    // The closed way: its line, the first and last piece of that beyond the red line of the track, how long it is between them, from
-    // where to where on the round it leads, its width as look() has it, where on it its bars are, steps each of them still shakes, and steps each snake may still go in.
-    short = { at: xmas_skate_track_short(), i1: 0, i2: 0, long: 0, from: 0, to: 0, l: { w: SHORT_WIDE * SKATE_TOUCH, snow: SHORT_SNOW }, bars: [0, 0], hit: [0, 0], rough: SHORT_ROUGH, want: [0, 0] };
-    heaps = [];                 // piles of snow on the ice: { x, y, r }
+    // The closed way: its line, the first and last piece of that from the cones on, how long it is between them, from where to where on
+    // the round it leads, its width as look() has it, where on it the two rows of cones are, steps each row still shakes, and steps each snake may still go in.
+    short = { at: xmas_skate_track_short(), i1: 0, i2: 0, long: 0, from: 0, to: 0, l: { w: SHORT_WIDE * SKATE_TOUCH, snow: SHORT_SNOW, snow_in: SHORT_SNOW }, bars: [0, 0], hit: [0, 0], rough: SHORT_ROUGH, want: [0, 0] };
     // The snowman: wake (0 to 1: how far he has come alive), what his fist does (wait | lift | drop | back) and for how many steps, steps
     // until he may strike again, whom he is after, where the fist comes down, with which arm (-1: the left one on the screen), steps the
     // children still cheer, how often each snake has tapped Jump under the snow, and from where to where on the round he reaches.
-    giant = { neck: [0, 0, 0], awake: false, wake: 0, state: "wait", t: 0, cd: 0, who: 0, x: 0, y: 0, arm: -1, glee: 0, taps: [0, 0], from: (line.split2 + 2) * line.step, to: line.long - 20 };
+    giant = { neck: [0, 0, 0], awake: false, wake: 0, state: "wait", t: 0, cd: 0, who: 0, x: 0, y: 0, arm: -1, glee: 0, taps: [0, 0], from: line.left * line.step, to: line.long - 20 };
     posts = [];                 // where the children stand: see kid_at
     lap_long = line.long;
     flat = 1.7;
@@ -224,42 +201,61 @@ function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_
     /// How high the track is at (_x, _y).
     static lift = function(_x, _y)
     {
-        if (_y > 60 || _x < -330) return 0;
+        if (_y > 110) return 0;
         var _at = line.at, _best = infinity, _i0 = 0, _d;
         for (var _i = line.up1; _i <= line.up2; _i += 4) { _d = sqr(_at[_i].x - _x) + sqr(_at[_i].y - _y); if (_d < _best) { _best = _d; _i0 = _i; } }
         for (var _i = max(line.up1, _i0 - 3), _to = min(line.up2, _i0 + 3); _i <= _to; _i++) { _d = sqr(_at[_i].x - _x) + sqr(_at[_i].y - _y); if (_d < _best) { _best = _d; _i0 = _i; } }
         var _q = _at[_i0];
-        if (_best > sqr(_q.w / 2 + _q.snow + TRACK_BOARD + 2)) return 0;
+        if (_best > sqr(_q.w / 2 + max(_q.snow, _q.snow_in) + TRACK_BOARD + 2)) return 0;
         var _on = ((_x - _q.x) * dcos(_q.ang) + (_y - _q.y) * dsin(_q.ang)) / line.step, _next = _at[(_i0 + sign(_on) + line.n) mod line.n];
-        return lerp(_q.z, _next.z, min(1, abs(_on)));
+        return max(0, lerp(_q.z, _next.z, min(1, abs(_on))) + _q.tilt * ((_y - _q.y) * dcos(_q.ang) - (_x - _q.x) * dsin(_q.ang)));
+    };
+
+    /// How much a snake there leans with the ice, in degrees on the screen: on the bridge, which is tilted like a racing track for bicycles.
+    static lean = function(_x, _y)
+    {
+        if (_y > 110) return 0;
+        var _m = beside(_x, _y), _l = _m.l;
+        if (_l.z <= 0) return 0;
+        return darctan((look(_m.p + 10).z - look(_m.p - 10).z) / 20 * dcos(_l.ang) - _l.tilt * dsin(_l.ang));
+    };
+
+    /// Where (_dx, _dy) from the place (_x, _y) is on the screen, on the ice there as if that went on.
+    static around = function(_x, _y, _dx, _dy)
+    {
+        if (_y > 110) return at(_x + _dx, _y + _dy);
+        var _m = beside(_x, _y), _l = _m.l, _rise = (look(_m.p + 10).z - look(_m.p - 10).z) / 20;
+        if (_l.z <= 0) return at(_x + _dx, _y + _dy);
+        var _z = lift(_x, _y) + _rise * (_dx * dcos(_l.ang) + _dy * dsin(_l.ang)) + _l.tilt * (_dy * dcos(_l.ang) - _dx * dsin(_l.ang));
+        return at(_x + _dx, _y + _dy, _z - lift(_x + _dx, _y + _dy));
     };
 
     /// The middle line, _p along the round.
     static look = function(_p)
     {
         var _f = (((_p mod lap_long) + lap_long) mod lap_long) / line.step, _i = floor(_f) mod line.n, _t = frac(_f), _a = line.at[_i], _b = line.at[(_i + 1) mod line.n];
-        return { x: lerp(_a.x, _b.x, _t), y: lerp(_a.y, _b.y, _t), w: lerp(_a.w, _b.w, _t), up: lerp(_a.up, _b.up, _t), gap: lerp(_a.gap, _b.gap, _t), low: lerp(_a.low, _b.low, _t), snow: lerp(_a.snow, _b.snow, _t), z: lerp(_a.z, _b.z, _t),
+        return { x: lerp(_a.x, _b.x, _t), y: lerp(_a.y, _b.y, _t), w: lerp(_a.w, _b.w, _t), snow: lerp(_a.snow, _b.snow, _t), snow_in: lerp(_a.snow_in, _b.snow_in, _t), tilt: lerp(_a.tilt, _b.tilt, _t), z: lerp(_a.z, _b.z, _t),
                  ang: _a.ang + angle_difference(_b.ang, _a.ang) * _t, bend: lerp(_a.bend, _b.bend, _t) };
     };
 
     /// _side (from the middle line, more than 0: outwards) as the rules know it, at _l of the line; and the other way round.
     static to_rules = function(_side, _l)
     {
-        var _out = _side > 0, _half = _l.w / 2, _d = abs(_side) - _half, _ice = (SKATE_OUT - SKATE_IN) / 2;
+        var _out = _side > 0, _snow = _out ? _l.snow : _l.snow_in, _half = _l.w / 2, _d = abs(_side) - _half, _ice = (SKATE_OUT - SKATE_IN) / 2;
         var _edge = _out ? (SKATE_WALL_OUT - SKATE_ROOM - SKATE_OUT) : (SKATE_IN - SKATE_WALL_IN - SKATE_ROOM), _r;
         if (_d <= 0.05) _r = min(1, abs(_side) / _half) * _ice;
-        else if (_d <= _l.snow) _r = _ice + _d / _l.snow * _edge;
-        else _r = _ice + _edge + _d - _l.snow;
+        else if (_d <= _snow) _r = _ice + _d / _snow * _edge;
+        else _r = _ice + _edge + _d - _snow;
         return (SKATE_IN + SKATE_OUT) / 2 + (_out ? _r : -_r);
     };
     static from_rules = function(_r, _l)
     {
         _r -= (SKATE_IN + SKATE_OUT) / 2;
-        var _out = _r > 0, _far = abs(_r), _half = _l.w / 2, _ice = (SKATE_OUT - SKATE_IN) / 2;
+        var _out = _r > 0, _snow = _out ? _l.snow : _l.snow_in, _far = abs(_r), _half = _l.w / 2, _ice = (SKATE_OUT - SKATE_IN) / 2;
         var _edge = _out ? (SKATE_WALL_OUT - SKATE_ROOM - SKATE_OUT) : (SKATE_IN - SKATE_WALL_IN - SKATE_ROOM), _d;
         if (_far <= _ice) _d = _far / _ice * _half;
-        else if (_far <= _ice + _edge) _d = _half + (_far - _ice) / _edge * _l.snow;
-        else _d = _half + _l.snow + _far - _ice - _edge;
+        else if (_far <= _ice + _edge) _d = _half + (_far - _ice) / _edge * _snow;
+        else _d = _half + _snow + _far - _ice - _edge;
         return _out ? _d : -_d;
     };
 
@@ -289,31 +285,24 @@ function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_
         return { q: (_i0 - short.i1) * 5 + clamp(_dx * dcos(_q.ang) + _dy * dsin(_q.ang), -2.5, 2.5), side: _dy * dcos(_q.ang) - _dx * dsin(_q.ang), ang: _q.ang };
     };
 
-    /// Where the track splits its red lines aren't beside the middle line: how much the way goes to the outside there, in degrees, _side
-    /// from the middle at _p of the round (_l: see look).
-    static flow = function(_p, _side, _l)
-    {
-        if (_p < (line.split1 - 1) * line.step || _p > (line.split2 + 1) * line.step) return 0;
-        var _s = [0, 0], _half = _l.w / 2, _upper = _side > _l.low - _half + _l.gap / 2;
-        var _t = clamp(_upper ? (_half - _side) / _l.up : (_side + _half) / _l.low, 0, 1);
-        for (var _i = 0; _i < 2; _i++) { var _o = look(_p + _i * 12 - 6); _s[_i] = _upper ? _o.w / 2 - _t * _o.up : _t * _o.low - _o.w / 2; }
-        return darctan2(_s[1] - _s[0], 12 * max(0.4, 1 - _side * _l.bend));
-    };
-
     /// On the closed way p is SHORT_P and how far along it; ahead() knows where on the round that is. More than on the other rinks:
-    /// short: true on the closed way; out: how far beyond the outer red line of the track; isle: true on the island of the split.
+    /// short: true on the closed way; out: how far beyond the outer red line of the track.
     static spot = function(_x, _y)
     {
         var _m = beside(_x, _y), _l = _m.l, _half = _l.w / 2, _out = _m.side - _half;
         if (_out > 0 && short.long > 0)
         {
-            // (Beside its mouths there's the track's own snow, and its boards; behind those the deep snow is a part of it.)
-            var _s = beside_short(_x, _y), _d = abs(_s.side), _wide = short.l.w / 2;
-            // (It only leads a snake along between its bars: before and after them that one goes the way of the track.)
-            if (_s.q > -60 && _s.q < short.long + 60 && (_d <= _wide || (_out > _l.snow + TRACK_BOARD && _d < _wide + short.l.snow + 40)))
-                return { p: SHORT_P + clamp(_s.q, 0, short.long), r: to_rules(_s.side, short.l), ang: (_s.q > short.bars[0] - 4 && _s.q < short.bars[1] + 4) ? _s.ang : _l.ang, short: true, side: _s.side, out: _out - _l.snow, isle: false };
+            // It begins at the cones. Before those a snake is still on the track, on ice, and there are no boards in the opening.
+            var _s = beside_short(_x, _y), _d = abs(_s.side), _wide = short.l.w / 2, _in = _d < _wide + short.l.snow;
+            if (_s.q > -60 && _s.q < short.long + 60)
+            {
+                if (_in && _out <= SHORT_CONES - SHORT_NEAR) return { p: _m.p, r: min(to_rules(_m.side, _l), (_d <= _wide) ? SKATE_OUT : SKATE_WALL_OUT - SKATE_ROOM - 1), ang: _l.ang, short: false, side: _m.side, out: _out - _l.snow };
+                // (Beside the openings there's the track's own snow, and its boards. And the way only leads a snake along between its cones.)
+                if (_in || (_out > _l.snow + TRACK_BOARD && _d < _wide + short.l.snow + 40))
+                    return { p: SHORT_P + clamp(_s.q, 0, short.long), r: to_rules(_s.side, short.l), ang: (_s.q > short.bars[0] - 4 && _s.q < short.bars[1] + 4) ? _s.ang : _l.ang, short: true, side: _s.side, out: _out - _l.snow };
+            }
         }
-        return { p: _m.p, r: to_rules(_m.side, _l), ang: _l.ang + flow(_m.p, _m.side, _l), short: false, side: _m.side, out: _out - _l.snow, isle: _m.side < _half - _l.up && _m.side > _l.low - _half };
+        return { p: _m.p, r: to_rules(_m.side, _l), ang: _l.ang, short: false, side: _m.side, out: _out - _l.snow };
     };
 
     static place = function(_p, _r)
@@ -331,7 +320,7 @@ function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_
             }
         }
         var _l = look(_p), _side = from_rules(_r, _l);
-        return [_l.x - dsin(_l.ang) * _side, _l.y + dcos(_l.ang) * _side, _l.ang + flow(((_p mod lap_long) + lap_long) mod lap_long, _side, _l)];
+        return [_l.x - dsin(_l.ang) * _side, _l.y + dcos(_l.ang) * _side, _l.ang];
     };
 
     /// Where on the round _p is, also on the closed way: that leads evenly from its one end to the other.
@@ -344,44 +333,45 @@ function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_
         return _d;
     };
 
-    /// (No thin ice where it's raised, where it splits, and where the closed way begins and ends; and no cocoa where it splits.)
-    static busy = function(_p) { return _p > SHORT_P / 2 || (_p > line.split1 * line.step && _p < line.split2 * line.step); };
+    /// (No thin ice where it's raised, and where the closed way begins and ends; and no cocoa in there.)
+    static busy = function(_p) { return _p > SHORT_P / 2; };
     static lake = function(_p) { return !busy(_p) && look(_p).z <= 0 && (_p < short.from - 110 || _p > short.from + 70) && (_p < short.to - 70 || _p > short.to + 170); };
-    static snowy = function(_sp) { return _sp.isle || dusty(_sp.r); };
+    static snowy = function(_sp) { return dusty(_sp.r); };
 
-    /// Back on the ice, but not on the island: beside it.
-    static onto = function(_p, _r)
-    {
-        if (_p > SHORT_P / 2 && _p < SHORT_P + short.long) return place(_p, _r);
-        var _to = place(_p, _r), _m = beside(_to[0], _to[1]), _l = _m.l, _half = _l.w / 2;
-        if (_l.gap < 1 || _m.side > _half - _l.up + 14 || _m.side < _l.low - _half - 14) return _to;
-        return place(_m.p, to_rules((_m.side > _l.low - _half + _l.gap / 2) ? _half - _l.up / 2 : _l.low / 2 - _half, _l));
-    };
+    static onto = function(_p, _r) { return place(_p, _r); };
 
-    /// From the bars of the closed way, and from the snow before the first one: to the middle of the track, where that way begins. From
-    /// the deep snow in there: to its middle, with room for a run at the second bar.
+    /// From the cones of the closed way: to the middle of the track, so far before that way that the snake can try again at once.
     static home = function(_p)
     {
-        if (_p.how == "bar") return place(short.from, SKATE_MID);
+        if (_p.how == "cones") return place(short.from - SHORT_BACK, SKATE_MID);
         // (From under the snow: to the inner side.)
         if (_p.how == "under") return onto(_p.p + 40, SKATE_IN + 36);
         if (_p.p < SHORT_P / 2) return onto(_p.p + ((_p.how == "water") ? 66 : 40), (_p.how == "water") ? SKATE_MID : clamp(spot(_p.x, _p.y).r, SKATE_IN + 36, SKATE_OUT - 36));
-        var _q = _p.p - SHORT_P;
-        return (_q < short.bars[0]) ? place(short.from, SKATE_MID) : place(SHORT_P + clamp(_q + 8, short.bars[0] + 14, short.bars[1] - 90), SKATE_MID);
+        return place(_p.p, SKATE_MID);
     };
     static tapped = function(_p)
     {
         if (_p.how == "under") return (++giant.taps[_p.pid] <= GIANT_TAPS) ? GIANT_TAP : 0;
-        return (_p.how == "bar" || _p.p > SHORT_P / 2) ? SHORT_TAP : SKATE_TAP;
+        return (_p.how == "cones" || _p.p > SHORT_P / 2) ? SHORT_TAP : SKATE_TAP;
     };
 
     static smooth = function(_p) { return (_p.p > SHORT_P / 2) ? short.rough : 1; };
 
     /// The closed way begins in a bend, and the ice carries a snake outwards there: only one that steers right goes in. Any other one gets
-    /// no farther than the outer red line (and the other's tongue can't pull it in: that lets go).
+    /// no farther than the outer red line (and the other's tongue can't pull it in: that lets go). In there the snow at the sides holds it.
     static keep_off = function(_p)
     {
-        var _d = (_p.p > SHORT_P / 2) ? infinity : ahead(short.from, _p.p), _i = _p.pid;
+        if (_p.p > SHORT_P / 2)
+        {
+            var _s = beside_short(_p.x, _p.y), _far = abs(_s.side) - short.l.w / 2 - short.l.snow + 1, _k = sign(_s.side), _sx = -dsin(_s.ang) * _k, _sy = dcos(_s.ang) * _k, _v = _p.vx * _sx + _p.vy * _sy;
+            short.want[_p.pid] = 0;
+            if (_far <= 0) return;
+            if (_v > 0) { _p.vx -= _sx * _v; _p.vy -= _sy * _v; }
+            _p.x -= _sx * _far;
+            _p.y -= _sy * _far;
+            return;
+        }
+        var _d = ahead(short.from, _p.p), _i = _p.pid;
         if (_d < -150 || _d > 90) { short.want[_i] = 0; return; }
         if (_p.state == "held") { short.want[_i] = 0; if (snakes[1 - _i].p > SHORT_P / 2) let_go(snakes[1 - _i]); }
         else if (_p.steer > 0) short.want[_i] = SHORT_WANT;
@@ -397,42 +387,55 @@ function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_
         _p.y -= _ny * _over;
     };
 
-    /// The bars of the closed way, the deep snow beside it, and the pile on the island.
+    /// The two rows of cones, all along the openings of the closed way.
     static traps = function(_p, _sp)
     {
-        if (_sp.short)
+        if (!_sp.short) return false;
+        var _i = (_sp.p - SHORT_P > short.long / 2) ? 1 : 0, _b = beside(_p.x, _p.y), _l = _b.l, _in = _b.side - _l.w / 2 - SHORT_CONES;
+        if (abs(_in) > SHORT_NEAR) return false;
+        var _nx = -dsin(_l.ang), _ny = dcos(_l.ang), _v = _p.vx * _nx + _p.vy * _ny;
+        if (_i == 1 && _v >= 0)
         {
-            for (var _i = 0; _i < 2; _i++)
+            // From the track, where the way ends: nobody gets in here, not even in the air. They're like the boards (see dangers).
+            _in += SHORT_NEAR + 1;
+            _p.x -= _nx * _in;
+            _p.y -= _ny * _in;
+            var _fast = point_distance(0, 0, _p.vx, _p.vy), _low = _p.z < SHORT_BAR;
+            _p.vx -= _nx * _v;
+            _p.vy -= _ny * _v;
+            track(_p);
+            if (!_low || _p.state == "held" || _p.rail_t > 0) return false;
+            short.hit[1] = 50;
+            sound("clank");
+            if (_fast > SKATE_CRASH)
             {
-                if (_p.z >= SHORT_BAR || abs(_sp.p - SHORT_P - short.bars[_i]) > 4) continue;
-                // It falls back from it, and lies there.
-                var _to = place(_sp.p - 24, clamp(_sp.r, SKATE_IN + 20, SKATE_OUT - 20));
-                go_out(_p, "bar", _to[0], _to[1]);
-                _p.stuck = SHORT_DOWN;
-                if (_i == 1) _p.hop = 44;
-                short.hit[_i] = 50;
-                shake = 9;
-                sound("bonk");
-                sound("clank");
-                spray(_p.x, _p.y, 14, make_colour_rgb(255, 206, 40), 3.6, 12);
+                var _to = place(_b.p + 16, SKATE_OUT - 14);
+                go_out(_p, "down", _to[0], _to[1]);
                 return true;
             }
-            if (_sp.out > 0 && abs(_sp.side) > short.l.w / 2 + short.l.snow)
-            {
-                var _to = place(_sp.p, to_rules(sign(_sp.side) * (short.l.w / 2 + short.l.snow + 12), short.l));
-                go_out(_p, "snow", _to[0], _to[1]);
-                _p.stuck = SHORT_DEEP;
-                return true;
-            }
+            _fast = clamp(_p.vx * dcos(_l.ang) + _p.vy * dsin(_l.ang), -SKATE_HALT, SKATE_HALT);
+            _p.vx = dcos(_l.ang) * _fast;
+            _p.vy = dsin(_l.ang) * _fast;
+            _p.pace = SKATE_HALT;
+            _p.rail_t = 30;
+            _p.knock_t = min(_p.knock_t, 8);
+            if (_p.slip_t > 0) { _p.slip = 0; _p.slip_t = 0; _p.spin = 0; }
+            shake = max(shake, 3);
+            tell(_p, choose("OOF!", "BRAKES!", "CONES!"), make_colour_rgb(255, 230, 120), 35);
+            return false;
         }
-        for (var _i = 0; _i < array_length(heaps); _i++)
-        {
-            var _h = heaps[_i];
-            if (point_distance(_p.x, _p.y, _h.x, _h.y) > _h.r) continue;
-            go_out(_p, "snow", _h.x, _h.y);
-            return true;
-        }
-        return false;
+        if (_p.z >= SHORT_BAR) return false;
+        // It falls back from them, and lies there.
+        var _to = place(_sp.p - 24, clamp(_sp.r, SKATE_IN + 20, SKATE_OUT - 20));
+        go_out(_p, "cones", _to[0], _to[1]);
+        _p.stuck = SHORT_DOWN;
+        if (_i == 1) _p.hop = 44;
+        short.hit[_i] = 50;
+        shake = 9;
+        sound("bonk");
+        sound("clank");
+        spray(_p.x, _p.y, 14, make_colour_rgb(255, 206, 40), 3.6, 12);
+        return true;
     };
     static apart = function(_a, _b) { return abs(ahead(_a.p, _b.p)) > 300; };
 
@@ -601,20 +604,11 @@ function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_
     static draw_mound = function(_o) { draw_part(parts.mound[_o.look], _o.sx, _o.sy, _o.s); };
     static draw_podium = function(_o) { draw_part(parts.podium, _o.sx, _o.sy); };
 
-    /// Half a bar of the closed way, and its post: the near one has a lamp.
-    static draw_bar = function(_o)
+    /// A cone in one of the closed way's openings. They all jump when a snake runs into one.
+    static draw_cone = function(_o)
     {
-        var _n = _o.i * 2 + _o.near, _hit = short.hit[_o.i];
-        draw_part(parts.post[_n]);
-        draw_part(parts.bar[_n], 0, (_hit > 0) ? dsin(_hit * 47) * _hit * 0.07 : 0);
-        if (!_o.near) return;
-        var _on = (t div 24) mod 2 == 0;
-        if (_on) { draw_set_alpha(0.35); draw_set_colour(make_colour_rgb(255, 170, 40)); draw_circle(_o.sx, _o.sy, 8, false); draw_set_alpha(1); }
-        draw_set_colour(make_colour_rgb(42, 26, 48));
-        draw_circle(_o.sx, _o.sy, 4.4, false);
-        draw_set_colour(_on ? make_colour_rgb(255, 214, 90) : make_colour_rgb(190, 104, 30));
-        draw_circle(_o.sx, _o.sy, 3.2, false);
-        draw_set_colour(c_white);
+        var _hit = short.hit[_o.i];
+        draw_part(parts.cone[_o.look], _o.sx + ((_hit > 0) ? dsin(_hit * 47 + _o.k * 80) * _hit * 0.05 : 0), _o.sy - ((_hit > 0) ? abs(dsin(_hit * 14 + _o.k * 50)) * _hit * 0.12 : 0));
     };
 
     /// The carousel (it only turns here).
@@ -622,19 +616,17 @@ function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_
     static draw_merry = function(_o)
     {
         var _m = matrix_get(matrix_world);
-        matrix_set(matrix_world, matrix_multiply(matrix_build(_o.sx, _o.sy, 0, 0, 0, 0, 0.82, 0.82, 1), _m));
+        matrix_set(matrix_world, matrix_multiply(matrix_build(_o.sx, _o.sy, 0, 0, 0, 0, 0.7, 0.7, 1), _m));
         draw_carousel(0, 0);
         matrix_set(matrix_world, _m);
     };
 
-    /// The VIPs in their own stand: the back, the second row, its floor, the first row, and the front with the sign.
+    /// The three guests of honour, in evening dress, on their bench before the podium, from behind: they watch the race.
     static draw_vip = function(_o)
     {
-        for (var _row = 2; _row >= 0; _row--)
-        {
-            draw_part(parts.vip[2 - _row], _o.sx, _o.sy);
-            for (var _i = 0; _i < array_length(vips); _i++) if (vips[_i].row == _row - 1) draw_fan(vips[_i], false);
-        }
+        draw_part(parts.vip[0], _o.sx, _o.sy);
+        for (var _i = 0; _i < 3; _i++) draw_part(parts.guest[_i], _o.sx + (_i - 1) * 20, _o.sy - 9 - ((cheer[0] > 0 || cheer[1] > 0) ? abs(dsin(t * 8 + _i * 50)) * 4 : max(0, dsin(t * 2 + _i * 110)) * 0.8));
+        draw_part(parts.vip[1], _o.sx, _o.sy);
     };
 
     /// The penguins in the stand under the raised part. They rise as the snake in front goes by over them.
@@ -801,7 +793,7 @@ function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_
         draw_sprite_ext(spr_xmas_track, 0, 0, 0, SKATE_W / sprite_get_width(spr_xmas_track), SKATE_H / sprite_get_height(spr_xmas_track), 0, c_white, 1);
         draw_wheel(318, 62, 0.52);
         draw_crowd();
-        draw_part(parts.under);
+        for (var _i = 0; _i < array_length(parts.glass); _i++) draw_part(parts.glass[_i]);
         draw_ice();
         for (var _i = 0; _i < 2; _i++) if (snakes[_i].state != "out" && !snowy(spot(snakes[_i].x, snakes[_i].y))) draw_mirror(snakes[_i]);
         draw_ring();
@@ -832,13 +824,13 @@ function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_
     // The closed way: where it leaves the track, and where it comes back to it.
     for (var _i = 0, _was = false, _n = array_length(short.at); _i < _n; _i++)
     {
-        var _m = beside(short.at[_i].x, short.at[_i].y), _is = _m.side > _m.l.w / 2;
+        var _m = beside(short.at[_i].x, short.at[_i].y), _is = _m.side > _m.l.w / 2 + SHORT_CONES - SHORT_NEAR;
         if (_is && !_was) { short.i1 = _i; short.from = _m.p; }
         if (_is) { short.i2 = _i; short.to = _m.p; }
         _was = _is;
     }
     short.long = (short.i2 - short.i1) * 5;
-    short.bars = [SHORT_FROM, short.long - SHORT_FROM];
+    for (var _i = short.i2; _i >= short.i1; _i--) { var _b = beside(short.at[_i].x, short.at[_i].y); if (_b.side - _b.l.w / 2 < SHORT_CONES) continue; short.bars[0] = (_i - short.i1) * 5; if (short.bars[1] == 0) short.bars[1] = short.bars[0]; }
 
     // Beside the middle line, _side from it (more than 0: outwards), at no. _i of it: [x, y].
     static edge = function(_i, _side)
@@ -848,56 +840,46 @@ function HissTrack(_first, _level) : HissSkate(_first, _level, xmas_skate_track_
         if (_side * _q.bend > 0.9) _side = 0.9 / _q.bend;
         return [_q.x - dsin(_q.ang) * _side, _q.y + dcos(_q.ang) * _side];
     };
-    // The pile on the island, where that is widest.
-    for (var _i = line.split1, _wide = 0; _i <= line.split2; _i++)
-    {
-        var _q = line.at[_i];
-        if (_q.gap < max(0.4, _wide)) continue;
-        _wide = _q.gap;
-        var _to = edge(_i, (_q.low - _q.up) / 2);
-        heaps = [{ x: _to[0], y: _to[1], r: TRACK_HEAP }];
-    }
-
     // What stands there, from far to near.
     things = [];
     parts = xmas_skate_track_parts();
     for (var _k = 0; _k < 2; _k++) for (var _i = 0; _i < line.n; _i += 4)
     {
         var _q = line.at[min(_i + 2, line.n - 1)], _part = parts.boards[_k][_i div 4];
-        if (_part != undefined) array_push(things, { y: edge(min(_i + 2, line.n - 1), (_k * 2 - 1) * (_q.w / 2 + _q.snow + TRACK_BOARD))[1], f: draw_boards, part: _part });
+        if (_part != undefined) array_push(things, { y: edge(min(_i + 2, line.n - 1), (_k * 2 - 1) * (_q.w / 2 + (_k ? _q.snow : _q.snow_in) + TRACK_BOARD))[1], f: draw_boards, part: _part });
     }
     var _put = function(_x, _y, _f) { var _a = at(_x, _y); array_push(things, { y: _y, f: _f, sx: _a[0], sy: _a[1] }); };
     _put(GIANT_X, GIANT_Y, draw_snowman);
-    _put(350, 76, draw_merry);
-    _put(48, 118, draw_podium);
-    _put(48, 366, draw_vip);
-    // Piles of snow: the one on the island, and all along the closed way.
-    var _pile = function(_x, _y, _s, _look) { var _a = at(_x, _y); array_push(things, { y: _y, f: draw_mound, sx: _a[0], sy: _a[1] + 3, s: _s * _a[2], look: _look }); };
-    for (var _i = 0; _i < array_length(heaps); _i++) _pile(heaps[_i].x, heaps[_i].y + 6, 1.08, 0);
-    for (var _i = short.i1 - 10; _i <= short.i2 + 10; _i += 6) for (var _k = -1; _k <= 1; _k += 2)
+    _put(340, 46, draw_merry);
+    _put(38, 112, draw_podium);
+    _put(38, 214, draw_vip);
+    // The cones, a row in each opening of the closed way, just behind the red line.
+    for (var _i = 0; _i < 2; _i++)
     {
-        if (_i < 0 || _i >= array_length(short.at)) continue;
-        var _q = short.at[_i], _off = _k * (short.l.w / 2 + SHORT_SNOW + 12), _x = _q.x - dsin(_q.ang) * _off, _y = _q.y + dcos(_q.ang) * _off, _m = beside(_x, _y);
-        if (_m.side > _m.l.w / 2 + _m.l.snow + TRACK_BOARD + 12) _pile(_x, _y + 4, 0.72 + ((_i * 7) mod 5) * 0.05, (_i div 6) mod 3);
-    }
-    // The two bars, each in two halves: a snake is between them.
-    for (var _i = 0; _i < 2; _i++) for (var _k = -1; _k <= 1; _k += 2)
-    {
-        var _m = place(SHORT_P + short.bars[_i], SKATE_MID), _off = _k * (short.l.w / 2 + 4), _top = at(_m[0] - dsin(_m[2]) * _off, _m[1] + dcos(_m[2]) * _off, SHORT_BAR + 7);
-        array_push(things, { y: _m[1] + _k * 16, f: draw_bar, i: _i, near: (_k > 0) ? 1 : 0, sx: _top[0], sy: _top[1] });
+        // (From where the boards end to where they go on.)
+        var _n0 = round((_i ? short.to : short.from) / line.step), _row = [];
+        for (var _k = -22; _k <= 22; _k++)
+        {
+            var _j = (_n0 + _k + line.n) mod line.n, _q = line.at[_j], _e = edge(_j, _q.w / 2 + _q.snow + TRACK_BOARD);
+            var _s = beside_short(_e[0], _e[1]), _b = (_s.q / 5) + short.i1;
+            if (abs(_s.side) < short.l.w / 2 + SHORT_SNOW && _b > 1 && _b < array_length(short.at) - 2) array_push(_row, edge(_j, _q.w / 2 + SHORT_CONES));
+        }
+        var _last = array_length(_row) - 1, _in = _i ? 0.4 : 1.7, _many = round((_last - 0.4 - _in) * line.step / 18);
+        for (var _k = 0; _k <= _many; _k++)
+        {
+            var _f = clamp(_in + (_k + 0.07 * dsin(_k * 137 + _i * 70)) / _many * (_last - 0.4 - _in), 0, _last), _u = _row[floor(_f)], _v = _row[ceil(_f)], _e = [lerp(_u[0], _v[0], frac(_f)), lerp(_u[1], _v[1], frac(_f))], _a = at(_e[0], _e[1]);
+            array_push(things, { y: _e[1], f: draw_cone, i: _i, k: _k, look: (_k * 2 + _i) mod 3, sx: _a[0], sy: _a[1] });
+        }
     }
     array_sort(things, function(_a, _b) { return sign(_a.y - _b.y); });
-    // The penguins: the stand under the raised part, and the VIPs' (from its foot's middle), both as full as the rules say.
+    // The penguins: the stand under the raised part, as full as the rules say.
     seats = xmas_skate_seats(rules.stand[0] + 10, rules.stand[1] - 10, rules.stand[2] - 10, rules.stand[3], 5, 18, 23, 0.62, rules.fill);
-    vips = xmas_skate_seats(-88, 88, -9, 2, 0, 17, 25, 0.66, rules.fill);
-    var _foot = at(48, 366);
-    for (var _i = 0; _i < array_length(vips); _i++) { vips[_i].x += _foot[0]; vips[_i].y += _foot[1]; }
 
     // The children: three at the inner boards of the left bend (from beside the snowman), and three who build him: [x, y] from, and to.
     for (var _i = 0; _i < 3; _i++)
     {
-        var _k = round((giant.from + 110 + _i * 55) / line.step), _q = line.at[_k], _e = edge(_k, -(_q.w / 2 + _q.snow + TRACK_BOARD + 16));
-        array_push(posts, [GIANT_X - 74 - _i * 18, GIANT_Y - 40 + _i * 14, _e[0], _e[1]]);
+        var _k = round((giant.from + 110 + _i * 55) / line.step), _q = line.at[_k], _e = edge(_k, -(_q.w / 2 + _q.snow_in + TRACK_BOARD + 16));
+        array_push(posts, [GIANT_X - 66 - _i * 16, GIANT_Y - 42 + _i * 13, _e[0], _e[1]]);
     }
     array_push(posts, [GIANT_X + 108, GIANT_Y - 56, GIANT_X + 58, GIANT_Y - 4], [GIANT_X + 96, GIANT_Y + 22, GIANT_X + 50, GIANT_Y + 14], [GIANT_X - 60, GIANT_Y - 88, GIANT_X - 56, GIANT_Y - 6]);
 

@@ -19,7 +19,7 @@
 /// But a new variable that a step changes and needs again must be in the lists below (XSKATE_SNAKE and so on), or the friend's
 /// PC doesn't hear of it. In both cases raise NET_VERSION (scr_net) and XSKATE_VERSION together, as both copies
 /// must play the same way.
-#macro XSKATE_VERSION 33        // the oldest NET_VERSION that can play it
+#macro XSKATE_VERSION 34        // the oldest NET_VERSION that can play it
 #macro XSKATE_SPARE 1           // steps the friend's keys should be early...
 #macro XSKATE_TUNE 50           // ... and how many steps it looks at that, before it changes how far ahead it plays
 #macro XSKATE_STALL 45          // the most steps the friend's PC plays ahead of the host's news
@@ -33,7 +33,7 @@
 #macro XSKATE_HELD 127
 
 // What a step changes, as "name:type". f: a number, i: a whole number (up to 32767), b: true or false, s: a text, e: one of XSKATE_WORDS.
-#macro XSKATE_WORDS ["", "skate", "held", "out", "snow", "water", "down", "intro", "ready", "go", "over", "free", "snake", "bumble", "keeper", "ref", "net", "idle", "fetch", "carry", "chase", "hug", "home", "off", "in", "amok", "leave", "done", "bar", "under", "wait", "lift", "drop", "back"]
+#macro XSKATE_WORDS ["", "skate", "held", "out", "snow", "water", "down", "intro", "ready", "go", "over", "free", "snake", "bumble", "keeper", "ref", "net", "idle", "fetch", "carry", "chase", "hug", "home", "off", "in", "amok", "leave", "done", "cones", "under", "wait", "lift", "drop", "back"]
 #macro XSKATE_BOTH "phase:e t:f winner:i end_t:i time:f shake:i"
 #macro XSKATE_SNAKE "x:f y:f z:f vx:f vy:f vz:f h:f pace:f p:f dist:f spin:f state:e face:i knock_t:i blink:i cold_t:i falls:i note_t:i"
 #macro XSKATE_RACER "how:e out_t:i fly:i stuck:i hop:i tuck:b steer:i draft:f fast:b dust:b goo:b rail_t:i safe_t:i slip:i slip_t:i slip_v:f boost_t:f buffer:i from_x:f from_y:f to_x:f to_y:f lick_t:i lick_a:f lick_far:f lick_cd:i tired_t:i tip_x:f tip_y:f tow_t:i tow_a:f tow_r:f tow_side:i laps:i"

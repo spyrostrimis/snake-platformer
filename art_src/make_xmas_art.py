@@ -2377,8 +2377,9 @@ for f in range(5): save(f"spr_xmas_pad_{f}", 236, 176, pad(f))
 # track_parts.gml, which lands beside the pictures, says where each of them is: it's the script scr_xmas_skate_parts); and the
 # snowman's parts (spr_xmas_giant).
 TRACK_SIZE, TRACK_TOUCH = 1.2, 32
-TRACK_WIDE, TRACK_UPPER, TRACK_LOWER, TRACK_ISLE, TRACK_BOARD = 2.5, 2, 1.5, 38, 8
-SHORT_WIDE, SHORT_SNOW, SHORT_FROM, SHORT_BAR = 1.5, 4, 36, 13
+TRACK_BOARD = 8
+SHORT_WIDE, SHORT_SNOW = 1.5, 14
+DECK = (26.92, 30.1, 43.76, 48.39)       # the bridge, in control points of the line: it begins, is all glass, until here, and ends
 GRID = (-110, -50)               # the lines of the start, the inner lane's first
 
 
@@ -2390,44 +2391,35 @@ def track_at(x, y, z=0):
 def spline(t): return ((1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6)
 
 
-def track_line():                               # [{x, y, w, snow, z, up, gap, low, ang}], as in the game
-    by = [[-258, 281, 80, 10, 0], [-193, 262, 80, 8, 0], [-144, 205, 80, 6, 0], [-120, 123, 80, 6, 0], [-127, 51, 80, 6, 0], [-110, -29, 80, 6, 0], [-40, -69, 80, 6, 0],
-          [40, -80, 92, 8, 0], [112, -89, 108, 8, 0], [184, -46, 110, 8, 0], [217, 53, 114, 8, 0], [236, 166, 132, 10, 0],
-          [281, 246, 156, 16, 0], [360, 275, 172, 22, 0], [445, 255, 170, 24, 0], [522, 190, 120, 14, 0],
-          [533, 107, 80, 4, 0], [490, 25, 80, 2, 0], [513, -62, 80, 0, 10], [566, -152, 100, 0, 40],
-          [487, -234, 128, 0, 80], [363, -251, 130, 0, 80], [237, -251, 130, 0, 80], [104, -251, 130, 0, 80], [-22, -249, 130, 0, 80],
-          [-126, -241, 124, 0, 52], [-212, -214, 124, 4, 18], [-299, -205, 140, 12, 0],
-          [-402, -239, 164, 14, 0], [-508, -203, 174, 16, 0], [-556, -95, 150, 18, 0], [-552, 36, 122, 12, 0],
-          [-516, 155, 134, 16, 0], [-434, 237, 150, 24, 0], [-345, 268, 140, 18, 0]]
+def track_line():                               # [{x, y, w, snow (outside), snow_in, z, tilt, deck (on the bridge), glass (how clear the ice is, 0 to 1), ang}], as in the game
+    # (The middle line's control points: [x, y, w, snow, snow_in, z, tilt]. The bridge was drawn on the screen first, as a smooth ribbon
+    # that is as wide everywhere, and this is the track that looks like it.)
+    by = [[-266.8, 285.8, 100, 17, 10, 0, 0], [-216.8, 271.3, 100, 11, 9, 0, 0], [-169.3, 243.7, 100, 7, 7, 0, 0], [-147, 194.5, 100, 7, 7, 0, 0], [-129.6, 145.3, 100, 7, 7, 0, 0], [-111.9, 95.5, 100, 7, 7, 0, 0],
+          [-88.3, 48.3, 100, 7, 7, 0, 0], [-54.2, 7.6, 100, 7, 7, 0, 0], [-9.7, -22, 100, 7, 7, 0, 0], [43.3, -31.9, 100, 7, 7, 0, 0], [95.5, -18.6, 100, 7, 7, 0, 0], [139, 12.2, 100, 7, 7, 0, 0],
+          [169.2, 56.3, 100, 7, 7, 0, 0], [187.9, 105.5, 100, 7, 7, 0, 0], [200.7, 157, 100, 7, 7, 0, 0], [220.9, 205.2, 100, 9, 7, 0, 0], [245.2, 253, 100, 21, 10, 0, 0], [289, 284.6, 100, 27, 9, 0, 0],
+          [339.8, 299.9, 100, 32, 9, 0, 0], [393.4, 299.8, 100, 35, 10, 0, 0.001], [442.5, 278.4, 100, 35, 10, 0, -0.001], [482.7, 243.5, 100, 31, 9, 0, 0.002], [510.1, 197.8, 99.9, 21, 6, 0, -0.005], [522.1, 146, 99.1, 14, 5, 1.1, 0.018],
+          [520.6, 92.8, 97.2, 6, 4, 2.8, 0.051], [503.7, 42.6, 93.6, 3, 2, 3.7, 0.071], [494.8, -9.7, 89.9, 1, 1, 4.1, 0.081], [506, -62.2, 90.2, 0, 0, 6.6, 0.131], [527.2, -110.1, 89.2, 0, 0, 15.6, 0.205], [550.6, -157.8, 86.2, 0, 0, 31.3, 0.284],
+          [554.2, -211.9, 82.5, 0, 0, 53.1, 0.374], [529.3, -260.3, 80.1, 0, 0, 69.6, 0.431], [490.9, -296.6, 80, 0, 0, 78.8, 0.453], [444.3, -322.2, 80, 0, 0, 83.7, 0.456], [394.3, -338.9, 80, 0, 0, 86.1, 0.452], [342.1, -347.2, 80, 0, 0, 86.7, 0.444],
+          [289.3, -347.3, 80, 0, 0, 85.1, 0.433], [237, -340.7, 80, 0, 0, 81.4, 0.419], [185.6, -329.1, 80, 0, 0, 75.3, 0.404], [134.9, -314.9, 80, 0, 0, 67.2, 0.39], [84.6, -299.2, 80, 0, 0, 57.7, 0.379], [34.5, -283, 80, 0, 0, 47.4, 0.372],
+          [-16.1, -268.5, 80, 0, 0, 37.8, 0.365], [-67.5, -256.7, 80.1, 0, 0, 29.7, 0.349], [-119.5, -248.5, 82.4, 0, 0, 23, 0.317], [-172, -244, 86, 0, 0, 17.6, 0.27], [-224.6, -242, 90.3, 0, 0, 13.2, 0.217], [-277.3, -240.5, 94.5, 2, 2, 10.1, 0.172],
+          [-329.8, -236.4, 98, 5, 4, 8.2, 0.142], [-381.7, -226.3, 100.1, 8, 6, 7.5, 0.13], [-430.8, -206.5, 100, 12, 9, 7.6, 0.131], [-474, -175.6, 100, 16, 13, 7.3, 0.128], [-508.9, -136, 100, 20, 15, 7.2, 0.124], [-533.6, -88.7, 100, 23, 18, 6.7, 0.112],
+          [-544.9, -37.3, 100, 25, 19, 6.9, 0.115], [-557.2, 14.2, 100, 26, 20, 4.1, 0.077], [-561.1, 66.7, 100, 25, 19, 0, -0.024], [-547.4, 118.5, 100, 24, 16, 0.6, 0.011], [-531.6, 168.4, 100, 26, 14, 0, -0.006], [-503.8, 213.8, 100, 31, 15, 0, 0.003],
+          [-469.7, 254.1, 100, 34, 17, 0, -0.002], [-423.8, 282, 100, 34, 17, 0, 0.001], [-371.9, 293.2, 100, 30, 15, 0, 0], [-319.2, 294.6, 100, 24, 12, 0, 0],]
     n = len(by)
-    pts = [[sum(b * by[(i + j - 1) % n][v] for j, b in enumerate(spline(k / 40))) for v in range(5)] for i in range(n) for k in range(40)]
-    m = len(pts)
-    def beside(src, far):
-        out = []
-        for i in range(m):
-            a, b, q = src[i - 1], src[(i + 1) % m], src[i]
-            g = math.atan2(b[1] - a[1], b[0] - a[0]); d = q[2] / 2 if far is None else -far[i] / 2
-            out.append([q[0] - math.sin(g) * d, q[1] + math.cos(g) * d] + q[2:])
-        return out
     def soft(a, b, x): t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
-    part, wide = TRACK_UPPER / (TRACK_UPPER + TRACK_LOWER), []
-    for i in range(m):
-        u = i / 40; more = soft(26.4, 27.8, u) * (1 - soft(29, 31.2, u)); gap = TRACK_ISLE * soft(27.1, 28.7, u) * (1 - soft(28.8, 30, u))
-        up = (TRACK_WIDE * part * (1 - more) + TRACK_UPPER * more) * TRACK_TOUCH; low = (TRACK_WIDE * (1 - part) * (1 - more) + TRACK_LOWER * more) * TRACK_TOUCH
-        wide.append((up, low, up + gap + low, gap))
-    pts = beside(beside(pts, None), [w[2] for w in wide])
-    pts = [[p[0], p[1], w[2], p[3], p[4], w[0], w[3], w[1]] for p, w in zip(pts, wide)]
+    pts = [[sum(b * by[(i + j - 1) % n][v] for j, b in enumerate(spline(k / 20))) for v in range(7)] + [i + k / 20] for i in range(n) for k in range(20)]
+    m = len(pts)
     ds = [math.dist(pts[i][:2], pts[(i + 1) % m][:2]) for i in range(m)]
     c = int(sum(ds) / 10 + 0.5); step = sum(ds) / c
     out, done = [], 0
     for i in range(m):
         while len(out) < c and len(out) * step < done + ds[i]:
-            t = (len(out) * step - done) / ds[i]; out.append([a + (b - a) * t for a, b in zip(pts[i], pts[(i + 1) % m])])
+            t = (len(out) * step - done) / ds[i]; out.append([a + (b - a) * t for a, b in zip(pts[i][:7], pts[(i + 1) % m])] + [pts[i][7]])
         done += ds[i]
     at = []
     for i, q in enumerate(out):
         a, b = out[i - 1], out[(i + 1) % c]
-        at.append(dict(x=q[0], y=q[1], w=q[2], snow=q[3] if q[3] >= 1 else 0, z=q[4] if q[4] >= 0.5 else 0, up=q[5], gap=q[6], low=q[7], ang=math.atan2(b[1] - a[1], b[0] - a[0])))
+        at.append(dict(x=q[0], y=q[1], w=q[2], snow=q[3] if q[3] >= 1 else 0, snow_in=q[4] if q[4] >= 1 else 0, z=q[5] if q[5] >= 0.5 else 0, tilt=q[6], deck=DECK[0] < q[7] < DECK[3], glass=soft(DECK[0], DECK[1], q[7]) * (1 - soft(DECK[2], DECK[3], q[7])), ang=math.atan2(b[1] - a[1], b[0] - a[0])))
     for i in range(c):
         d = (at[(i + 1) % c]["ang"] - at[i - 1]["ang"] + math.pi) % (2 * math.pi) - math.pi
         at[i]["bend"] = d / (2 * step)
@@ -2435,7 +2427,7 @@ def track_line():                               # [{x, y, w, snow, z, up, gap, l
 
 
 def short_line():
-    by = [[-284, 308], [-225, 284], [-166, 260], [-104, 244], [-41, 233], [23, 230], [86, 233], [149, 243], [211, 259], [270, 283], [329, 308]]
+    by = [[-345, 316], [-285, 317], [-225, 309], [-166, 296], [-104, 282], [-41, 272], [23, 269], [86, 272], [149, 281], [211, 295], [270, 310], [330, 318], [390, 318]]
     pts = [[sum(b * by[i + j][v] for j, b in enumerate(spline(k / 20))) for v in range(2)] for i in range(len(by) - 3) for k in range(20)]
     out, done = [], 0
     for a, b in zip(pts, pts[1:]):
@@ -2453,7 +2445,7 @@ SHORT = short_line()
 def track_edge(i, side, z=None):                # the place beside no. i of the line, more than 0: outwards: (x, y, z)
     q = LINE[i % len(LINE)]
     if side * q["bend"] > 0.9: side = 0.9 / q["bend"]
-    return q["x"] - math.sin(q["ang"]) * side, q["y"] + math.cos(q["ang"]) * side, q["z"] if z is None else z
+    return q["x"] - math.sin(q["ang"]) * side, q["y"] + math.cos(q["ang"]) * side, max(0, q["z"] + q["tilt"] * side) if z is None else z
 
 
 def off_track(x, y):                            # how far beyond the outer red line (x, y) is, and beside which no.
@@ -2474,31 +2466,34 @@ def by_short(x, y, wide):                       # True where the closed way goes
     return abs(along) < 2.6 and abs((y - q[1]) * math.cos(q[2]) - (x - q[0]) * math.sin(q[2])) < SHORT_WIDE * TRACK_TOUCH / 2 + wide
 
 
-def wall(i, k): q = LINE[i % len(LINE)]; return track_edge(i, (k * 2 - 1) * (q["w"] / 2 + q["snow"] + TRACK_BOARD))
+def snow(i, side): return LINE[i % len(LINE)]["snow" if side > 0 else "snow_in"]
+def wall(i, k): q = LINE[i % len(LINE)]; return track_edge(i, (k * 2 - 1) * (q["w"] / 2 + snow(i, k * 2 - 1) + TRACK_BOARD))
 def red(i, k): return track_edge(i, (k * 2 - 1) * LINE[i % len(LINE)]["w"] / 2)
 
 
 WALLS = [[wall(i, k) for i in range(len(LINE))] for k in (0, 1)]
 REDS = [[red(i, k) for i in range(len(LINE))] for k in (0, 1)]
 WALL_GAP = [False] * len(LINE)
-RED_GAP = [False] * len(LINE)
 for i in range(len(LINE)):
-    if 4 <= i <= 105: WALL_GAP[i], RED_GAP[i] = by_short(*WALLS[1][i][:2], 4), by_short(*REDS[1][i][:2], 0)
-UP = [i for i, q in enumerate(LINE) if q["z"] > 0]
+    if 4 <= i <= 105: WALL_GAP[i] = by_short(*WALLS[1][i][:2], SHORT_SNOW)
+UP = [i for i, q in enumerate(LINE) if q["deck"]]
 
 
 def flat_path(pts, close=True): return "M" + " L".join("%.2f %.2f" % track_at(*p)[:2] for p in pts) + (" Z" if close else "")
 
 
-def bank(pts, r, seed, top="#eef2ff", under="#8e9cdc"):        # a bank of snow along places on the ground
+def bank(pts, r, seed, top="#eef2ff", under="#8e9cdc"):        # a bank of snow along places on the ground (x, y, z, how much)
     rnd = random.Random(seed)
-    cs = [(x + rnd.uniform(-1.5, 1.5), y + rnd.uniform(-0.8, 0.8), r * s * rnd.uniform(0.75, 1.25)) for x, y, s in (track_at(*p) for p in pts)]
+    cs = [(x + rnd.uniform(-1.5, 1.5), y + rnd.uniform(-0.8, 0.8), r * s * m * rnd.uniform(0.75, 1.25)) for (x, y, s), m in ((track_at(*p[:3]), p[3] if len(p) > 3 else 1) for p in pts)]
     return ("".join(f'<ellipse cx="{x:.1f}" cy="{y + 1.8:.1f}" rx="{q * 1.14:.1f}" ry="{q * 0.68:.1f}" fill="{under}"/>' for x, y, q in cs)
             + "".join(f'<ellipse cx="{x:.1f}" cy="{y - q * 0.16:.1f}" rx="{q:.1f}" ry="{q * 0.56:.1f}" fill="{top}"/>' for x, y, q in cs))
 
 
 TRACK_STAND = (404, 786, 199, 3)                # the stand under the raised part: from x to x, the foot's y, rows (18 apart)
 FAIR_WALLS = ["#6a5aa8", "#3f7f94", "#8a5aa0", "#4a78a8", "#4f8f7c", "#a8587c"]
+
+
+GLASS, GLASS_PART = 0.62, []                   # how much of the bridge's ice is there; and what track() draws for it
 
 
 def track():
@@ -2515,7 +2510,7 @@ def track():
     a('<rect x="-20" y="-20" width="1000" height="150" fill="url(#tnight)"/>')
     for k in range(90): a(f'<circle cx="{rnd.uniform(0, 960):.0f}" cy="{rnd.uniform(0, 74):.0f}" r="{rnd.choice([0.5, 0.7, 1])}" fill="#fff" opacity="{rnd.uniform(0.3, 0.95):.2f}"/>')
     a('<g filter="url(#soft2)"><path d="M130 52 Q300 26 420 46 T660 40 Q800 40 900 56 Q800 4 660 8 T420 8 Q260 8 130 52 Z" fill="url(#aurora4)"/></g>')
-    a('<path d="M610 10 A12 12 0 1 0 622 26 A10.8 10.8 0 0 1 610 10 Z" fill="#fff2d8"/>')
+    a('<path d="M536 9 A12 12 0 1 0 548 25 A10.8 10.8 0 0 1 536 9 Z" fill="#fff2d8"/>')
     a('<path d="M-10 120 V84 Q90 66 200 82 T420 74 T640 78 T820 70 T970 80 V120 Z" fill="#2c2f7c"/><g transform="translate(0 111) scale(0.62) translate(0 -196)">')
     x = -8
     while x < 1552:
@@ -2531,13 +2526,16 @@ def track():
     for k in range(120): x, y = rnd.uniform(0, 960), rnd.uniform(120, 540); a(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="0.8" fill="#fff"/>')
     # The big wheel's legs (it turns: spr_xmas_wheel), trees, stalls, and lamps' light.
     a(f'<g transform="translate(318 62) scale(0.62) translate(-112 -124)"><path d="M86 198 L112 124 L138 198 M95 172 H129" stroke="{INK}" stroke-width="8" fill="none" stroke-linejoin="round"/><path d="M86 198 L112 124 L138 198 M95 172 H129" stroke="#c8d0f4" stroke-width="4.6" fill="none" stroke-linejoin="round"/></g>')
-    for x, y, k, sd in ((372, 114, 0.5, 3), (20, 172, 0.62, 5), (915, 236, 0.52, 6), (946, 268, 0.72, 8), (858, 112, 0.42, 9), (106, 112, 0.42, 4), (303, 258, 0.46, 2), (326, 268, 0.56, 7)):
+    for x, y, k, sd in ((372, 114, 0.5, 3), (20, 172, 0.62, 5), (915, 236, 0.52, 6), (946, 268, 0.72, 8), (858, 112, 0.42, 9), (106, 112, 0.42, 4), (296, 246, 0.46, 2), (318, 256, 0.56, 7)):
         a(f'<ellipse cx="{x}" cy="{y}" rx="{34 * k:.0f}" ry="{8 * k:.0f}" fill="#6a78cc" opacity="0.6"/><g transform="translate({x - 36 * k:.1f} {y - 98 * k:.1f}) scale({k})">{tree(72, 100, 3, 1, seed=sd)}</g>')
     for x, y, k, c, goods in ((58, 134, 0.86, "#e2283c", ["#ffd84a", "#ff8ad8", "#5ab8ff"]), (161, 110, 0.7, "#2a9a5c", ["#a8622e", "#e8b04a", "#7a4420"]), (896, 122, 0.76, "#7a4ad0", ["#ff5a6a", "#5ad88a", "#ffd84a"]), (936, 172, 0.92, "#e2283c", ["#fff4e0", "#ff8ad8", "#ffd84a"])):
         a(f'<g transform="translate({x} {y}) scale({k})">{stall(0, 0, 44, c, goods)}</g>')
     # The shadow of the raised part, and the stand under it.
     a(f'<path d="{flat_path([track_edge(i, -(LINE[i]["w"] / 2 + 8), 0) for i in UP] + [track_edge(i, LINE[i]["w"] / 2 + 8, 0) for i in reversed(UP)])}" fill="#3c4aa8" opacity="0.4" filter="url(#soft2)"/>')
     x1, x2, foot, rows = TRACK_STAND
+    for i in UP[4::8]:                             # (the posts of the raised part behind it)
+        (x, y1, _), (_, y2, _) = track_at(*WALLS[0][i]), track_at(*track_edge(i, -(LINE[i]["w"] / 2 + TRACK_BOARD), 0))
+        if x1 + 30 < x < x2 - 12 and y2 - y1 > 20: a(f'<path d="M{x:.1f} {y1:.1f} V{y2 + 8:.1f}" stroke="{INK}" stroke-width="5"/><path d="M{x:.1f} {y1:.1f} V{y2 + 8:.1f}" stroke="#a8b4e4" stroke-width="3"/><path d="M{x - 13:.1f} {y1 + 6:.1f} L{x:.1f} {y1 + 21:.1f} L{x + 13:.1f} {y1 + 6:.1f}" stroke="{INK}" stroke-width="3.4" fill="none"/><path d="M{x - 13:.1f} {y1 + 6:.1f} L{x:.1f} {y1 + 21:.1f} L{x + 13:.1f} {y1 + 6:.1f}" stroke="#a8b4e4" stroke-width="1.8" fill="none"/>')
     a(f'<path d="M{x1 - 12} {foot + 7} H{x2 + 14} L{x2 + 4} {foot - 6} H{x1 - 2} Z" fill="#4c5ab4" opacity="0.6"/>')
     for k in reversed(range(rows)):
         y, l, r = foot - 7 - k * 18, x1 + k * 5, x2 - k * 5
@@ -2547,36 +2545,51 @@ def track():
         a(f'<rect x="{l - 3}" y="{y - 4}" width="{r - l + 6}" height="5.2" rx="1.6" fill="#8c5cd4" stroke="#1e1040" stroke-width="1"/><path d="M{l - 1} {y - 3.4} H{r + 1}" stroke="#dcc0ff" stroke-width="1.1"/>')
         for px in range(l + 8, r - 20, 53): a(f'<path d="M{px} {y - 4} q10 -4 22 0 Z" fill="#f4f8ff"/>')
     # The snow round the track; where it splits and by the hump there's more.
-    behind = [i for i in range(n) if LINE[i]["z"] < 5]
+    behind = [i for i in range(n) if not LINE[i]["deck"]]
     for k in (0, 1):
         pts = []
         for i in behind:
             q = LINE[i]
             if k == 1 and WALL_GAP[i]: continue
-            pts.append(track_edge(i, (k * 2 - 1) * (q["w"] / 2 + q["snow"] + TRACK_BOARD + 7)))
+            pts.append(track_edge(i, (k * 2 - 1) * (q["w"] / 2 + snow(i, k * 2 - 1) + TRACK_BOARD + 7 * min(1, 0.3 + snow(i, k * 2 - 1) / 10))) + (min(1, 0.45 + snow(i, k * 2 - 1) / 12),))
         a(bank(sorted(pts, key=lambda p: p[1]), 10, 31 + k))
-    # The closed way: its snow, deep on both sides, and its ice, which nobody has looked after.
-    for side in (-1, 1):
-        for off, r in ((46, 13), (34, 12)): a(bank([(*short_edge(i, side * off), 0) for i in range(SHORT_1 - 6, SHORT_2 + 8, 2) if off_track(*short_edge(i, side * off))[0] > 12], r, 41 + side + off, "#e4eafd"))
-    ends = range(max(0, SHORT_1 - 8), min(len(SHORT), SHORT_2 + 9))
-    half = SHORT_WIDE * TRACK_TOUCH / 2
-    strip = lambda w: flat_path([(*short_edge(i, -w), 0) for i in ends] + [(*short_edge(i, w), 0) for i in reversed(ends)])
-    a(f'<path d="{strip(half + SHORT_SNOW + 14)}" fill="#eef2ff"/><clipPath id="oldice"><path d="{strip(half)}"/></clipPath><path d="{strip(half)}" fill="#6f9ad8"/><g clip-path="url(#oldice)">')
-    for k in range(150):
-        i = rnd.choice(list(ends)); x, y, s = track_at(*short_edge(i, rnd.uniform(-half, half)))
-        a(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rnd.uniform(3, 12):.1f}" ry="{rnd.uniform(0.8, 2.6):.1f}" fill="{rnd.choice(["#ffffff", "#dfe8ff", "#4f7cc4"])}" opacity="{rnd.uniform(0.2, 0.55):.2f}"/>')
-    for k in range(9):
-        x, y, s = track_at(*short_edge(rnd.randint(SHORT_1 + 4, SHORT_2 - 4), rnd.uniform(-half * 0.8, half * 0.8))); p = f"M{x:.1f} {y:.1f}"
-        for j in range(4): x += rnd.uniform(5, 12); y += rnd.uniform(-3.4, 3.4); p += f" L{x:.1f} {y:.1f}"
-        a(f'<path d="{p}" stroke="#e8f6ff" stroke-width="0.9" fill="none" opacity="0.8"/>')
-    a('</g>')
-    # The dusted snow inside the boards, then the ice.
+    # The snow inside the boards, the closed way with its snow, and the ice. (All of it again in the glass of the bridge, where it isn't here.)
+    ground, out2 = a, []
+    a = out2.append
     ring = lambda k, w: flat_path(w[k])
     a(f'<path fill-rule="evenodd" d="{ring(0, WALLS)} {ring(1, WALLS)}" fill="#e6ecff"/>')
+    # (Its edges, on the screen: they flow into the ice of the track. Beside it lies only a little snow, flat: one can walk through it.)
+    def smooth(q):
+        q = [q[0]] + q + [q[-1]]
+        return [tuple(0.5 * (2 * q[i][v] + (q[i + 1][v] - q[i - 1][v]) * t + (2 * q[i - 1][v] - 5 * q[i][v] + 4 * q[i + 1][v] - q[i + 2][v]) * t * t + (3 * q[i][v] - q[i - 1][v] - 3 * q[i + 1][v] + q[i + 2][v]) * t ** 3) for v in (0, 1)) for i in range(1, len(q) - 2) for t in (k / 8 for k in range(8))]
+    low = smooth([(560, 1003), (610, 990), (660, 977), (710, 966), (760, 958), (810, 952), (870, 947), (940, 944), (1010, 943), (1080, 945), (1140, 949), (1200, 956), (1255, 965), (1310, 977), (1360, 989), (1420, 1006)])
+    top = smooth([(758, 842), (784, 866), (826, 879), (888, 881), (950, 879), (1010, 878), (1070, 879), (1130, 881), (1186, 885), (1232, 885), (1262, 873), (1282, 850)])
+    path = lambda q: "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in q) + " Z"
+    way = path(top + low[::-1])
+    def snowy(r1, r2, o, seed):
+        r = random.Random(seed); wob = lambda x, s: 1.7 * math.sin(x / 17 + s) + 1.3 * math.sin(x / 7.3 + s * 2) + r.uniform(-0.8, 0.8)
+        a(f'<path d="{path([(x, y - r1 - wob(x, 1)) for x, y in top if 786 < x < 1262] + [(x, y + r2 + 9 * (abs(x - 1000) / 380) ** 3 + wob(x, 4)) for x, y in low[::-1] if 604 < x < 1352])}" fill="#dde5fb" opacity="{o}"/>')
+    a('<g transform="scale(0.5)">'); snowy(17, 19, 0.35, 1); snowy(12, 14, 0.5, 2); snowy(8, 10, 0.9, 3)
+    for k in range(190):
+        (x, y), sd = rnd.choice(((rnd.choice(top), -1), (rnd.choice(low), 1)))
+        if not (800 if sd < 0 else 620) < x < (1250 if sd < 0 else 1340): continue
+        a(f'<ellipse cx="{x + rnd.uniform(-4, 4):.1f}" cy="{y + sd * abs(rnd.gauss(0, 8)):.1f}" rx="{rnd.uniform(2, 8):.1f}" ry="{rnd.uniform(1, 2.4):.1f}" fill="{rnd.choice(["#ffffff", "#f2f5ff", "#b4c1ee"])}" opacity="{rnd.uniform(0.3, 0.8):.2f}"/>')
+    a('</g>')
     for k in range(1100):
         i, side = rnd.randrange(n), rnd.choice((-1, 1)); q = LINE[i]
-        x, y, s = track_at(*track_edge(i, side * (q["w"] / 2 + rnd.uniform(0, q["snow"] + TRACK_BOARD))))
+        x, y, s = track_at(*track_edge(i, side * (q["w"] / 2 + rnd.uniform(0, snow(i, side) + TRACK_BOARD))))
         if side < 0 or not WALL_GAP[i]: a(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rnd.uniform(1.5, 6):.1f}" ry="{rnd.uniform(0.6, 1.8):.1f}" fill="{rnd.choice(["#ffffff", "#ffffff", "#bccaf4"])}" opacity="{rnd.uniform(0.3, 0.8):.2f}"/>')
+    a(f'<clipPath id="sclip"><path d="{way}"/></clipPath><g transform="scale(0.5)"><g clip-path="url(#sclip)"><g transform="scale(2)"><rect width="960" height="540" fill="url(#tice)"/><ellipse cx="420" cy="455" rx="50" ry="20" fill="#7ae0ff" opacity="0.35" filter="url(#soft)"/><ellipse cx="590" cy="455" rx="44" ry="20" fill="#c08aff" opacity="0.3" filter="url(#soft)"/></g>')
+    spot = lambda x0=640, x1=1370: (lambda x, f: (x, min(top, key=lambda q: abs(q[0] - x))[1] * (1 - f) + min(low, key=lambda q: abs(q[0] - x))[1] * f))(rnd.uniform(x0, x1), rnd.uniform(0.05, 0.95))
+    for k in range(40):
+        x, y = spot(); l = rnd.uniform(14, 60); dy = (x - 1005) / 380 * 0.2 * l
+        a(f'<path d="M{x - l / 2:.1f} {y - dy / 2:.1f} L{x + l / 2:.1f} {y + dy / 2:.1f}" stroke="#fff" stroke-width="{rnd.uniform(0.8, 1.9):.2f}" stroke-linecap="round" opacity="{rnd.uniform(0.16, 0.5):.2f}"/>')
+    # Nobody sweeps here: a dusting of snow all along it.
+    def dust(x, y, f): return f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rnd.uniform(9, 24):.1f}" ry="{rnd.uniform(2.4, 6):.1f}" fill="#eef3ff" opacity="{rnd.uniform(0.2, 0.5) * f:.2f}" filter="url(#dusty)"/>'
+    a('<filter id="dusty" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="1.6"/></filter>')
+    for k in range(230): a(dust(*spot(650, 1365), 1))
+    for k in range(500): x, y = spot(650, 1365); a(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rnd.uniform(0.7, 2):.1f}" fill="#fff" opacity="{rnd.uniform(0.5, 0.95):.2f}"/>')
+    a('</g></g>')
     a(f'<clipPath id="tclip"><path clip-rule="evenodd" d="{ring(0, REDS)} {ring(1, REDS)}"/></clipPath><g clip-path="url(#tclip)"><rect width="960" height="540" fill="url(#tice)"/>')
     for x, y, w, h, c, o in ((60, 190, 50, 50, "#ffb050", 0.55), (180, 142, 50, 24, "#5ad8a0", 0.4), (300, 150, 60, 26, "#ffb050", 0.4), (440, 100, 70, 24, "#a878ff", 0.55), (610, 92, 90, 20, "#ff7ad8", 0.42), (760, 96, 60, 26, "#a878ff", 0.5), (880, 190, 34, 56, "#ff8ad0", 0.5), (850, 300, 40, 44, "#ffb050", 0.4),
                              (910, 420, 40, 60, "#ff8ad0", 0.45), (790, 490, 90, 26, "#7ae0ff", 0.4), (650, 400, 40, 50, "#ffc060", 0.42), (520, 250, 80, 24, "#ffc060", 0.5), (380, 340, 34, 60, "#a0a8ff", 0.4), (60, 340, 40, 80, "#58b8ff", 0.5), (130, 470, 80, 30, "#c08aff", 0.4), (260, 470, 70, 30, "#ffd070", 0.35)):
@@ -2590,36 +2603,26 @@ def track():
         def pt(p, r): f = p / LINE_STEP; i = math.floor(f); u, v = track_edge(i, r), track_edge(i + 1, r); return tuple(s + (t - s) * (f - i) for s, t in zip(u, v))
         a(f'<path d="{flat_path([pt(p1, r1), pt(p2, r1), pt(p2, r2), pt(p1, r2)])}" fill="{fill}" {more}/>')
     for i in range(10):
-        for k in range(4): tile(k * 8, -40 + i * 8, k * 8 + 8, -32 + i * 8, "#e2384e" if (i + k) % 2 else "#ffffff", 'opacity="0.85"')
-    for i in (0, 1): tile(GRID[i] - 1.7, -40 if i == 0 else 0, GRID[i] + 1.7, 0 if i == 0 else 40, "#fff", 'opacity="0.85"')
+        for k in range(4): tile(k * 8, -50 + i * 10, k * 8 + 8, -40 + i * 10, "#e2384e" if (i + k) % 2 else "#ffffff", 'opacity="0.85"')
+    for i in (0, 1): tile(GRID[i] - 1.7, -50 if i == 0 else 0, GRID[i] + 1.7, 0 if i == 0 else 50, "#fff", 'opacity="0.85"')
     for i in range(-16, -1): tile(i * 10, -1.1, i * 10 + 10, 1.1, "#fff", 'opacity="0.85"')
     strokes = ([[8, 0, 14, 40], [3, 4, 8, 10], [2, 34, 20, 40]], [[0, 0, 22, 6], [16, 6, 22, 17], [0, 17, 22, 23], [0, 23, 6, 34], [0, 34, 22, 40]])
     for i in (0, 1):
-        for q in strokes[i]: tile(GRID[i] + 9 + q[0] * 0.66, i * 40 - 33 + q[1] * 0.66, GRID[i] + 9 + q[2] * 0.66, i * 40 - 33 + q[3] * 0.66, "#fff", 'opacity="0.8"')
+        for q in strokes[i]: tile(GRID[i] + 9 + q[0] * 0.66, i * 50 - 38 + q[1] * 0.66, GRID[i] + 9 + q[2] * 0.66, i * 50 - 38 + q[3] * 0.66, "#fff", 'opacity="0.8"')
     a('</g>')
-    # The island of snow where it splits.
-    isle = [i for i in range(n) if LINE[i]["gap"] > 0.4]
-    up = [track_edge(i, LINE[i]["w"] / 2 - LINE[i]["up"]) for i in isle]; low = [track_edge(i, LINE[i]["low"] - LINE[i]["w"] / 2) for i in isle]
-    a(f'<path d="{flat_path(up + low[::-1])}" fill="#e8eeff"/>')
-    a(bank([tuple((s + t) / 2 for s, t in zip(p, q)) for p, q in zip(up, low) if math.dist(p, q) > 17], 7, 51))
-    # The red lines.
-    lines = [up, low]
+    a = ground
+    clear = lambda ident, grey: f'<mask id="{ident}" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="540"><rect width="960" height="540" fill="#{"000" if ident == "glass" else "fff"}"/>' + "".join(f'<path d="{flat_path([WALLS[0][i], WALLS[0][(i + 1) % n], WALLS[1][(i + 1) % n], WALLS[1][i]])}" fill="rgb({grey(i)},{grey(i)},{grey(i)})" stroke="rgb({grey(i)},{grey(i)},{grey(i)})" stroke-width="0.7"/>' for i in range(n) if LINE[i]["glass"] > 0) + '</mask>'
+    a(clear("solid", lambda i: int(255 - 255 * LINE[i]["glass"])) + f'<g mask="url(#solid)">{"".join(out2)}</g>')
+    GLASS_PART.append(clear("glass", lambda i: int(255 * GLASS * LINE[i]["glass"])) + f'<g mask="url(#glass)">{"".join(out2)}</g>')
+    # The red lines, without a gap all the way round.
     for k in (0, 1):
-        run = []
-        for i in range(n + 1):
-            if k == 1 and RED_GAP[i % n]:
-                if run: lines.append(run)
-                run = []
-            else: run.append(REDS[k][i % n])
-        lines.append(run)
-    for side in (-1, 1):
-        run = [i for i in range(len(SHORT)) if off_track(*short_edge(i, side * half))[0] > 0]
-        lines.append([(*short_edge(i, side * half), 0) for i in run])
-    for pts in lines: a(f'<path d="{flat_path(pts, False)}" stroke="#e2283c" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>')
+        for to, runs in ((ground, [i for i in range(n) if LINE[i]["glass"] < 0.5]), (GLASS_PART.append, [i for i in range(n) if LINE[i]["glass"] >= 0.5])):
+            cut = next((j for j in range(1, len(runs)) if runs[j] != runs[j - 1] + 1), len(runs)); runs = runs[cut:] + runs[:cut]
+            to(f'<path d="{flat_path([REDS[k][i] for i in runs + [(runs[-1] + 1) % n]], False)}" stroke="#e2283c" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>')
     # On the snow in the middle: a ticket booth and candy floss by the carousel, the red carpet of the podium, and a sledge.
-    a('<ellipse cx="745" cy="334" rx="92" ry="34" fill="url(#warm)"/><ellipse cx="745" cy="338" rx="56" ry="17" fill="#5a68b8" opacity="0.6"/>')
-    a(f'<g transform="translate(778 408) scale(0.8) translate(-298 -318)"><ellipse cx="298" cy="318" rx="26" ry="6" fill="#7a8ad4"/><rect x="280" y="276" width="36" height="42" fill="#fff" stroke="{INK}" stroke-width="1.6"/>' + "".join(f'<rect x="{x}" y="276" width="5" height="42" fill="#e2384e"/>' for x in (283, 293, 303)) + f'<rect x="286" y="284" width="24" height="15" fill="#ffdc8c" stroke="{INK}" stroke-width="1.4"/><path d="M276 277 L284 264 H312 L320 277 Z" fill="#3a62d8" stroke="{INK}" stroke-width="1.6"/><path d="M284 264 H312" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="284" y="304" width="28" height="10" fill="#fff"/><text x="298" y="312" font-family="Arial Black, Arial" font-weight="900" font-size="7.6" text-anchor="middle" fill="#2a3a7c">RIDES</text></g>')
-    a('<ellipse cx="515" cy="352" rx="84" ry="26" fill="url(#warm)"/><path d="M462 366 H568 L558 354 H472 Z" fill="#c81e3c"/><path d="M462 366 L472 354 M568 366 L558 354" stroke="#ffd84a" stroke-width="1.6"/>')
+    a('<ellipse cx="741" cy="316" rx="80" ry="30" fill="url(#warm)"/><ellipse cx="741" cy="320" rx="48" ry="15" fill="#5a68b8" opacity="0.6"/>')
+    a(f'<g transform="translate(774 404) scale(0.72) translate(-298 -318)"><ellipse cx="298" cy="318" rx="26" ry="6" fill="#7a8ad4"/><rect x="280" y="276" width="36" height="42" fill="#fff" stroke="{INK}" stroke-width="1.6"/>' + "".join(f'<rect x="{x}" y="276" width="5" height="42" fill="#e2384e"/>' for x in (283, 293, 303)) + f'<rect x="286" y="284" width="24" height="15" fill="#ffdc8c" stroke="{INK}" stroke-width="1.4"/><path d="M276 277 L284 264 H312 L320 277 Z" fill="#3a62d8" stroke="{INK}" stroke-width="1.6"/><path d="M284 264 H312" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="284" y="304" width="28" height="10" fill="#fff"/><text x="298" y="312" font-family="Arial Black, Arial" font-weight="900" font-size="7.6" text-anchor="middle" fill="#2a3a7c">RIDES</text></g>')
+    a('<ellipse cx="509" cy="354" rx="50" ry="17" fill="url(#warm)"/>')
     a(f'<g transform="translate(262 284)"><ellipse cx="0" cy="2" rx="18" ry="3.4" fill="#7a8ad4" opacity="0.7"/><path d="M-17 1 H14 Q21 1 20 -6" stroke="{INK}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-17 1 H14 Q21 1 20 -6" stroke="#c8d0f4" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M-10 1 V-5 M8 1 V-5" stroke="{INK}" stroke-width="2.2"/><rect x="-16" y="-8" width="31" height="4" rx="1.6" fill="#e2283c" stroke="{INK}" stroke-width="1.2"/></g>')
     a('<radialGradient id="eve" cx="0.5" cy="0.5" r="0.72"><stop offset="0.66" stop-color="#1c1450" stop-opacity="0"/><stop offset="1" stop-color="#1c1450" stop-opacity="0.42"/></radialGradient><rect width="960" height="540" fill="url(#eve)"/>')
     return f'<g transform="scale(2)">{"".join(out)}</g>'
@@ -2636,8 +2639,8 @@ def track_parts():
                 j = (i + 1) % n
                 if k == 1 and (WALL_GAP[i] or WALL_GAP[j]): continue
                 (x1, y1, s1), (x2, y2, s2) = track_at(*WALLS[k][i]), track_at(*WALLS[k][j])
-                high = LINE[i]["z"] > 5
-                edge, shine, kick = ("#ff3cc8", "#ffb0f0", "#8a3ad8") if high else ("#e2384e", "#ff9aa8", "#3a62d8")
+                high = LINE[i]["deck"]
+                edge, shine, kick = ("#ff3cc8", "#ffb0f0", "#1f8fb4") if high else ("#e2384e", "#ff9aa8", "#3a62d8")
                 flat = min(1, abs(y2 - y1) / (math.dist((x1, y1), (x2, y2)) + 0.01) * 1.05)
                 col = "#%02x%02x%02x" % tuple(int(u + (v - u) * flat) for u, v in zip((246, 249, 255), (184, 197, 238)))
                 quad = lambda h1, h2, fill, more="": f'<path d="M{x1:.2f} {y1 - h1 * s1:.2f} L{x2:.2f} {y2 - h1 * s2:.2f} V{y2 - h2 * s2:.2f} L{x1:.2f} {y1 - h2 * s1:.2f} Z" fill="{fill}" {more}/>'
@@ -2660,36 +2663,42 @@ def track_parts():
             parts.append((f"b{k}_{i0 // 4}", svg, min(p[0] for p in box) - 8, min(p[1] for p in box), max(p[0] for p in box) + 8, max(p[1] for p in box)))
 
     # What the raised part stands on: a beam with icicles, and posts.
-    top = [track_at(*WALLS[0][i]) for i in UP]; feet = [track_at(*track_edge(i, -(LINE[i]["w"] / 2 + LINE[i]["snow"] + TRACK_BOARD), 0)) for i in UP]
+    top = [track_at(*WALLS[0][i]) for i in UP]; feet = [track_at(*track_edge(i, -(LINE[i]["w"] / 2 + LINE[i]["snow_in"] + TRACK_BOARD), 0)) for i in UP]
     s, rnd = "", random.Random(4)
-    posts = [j for j in range(6, len(UP), 13) if feet[j][1] - top[j][1] > 26]
+    posts = [j for j in range(4, len(UP), 8) if feet[j][1] - top[j][1] > 27 and top[j][0] < TRACK_STAND[0] - 16]
     for j in posts:
         x, y1, y2 = top[j][0], top[j][1], feet[j][1]
         s += f'<ellipse cx="{x:.1f}" cy="{y2:.1f}" rx="7" ry="2.4" fill="#5a68b8" opacity="0.7"/><path d="M{x:.1f} {y1:.1f} V{y2:.1f}" stroke="{INK}" stroke-width="5"/><path d="M{x:.1f} {y1:.1f} V{y2:.1f}" stroke="#c8d0f4" stroke-width="3"/><path d="M{x - 0.8:.1f} {y1:.1f} V{y2:.1f}" stroke="#fff" stroke-width="0.9"/><path d="M{x - 13:.1f} {y1 + 6:.1f} L{x:.1f} {y1 + 21:.1f} L{x + 13:.1f} {y1 + 6:.1f}" stroke="{INK}" stroke-width="3.4" fill="none"/><path d="M{x - 13:.1f} {y1 + 6:.1f} L{x:.1f} {y1 + 21:.1f} L{x + 13:.1f} {y1 + 6:.1f}" stroke="#c8d0f4" stroke-width="1.8" fill="none"/><ellipse cx="{x:.1f}" cy="{y2 - 0.6:.1f}" rx="6" ry="2.4" fill="#f2f5ff"/>'
-    beam = [(x, min(f[1], y + 8)) for (x, y, _), f in zip(top, feet)]
-    s += f'<path d="M' + " L".join(f"{x:.1f} {y - 1:.1f}" for x, y, _ in top) + " L" + " L".join(f"{x:.1f} {y:.1f}" for x, y in reversed(beam)) + f' Z" fill="#5c3c9c" stroke="{INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M' + " L".join(f"{x:.1f} {y + 2.4:.1f}" for (x, y, _), b in zip(top, beam) if b[1] - y > 5) + '" stroke="#b08af0" stroke-width="1.6" fill="none"/>'
+    beam = [(x, y + min(8, 0.8 * j, 0.5 * (len(top) - 1 - j), max(0, f[1] - y))) for j, ((x, y, _), f) in enumerate(zip(top, feet))]
+    s += f'<path d="M' + " L".join(f"{x:.1f} {y - 1:.1f}" for x, y, _ in top) + " L" + " L".join(f"{x:.1f} {y:.1f}" for x, y in reversed(beam)) + f' Z" fill="#1b7c9e" stroke="{INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M' + " L".join(f"{x:.1f} {y + 2.4:.1f}" for (x, y, _), b in zip(top, beam) if b[1] - y > 5) + '" stroke="#9af0ff" stroke-width="1.6" fill="none"/>'
     for (x, y), (_, y0, _) in zip(beam, top):
         if y - y0 < 7: continue
         for q in range(2): h = rnd.uniform(2, 8.5); px = x + rnd.uniform(-3.4, 3.4); s += f'<path d="M{px - 1.3:.1f} {y - 0.4:.1f} L{px:.1f} {y + h:.1f} L{px + 1.3:.1f} {y - 0.4:.1f} Z" fill="#dff2ff" opacity="0.95"/>'
-    parts.append(("under", s, min(p[0] for p in top) - 16, min(p[1] for p in top) - 4, max(p[0] for p in top) + 16, max(feet[j][1] for j in posts) + 5))
+    high, shine = [i for i in range(n) if LINE[i]["glass"] > 0.5], ""
+    shine += f'<path d="{flat_path([REDS[0][i] for i in high] + [REDS[1][i] for i in reversed(high)])}" fill="#6fe4ff" opacity="0.2" filter="url(#soft2)"/>'
+    for side in (-1, 1): shine += f'<path d="{flat_path([track_edge(i, side * (LINE[i]["w"] / 2 - 4)) for i in high], False)}" stroke="#d8f6ff" stroke-width="3.4" fill="none" opacity="0.55" filter="url(#soft2)"/>'
+    flat = [i for i in high if math.cos(LINE[i]["ang"]) < -0.9]
+    for f, l, o in ((0.16, 2, 0.2), (0.2, 1, 0.16), (0.47, 3, 0.18), (0.54, 1, 0.14), (0.78, 2, 0.16)):
+        i0 = flat[int(f * len(flat))]
+        shine += f'<path d="{flat_path([track_edge(i0 + 4 + j, -LINE[i0]["w"] / 2) for j in range(l + 1)] + [track_edge(i0 + j, LINE[i0]["w"] / 2) for j in range(l, -1, -1)])}" fill="#f0fcff" opacity="{o}"/>'
+    lot = [track_at(*WALLS[k][i]) for k in (0, 1) for i in range(n) if LINE[i]["glass"] > 0] + [(x, y + 10) for x, y, _ in top if y < 240]
+    lot += [(feet[j][0], feet[j][1] - 1) for j in posts] + [(feet[j][0], feet[j][1]) for j in posts]
+    # (In four pieces, for the room on the sheet.)
+    svg, cuts = "".join(GLASS_PART[:1]) + shine + "".join(GLASS_PART[1:]) + s, [math.floor(min(q[0] for q in lot)) - 4, 420, 560, 740, math.ceil(max(q[0] for q in lot)) + 4]
+    for f in range(4):
+        some = [q[1] for q in lot if cuts[f] - 9 < q[0] < cuts[f + 1] + 9]
+        parts.append((f"glass{f}", svg, cuts[f], min(some) - 5, cuts[f + 1], max(some) + 5))
 
-    # The two bars of the closed way, in halves, no. 0 to 3: the post with its lamp (or its sign), and the bar.
-    for b in (0, 1):
-        q = SHORT_FROM if b == 0 else (SHORT_2 - SHORT_1) * 5 - SHORT_FROM
-        i = SHORT_1 + int(q / 5); t = q / 5 % 1
-        mx, my, g = [u + (v - u) * t for u, v in zip(SHORT[i], SHORT[i + 1])]
-        for k in (-1, 1):
-            off = k * (SHORT_WIDE * TRACK_TOUCH / 2 + 4)
-            x1, y1 = mx - math.sin(g) * off, my + math.cos(g) * off
-            (px, py, ps), (tx, ty, _) = track_at(x1, y1), track_at(x1, y1, SHORT_BAR + (12 if k < 0 else 5))
-            s = f'<ellipse cx="{px:.1f}" cy="{py:.1f}" rx="6" ry="2.6" fill="#5a68b8" opacity="0.6"/><path d="M{px:.1f} {py:.1f} L{tx:.1f} {ty:.1f}" stroke="{INK}" stroke-width="5.4" stroke-linecap="round"/><path d="M{px:.1f} {py:.1f} L{tx:.1f} {ty:.1f}" stroke="#ffcc24" stroke-width="3.2"/><path d="M{px:.1f} {py:.1f} L{tx:.1f} {ty:.1f}" stroke="#2a2430" stroke-width="3.2" stroke-dasharray="3 3"/><ellipse cx="{px:.1f}" cy="{py + 0.6:.1f}" rx="5.4" ry="2.4" fill="#f2f5ff"/>'
-            if k < 0: s += f'<circle cx="{tx:.1f}" cy="{ty - 5:.1f}" r="8.4" fill="#fff" stroke="{INK}" stroke-width="1.4"/><circle cx="{tx:.1f}" cy="{ty - 5:.1f}" r="7" fill="#e2283c"/><rect x="{tx - 4.6:.1f}" y="{ty - 6.5:.1f}" width="9.2" height="3" rx="0.8" fill="#fff"/>'
-            parts.append((f"post{b * 2 + (k + 1) // 2}", s, px - 11, ty - 15, px + 11, py + 5))
-            zs = [track_at(x1 + (mx - x1) * j / 8, y1 + (my - y1) * j / 8, SHORT_BAR - 2) for j in range(9)]
-            s = f'<path d="M{zs[0][0]:.2f} {zs[0][1]:.2f} L{zs[8][0]:.2f} {zs[8][1]:.2f}" stroke="{INK}" stroke-width="8.6"/>'
-            for j in range(8): s += f'<path d="M{zs[j][0]:.2f} {zs[j][1]:.2f} L{zs[j + 1][0]:.2f} {zs[j + 1][1]:.2f}" stroke="{"#ffcc24" if j % 2 == (k + 1) // 2 else "#2a2430"}" stroke-width="6.4"/>'
-            s += f'<path d="M{zs[0][0] - 1.6:.2f} {zs[0][1]:.2f} L{zs[8][0] - 1.6:.2f} {zs[8][1]:.2f}" stroke="#fff" stroke-width="1.2" opacity="0.5"/>'
-            parts.append((f"bar{b * 2 + (k + 1) // 2}", s, min(z[0] for z in zs) - 6, min(z[1] for z in zs) - 2, max(z[0] for z in zs) + 6, max(z[1] for z in zs) + 2))
+    # Three cones, black and yellow, on a striped foot, the foot's middle at (0, 0): no two side by side stand or are snowed in the same way.
+    for f, (lean, wide) in enumerate(((-2.5, 1), (1.5, 0.94), (4, 1.05))):
+        y = "#ffc21c"; cone = "M-6.2 -2.6 L-1.9 -23.6 Q0 -25 1.9 -23.6 L6.2 -2.6 Q0 -0.2 -6.2 -2.6 Z"
+        s = f'<ellipse cx="3" cy="0.8" rx="13" ry="3.6" fill="#4c5ab4" opacity="0.5"/><g transform="rotate({lean * 0.3:.2f}) scale({wide} 1)"><path d="M-10.4 -0.8 L-7.4 -5.4 H7.4 L10.4 -0.8 Z" fill="#3a3c4c" stroke="{INK}" stroke-width="1.2" stroke-linejoin="round"/><clipPath id="foot{f}"><rect x="-10.4" y="-0.8" width="20.8" height="3.4"/></clipPath><rect x="-10.4" y="-0.8" width="20.8" height="3.4" fill="#2a2c3a"/><g clip-path="url(#foot{f})">'
+        s += "".join(f'<path d="M{x} 2.8 L{x + 2.4} -1 H{x + 4.8} L{x + 2.4} 2.8 Z" fill="{y}"/>' for x in (-13, -8.2, -3.4, 1.4, 6.2)) + f'</g><rect x="-10.4" y="-0.8" width="20.8" height="3.4" fill="none" stroke="{INK}" stroke-width="1.2"/>'
+        s += f'<g transform="rotate({lean} 0 -2)"><clipPath id="cone{f}"><path d="{cone}"/></clipPath><path d="{cone}" fill="#2c2e3e"/><g clip-path="url(#cone{f})">' + "".join(f'<path d="M-8 {a} Q0 {a + 2.2} 8 {a} V{b} Q0 {b + 2.2} -8 {b} Z" fill="{y}"/>' for a, b in ((-20.6, -17.2), (-13.8, -10), (-6.8, -3.2)))
+        s += f'<path d="M1.6 -25 H7 V0 H2.6 Z" fill="#1c1440" opacity="0.28"/><path d="M-1.1 -23 L-4.6 -4" stroke="#fff" stroke-width="1" opacity="0.5"/></g><path d="{cone}" fill="none" stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/>'
+        s += ('<path d="M-2.3 -22.4 Q-2 -26 0 -26.1 Q2 -26 2.3 -22.4 Q1.2 -21.4 0.4 -22.2 Q-0.8 -21 -2.3 -22.4 Z" fill="#fff" stroke="#a8b6ec" stroke-width="0.6"/>' if f != 1 else '<path d="M-2 -22.8 Q-1 -25.4 0.6 -25 L1.9 -23.4 Q0 -22 -2 -22.8 Z" fill="#fff"/>') + '</g></g>'
+        s += "".join(f'<ellipse cx="{x}" cy="{h}" rx="{r}" ry="{r * 0.36:.1f}" fill="#f2f5ff"/>' for x, h, r in (((-8, 2.4, 4.6), (6, 2.8, 3)), ((7.6, 2.3, 5),), ((-5.5, 2.8, 3.4), (8.6, 2, 3.6), (0.5, 3, 2.4)))[f])
+        parts.append((f"cone{f}", f'<g transform="scale(0.9)">{s}</g>', -13, -26, 16, 5))
 
     # Piles of deep snow, three looks, the foot's middle at (0, 0).
     for f in range(3):
@@ -2699,44 +2708,48 @@ def track_parts():
         s = '<ellipse cx="0" cy="1" rx="25" ry="4.6" fill="#7f8edc" opacity="0.7"/>' + "".join(f'<ellipse cx="{x:.1f}" cy="{y + 1.4:.1f}" rx="{r + 1.1:.1f}" ry="{r * 0.72 + 1:.1f}" fill="#8c9ce0"/>' for x, y, r in cs) + "".join(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{r:.1f}" ry="{r * 0.7:.1f}" fill="#dfe7ff"/><ellipse cx="{x - 0.8:.1f}" cy="{y - r * 0.16:.1f}" rx="{r * 0.84:.1f}" ry="{r * 0.5:.1f}" fill="#fff"/>' for x, y, r in cs)
         parts.append((f"mound{f}", s, -27, -23, 27, 6))
 
-    # The podium, with the cup, the foot's middle at (0, 0).
+    # The podium, the foot's middle at (0, 0).
     s = '<ellipse cx="0" cy="0" rx="58" ry="7" fill="#5a68b8" opacity="0.55"/>'
     for x, w, h, t in ((-32, 32, 24, "2"), (32, 32, 18, "3"), (0, 34, 38, "1")):
         s += f'<rect x="{x - w / 2}" y="{-h}" width="{w}" height="{h}" fill="url(#gold)" stroke="{INK}" stroke-width="1.8"/><path d="M{x - w / 2 + 2} {-h + 3} V-2" stroke="#fff" stroke-width="1.6" opacity="0.6"/><path d="M{x - w / 2 - 1} {-h + 2} Q{x - w / 2} {-h - 5} {x - w / 4} {-h - 4} Q{x} {-h - 7} {x + w / 4} {-h - 4} Q{x + w / 2} {-h - 5} {x + w / 2 + 1} {-h + 2} Q{x + w / 4} {-h + 5} {x + 2} {-h + 2.4} Q{x - w / 4} {-h + 6} {x - w / 2 - 1} {-h + 2} Z" fill="#fff" stroke="#a8b6ec" stroke-width="0.9"/><text x="{x}" y="{-4 if h < 30 else -9}" font-family="Arial Black, Arial" font-weight="900" font-size="{12 if h < 30 else 17}" text-anchor="middle" fill="{INK}">{t}</text>'
-    s += f'<circle cx="0" cy="-56" r="26" fill="url(#glow)" opacity="0.8"/><g transform="translate(0 -42) scale(0.82)"><path d="M-14 -30 Q-26 -30 -24 -21 Q-21 -13 -10 -14 M14 -30 Q26 -30 24 -21 Q21 -13 10 -14" stroke="{INK}" stroke-width="5" fill="none"/><path d="M-14 -30 Q-26 -30 -24 -21 Q-21 -13 -10 -14 M14 -30 Q26 -30 24 -21 Q21 -13 10 -14" stroke="#ffd84a" stroke-width="2.4" fill="none"/><path d="M-15 -36 H15 Q16 -12 4 -8 V-4 H10 V2 H-10 V-4 H-4 V-8 Q-16 -12 -15 -36 Z" fill="url(#gold)" stroke="{INK}" stroke-width="1.9" stroke-linejoin="round"/><path d="M-10 -32 Q-10 -20 -5 -14" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>'
     s += "".join(f'<ellipse cx="{x}" cy="0" rx="{r}" ry="{r * 0.42:.1f}" fill="#f2f5ff"/>' for x, r in ((-48, 8), (-36, 6), (49, 8), (38, 5), (12, 5), (-12, 6)))
-    parts.append(("podium", s, -60, -86, 60, 8))
+    parts.append(("podium", f'<g transform="scale(0.52)">{s}</g>', -32, -26, 32, 5))
 
-    # The VIPs' stand, in three layers with a row of them between two: the back, the floor of the second row, and the front. (0, 0) is
-    # its foot's middle.
-    w = 104
-    s = f'<ellipse cx="0" cy="0" rx="{w + 22}" ry="7" fill="#5a68b8" opacity="0.5"/><rect x="{-w}" y="-46" width="{2 * w}" height="30" fill="#0e4a30" stroke="{INK}" stroke-width="1.6"/><path d="M{-w} -40 H{w} M{-w} -30 H{w}" stroke="#2f9a5c" stroke-width="1.4"/><path d="M{-w} -46 H{w}" stroke="{INK}" stroke-width="4.4"/><path d="M{-w} -46 H{w}" stroke="#ffd84a" stroke-width="2.4"/>'
-    for x in (-w, w): s += f'<path d="M{x} -10 V-52" stroke="{INK}" stroke-width="6"/><path d="M{x} -10 V-52" stroke="#f0b428" stroke-width="3.6"/><circle cx="{x}" cy="-55" r="5" fill="url(#gold)" stroke="{INK}" stroke-width="1.6"/><path d="M{x - 3.6} -58 Q{x} -63 {x + 3.6} -58 Z" fill="#fff"/>'
-    parts.append(("vip0", s, -w - 26, -64, w + 26, 8))
-    s = f'<rect x="{-w}" y="-26" width="{2 * w}" height="18" fill="#1c7a48" stroke="{INK}" stroke-width="1.6"/><path d="M{-w} -26 H{w}" stroke="{INK}" stroke-width="4.4"/><path d="M{-w} -26 H{w}" stroke="#ffd84a" stroke-width="2.4"/>' + "".join(f'<path d="M{x} -24 V-9" stroke="#0e4a30" stroke-width="1.4"/>' for x in range(-90, 91, 20))
-    parts.append(("vip1", s, -w - 4, -30, w + 4, -4))
-    s = f'<rect x="{-w}" y="-10" width="{2 * w}" height="12" fill="#1c7a48" stroke="{INK}" stroke-width="1.6"/><path d="M{-w} -10 H{w}" stroke="{INK}" stroke-width="4.8"/><path d="M{-w} -10 H{w}" stroke="#ffd84a" stroke-width="2.8"/>'
-    for x in (-1, 1):
-        for j in range(3): s += f'<rect x="{x * (w + 6 + j * 6) - 5}" y="{-10 + j * 4}" width="10" height="{12 - j * 4}" fill="#c8961c" stroke="{INK}" stroke-width="1.2"/>'
-        s += f'<path d="M{x * w} -10 V2" stroke="#f0b428" stroke-width="4"/>'
-        for j in range(4):
-            x1, x2 = x * (30 + j * 18), x * (48 + j * 18); s += f'<path d="M{x1} -7 Q{(x1 + x2) / 2} 0 {x2} -7" stroke="#0e4a30" stroke-width="0.9" fill="none"/><circle cx="{(x1 + x2) / 2}" cy="-3" r="1.7" fill="{bulbs[j]}"/>'
-    s += f'<rect x="-27" y="-14" width="54" height="17" rx="3" fill="url(#gold)" stroke="{INK}" stroke-width="1.8"/><text x="0" y="-0.8" font-family="Arial Black, Arial" font-weight="900" font-size="13" text-anchor="middle" fill="{INK}">VIP</text>' + star(-20, -5.4, 4, "#e2283c", INK, 0.7) + star(20, -5.4, 4, "#e2283c", INK, 0.7)
-    s += "".join(f'<ellipse cx="{x}" cy="3" rx="{r}" ry="{r * 0.4:.1f}" fill="#f2f5ff"/>' for x, r in ((-118, 10), (-96, 8), (-64, 9), (-40, 7), (36, 8), (60, 7), (92, 9), (116, 11)))
-    parts.append(("vip2", s, -w - 26, -18, w + 26, 9))
+    # The three guests of honour, in evening dress, from behind: they watch the race. vip0: the shadow of their bench, vip1: the bench,
+    # before them; (0, 0) is its middle. And they.
+    parts.append(("vip0", '<g transform="scale(0.85)"><ellipse cx="0" cy="1" rx="45" ry="5" fill="#5a68b8" opacity="0.5"/></g>', -41, -5, 41, 7))
+    s = "".join(f'<path d="M{x - 2.4} -20 H{x + 2.4} V1 H{x - 2.4} Z" fill="#54301c" stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/>' for x in (-35, 35))
+    s += f'<rect x="-40" y="-19.6" width="80" height="15.6" rx="2" fill="#9a6236" stroke="{INK}" stroke-width="1.5"/><path d="M-39 -18.2 H39" stroke="#d09a60" stroke-width="1.3"/><path d="M-39.2 -11.9 H-15.5 M15.5 -11.9 H39.2" stroke="#54301c" stroke-width="1.2"/><path d="M-36 -15.4 H-22 M22 -14.9 H35 M-34 -8 H-19 M20 -7.6 H33" stroke="#7c4a26" stroke-width="0.8"/>'
+    s += f'<text x="0" y="-6.6" font-family="Arial Black, Arial" font-weight="900" font-size="14" letter-spacing="1" text-anchor="middle" fill="#ffd84a" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">VIP</text>'
+    s += '<path d="M-41 -19.4 Q-38 -23.4 -31 -21.6 Q-26 -23 -22 -19.6 Q-31 -17.4 -41 -19.4 Z M20 -19.6 Q25 -23 31 -21.4 Q38 -23 41 -19.2 Q31 -17.4 20 -19.6 Z" fill="#fff" stroke="#a8b6ec" stroke-width="0.7"/>' + "".join(f'<ellipse cx="{x}" cy="1" rx="{r}" ry="{r * 0.36:.1f}" fill="#f2f5ff"/>' for x, r in ((-35, 5.5), (-22, 3), (24, 3), (35, 5.5)))
+    parts.append(("vip1", f'<g transform="scale(0.85)">{s}</g>', -37, -21, 37, 5))
+    for f, c in enumerate(("#e2283c", "#ffd84a", "#8a5ae0")):
+        s = f"""<path d="M-10.4 -15 L-14.6 -5 M10.4 -15 L14.6 -5" stroke="{INK}" stroke-width="6.8" stroke-linecap="round"/><path d="M-10.4 -15 L-14.6 -5 M10.4 -15 L14.6 -5" stroke="#3a4470" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M-12 0 Q-14 -31 0 -32 Q14 -31 12 0 Z" fill="#1d2136" stroke="{INK}" stroke-width="1.6"/><path d="M-9.6 -22 Q-11.4 -27 -8 -29 Q-7.2 -25 -9.6 -22 Z M9.6 -22 Q11.4 -27 8 -29 Q7.2 -25 9.6 -22 Z" fill="#fff"/>
+        <path d="M-12 -1 Q-12.8 -12 -9.6 -17.4 Q0 -14.4 9.6 -17.4 Q12.8 -12 12 -1 L8.6 1 L7.4 7.4 L0.5 1.6 H-0.5 L-7.4 7.4 L-8.6 1 Z" fill="#3a4470" stroke="{INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M0 -14.6 V1" stroke="{INK}" stroke-width="1"/><path d="M-9 -14.6 Q-10.6 -9 -10 -2" stroke="#6a78b4" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+        <circle cx="-3" cy="-4.4" r="1.1" fill="#ffd84a"/><circle cx="3" cy="-4.4" r="1.1" fill="#ffd84a"/>
+        <path d="M-9.9 -19.6 Q0 -15.8 9.9 -19.6 L9.6 -16.4 Q0 -12.4 -9.6 -16.4 Z" fill="#fff" stroke="{INK}" stroke-width="0.7"/><path d="M-10 -20 Q0 -16.4 10 -20" stroke="{c}" stroke-width="2.1" fill="none"/>
+        <path d="M-11 -30 Q0 -26.6 11 -30" stroke="{INK}" stroke-width="4.6" fill="none" stroke-linecap="round"/><path d="M-7 -30.4 L-7.6 -44 Q0 -46 7.6 -44 L7 -30.4 Q0 -28.4 -7 -30.4 Z" fill="#1d2136" stroke="{INK}" stroke-width="1.4"/><path d="M-11 -30 Q0 -26.6 11 -30" stroke="#343b5e" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M-7.1 -33.4 Q0 -31.4 7.1 -33.4" stroke="{c}" stroke-width="3" fill="none"/><path d="M-4.6 -42.4 V-36" stroke="#6a74a4" stroke-width="1.5" stroke-linecap="round"/>"""
+        parts.append((f"guest{f}", f'<g transform="scale(0.78)">{s}</g>', -16, -38, 16, 7))
     return parts
 
 
 # All the parts on one sheet, at twice their size, and the script that tells the game where they are: [u, v, w, h (on the sheet), x, y (on the screen)].
 def part_sheet(parts, wide=2000):
-    x, y, row, out, where = 2, 2, 0, [], {}
+    # (From the highest to the lowest, each where it fits best into what is still free.)
+    out, where, free = [], {}, [(2, 2, wide, 884)]
     for name, svg, x1, y1, x2, y2 in sorted(parts, key=lambda p: p[3] - p[5]):
         x1, y1, x2, y2 = math.floor(x1), math.floor(y1), math.ceil(x2), math.ceil(y2)
         w, h = (x2 - x1) * 2, (y2 - y1) * 2
         if not w: where[name] = None; continue
-        if x + w + 2 > wide: x, y, row = 2, y + row + 4, 0
+        fits = [(min(r[2] - r[0] - w, r[3] - r[1] - h), r) for r in free if r[2] - r[0] >= w and r[3] - r[1] >= h]
+        assert fits, "the sheet is full: make its sprite bigger"
+        x, y = min(fits)[1][:2]; a, b, c, d = x - 4, y - 4, x + w + 4, y + h + 4
+        rest = [q for r in free for q in ([r] if c <= r[0] or a >= r[2] or d <= r[1] or b >= r[3] else [(r[0], r[1], a, r[3]), (c, r[1], r[2], r[3]), (r[0], r[1], r[2], b), (r[0], d, r[2], r[3])]) if q[2] - q[0] > 8 and q[3] - q[1] > 8]
+        rest = sorted(set(rest)); free = [q for q in rest if not any(r != q and r[0] <= q[0] and r[1] <= q[1] and r[2] >= q[2] and r[3] >= q[3] for r in rest)]
         out.append(f'<svg x="{x}" y="{y}" width="{w}" height="{h}" viewBox="{x1} {y1} {x2 - x1} {y2 - y1}" overflow="hidden">{svg}</svg>')
-        where[name] = (x, y, w, h, x1, y1); x += w + 4; row = max(row, h)
+        where[name] = (x, y, w, h, x1, y1)
+    high = max(r[1] + r[3] for r in where.values() if r)
     text = lambda p: "undefined" if p is None else "[" + ", ".join(map(str, p)) + "]"
     side = lambda k: "[" + ", ".join(text(where[f"b{k}_{i}"]) for i in range((len(LINE) + 3) // 4)) + "]"
     some = lambda name, n: "[" + ", ".join(text(where[f"{name}{i}"]) for i in range(n)) + "]"
@@ -2745,9 +2758,9 @@ def part_sheet(parts, wide=2000):
            "/// art_src/make_xmas_art.py together with the picture: don't change it by hand.\n"
            "function xmas_skate_track_parts()\n{\n    static _all =\n    {\n"
            f"        // The boards, in pieces of 4 steps of the line: the inner ones, and the outer ones.\n        boards: [{side(0)},\n                 {side(1)}],\n"
-           f"        under: {text(where['under'])},\n        post: {some('post', 4)},\n        bar: {some('bar', 4)},\n        mound: {some('mound', 3)},\n        podium: {text(where['podium'])},\n        vip: {some('vip', 3)},\n    }};\n    return _all;\n}}\n")
+           f"        glass: {some('glass', 4)},\n        cone: {some('cone', 3)},\n        mound: {some('mound', 3)},\n        podium: {text(where['podium'])},\n        vip: {some('vip', 2)},\n        guest: {some('guest', 3)},\n    }};\n    return _all;\n}}\n")
     open(os.path.join(OUT, "track_parts.gml"), "w", encoding="utf-8").write(gml)
-    assert y + row + 2 <= 886, "the sheet has grown: make its sprite bigger too"
+    assert high + 2 <= 886, "the sheet has grown: make its sprite bigger too"
     return wide, 886, "".join(out)          # (as high as its sprite in the game)
 
 

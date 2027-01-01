@@ -69,15 +69,15 @@ function xmas_skate_howto(_first, _me, _level)
         },
         {
             title: "UP, OVER AND ROUND", at: 2,
-            text: ["This track goes over a bridge, with the penguins under it. Then it splits: left, on the inside,",
-                   "is the shorter way, but it's narrow. Don't run into the pile of snow between the two!"],
+            text: ["This track goes up onto a bridge of ice, over the penguins' heads, and round the snowman.",
+                   "It's narrower up there, with no snow at the sides, only boards. Inside is the shorter way!"],
             keys: [{ acts: ["left", "right"], label: ["INSIDE:", "SHORTER"] }],
         },
         {
             title: "THE CLOSED WAY", at: 2,
-            text: ["After the finish line, hold right: that's a much shorter way! But jump over both bars, and stay",
-                   "on the ice. If you hit a bar, you fall, and you have to start again from its beginning."],
-            keys: [{ acts: ["right"], label: ["HOLD: INTO", "THE CLOSED WAY"] }, { acts: ["jump"], label: ["OVER THE BARS"] }],
+            text: ["After the finish line, hold right: that's a much shorter way! But jump over the cones at both",
+                   "ends. If you hit them, you fall, and you have to start again from its beginning."],
+            keys: [{ acts: ["right"], label: ["HOLD: INTO", "THE CLOSED WAY"] }, { acts: ["jump"], label: ["OVER THE CONES"] }],
         },
         {
             title: "THE SNOWMAN", at: 2,
@@ -838,7 +838,7 @@ function HissTrackDemo(_first, _me, _page, _level) : HissTrack(_first, _level) c
 
     static scenes_of = function()
     {
-        static _all = [["bridge", "split"], ["over", "hit"], ["punch", "dodge"]];
+        static _all = [["bridge"], ["over", "hit"], ["punch", "dodge"]];
         return _all[page - SKATETO.TRACK];
     };
 
@@ -876,10 +876,6 @@ function HissTrackDemo(_first, _me, _page, _level) : HissTrack(_first, _level) c
                 zoom_to = 0.42;
                 put(_me, 1440, SKATE_MID - 26);
                 put(_it, 1400, SKATE_MID + 26);
-                break;
-            case "split":
-                put(_me, 2420, SKATE_MID - 26);
-                put(_it, 2420, SKATE_MID + 26);
                 break;
             case "over":
                 zoom_to = 0.6;
@@ -946,11 +942,10 @@ function HissTrackDemo(_first, _me, _page, _level) : HissTrack(_first, _level) c
         if (_d < -5) _c.left = true; else if (_d > 5) _c.right = true;
     };
 
-    /// Snake _p follows the track, _out from its middle (-1: the inner red line, 1: the outer one, about); where that splits, it takes the way on that side.
+    /// Snake _p follows the track, _out from its middle (-1: to the inner red line, 1: to the outer one).
     static follow = function(_p, _c, _out)
     {
         var _q = (along(spot(_p.x, _p.y).p) + 65) mod lap_long, _l = look(_q), _side = _out * 14;
-        if (_q > line.split1 * line.step && _q < line.split2 * line.step) _side = (_out > 0) ? (_l.w - _l.up) / 2 : (_l.low - _l.w) / 2;
         head_for(_p, _c, _l.x - dsin(_l.ang) * _side, _l.y + dcos(_l.ang) * _side);
     };
 
@@ -971,28 +966,22 @@ function HissTrackDemo(_first, _me, _page, _level) : HissTrack(_first, _level) c
             case "bridge":
                 hint = (_d < 1700) ? "UP THE RAMP..." : ((_d < 2150) ? "... OVER THE PENGUINS..." : "... AND DOWN AGAIN");
                 follow(_p, _c, -1);
-                if (_d > 2420) over(1);
-                break;
-
-            case "split":
-                hint = (_d < 2660) ? "NOW IT SPLITS" : ((_d < 3080) ? "THE INNER WAY IS NARROW..." : "... BUT SHORTER!");
-                follow(_p, _c, -1);
-                if (_d > 3260) over(1);
+                if (_d > 2560) over(1);
                 break;
 
             case "over":
             case "hit":
-                var _q = cut(_p, _c), _in = _p.p > SHORT_P / 2, _bar = (_q < short.bars[0]) ? 0 : 1;
-                if (_p.state == "out" && _p.how == "bar") seen = true;
+                var _q = cut(_p, _c), _in = _p.p > SHORT_P / 2, _near = _in || abs(ahead(short.from, _p.p)) < 90, _row = (_q < short.bars[0]) ? 0 : 1;
+                if (_p.state == "out" && _p.how == "cones") seen = true;
                 if (scene == "over")
                 {
-                    hint = !_in ? ((_d < 500) ? "HOLD RIGHT..." : "WAY AHEAD!") : ((_q < short.bars[0] + 30) ? "JUMP!" : ((_q < 210) ? "STAY ON THE ICE..." : "... AND JUMP AGAIN!"));
-                    slow = _in && _p.z > 0;
+                    hint = !_near ? ((_d < 500) ? "HOLD RIGHT..." : "WAY AHEAD!") : ((_q < short.bars[0] + 30) ? ((_q < short.bars[0] - 75) ? "HOLD RIGHT..." : "JUMP!") : ((_q < short.bars[1] - 110) ? "STAY ON THE ICE..." : "... AND JUMP AGAIN!"));
+                    slow = _near && _p.z > 0;
                 }
-                else hint = !seen ? (_in ? ((_q > 190) ? "AND IF YOU HIT A BAR?" : "INTO THE CLOSED WAY...") : "HOLD RIGHT...") : (tap(_p, _c) ? "TAP JUMP TO GET UP!" : ((_p.state == "out") ? "BONK!" : "BACK TO THE BEGINNING!"));
-                if (_p.state == "skate" && _in && _p.z <= 0 && _q > short.bars[_bar] - 55 && _q < short.bars[_bar] && (scene == "over" || _bar == 0)) _c.jump_pressed = true;
+                else hint = !seen ? (_in ? ((_q > 190) ? "AND IF YOU HIT THE CONES?" : "INTO THE CLOSED WAY...") : "HOLD RIGHT...") : (tap(_p, _c) ? "TAP JUMP TO GET UP!" : ((_p.state == "out") ? "BONK!" : "BACK TO THE BEGINNING!"));
+                if (_p.state == "skate" && _near && _p.z <= 0 && _q > short.bars[_row] - 50 && _q < short.bars[_row] && (scene == "over" || _row == 0)) _c.jump_pressed = true;
                 if (scene == "over" && !_in && _d > 1100) over(20);
-                if (scene == "hit" && seen && _p.state == "skate") over(50);
+                if (scene == "hit" && seen && _p.state == "skate") over(40);
                 break;
 
             case "punch":

@@ -145,7 +145,7 @@ function xmas_skate_levels()
         {
             // (Another track, and more that is only there: HissTrack, in scr_xmas_skate_track. fill: how full its stands are.)
             name: "THE SNOWMAN SPEEDWAY", size: 1.2, laps: 6, crowd: 0, fill: 0.8, cocoa: 960, machine: 0, amok: 0, holes: 1, seals: false, look: 1, carousel: true, puddings: 0, kids: 1, hockey: false, track: true,
-            tip: "Jump over both bars, and mind the big fist!",
+            tip: "Jump over the cones, and mind the big fist!",
             stand: [404, 786, 199, 3], tree: undefined, piles: [],
         },
         {
@@ -1001,7 +1001,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
     static landed = function(_p)
     {
         var _col = make_colour_rgb(255, 170, 120);
-        if (_p.how == "down" || _p.how == "bar") { tell(_p, choose("OUCH!", "SPLAT!", "BONK!"), _col, 45); sound("squelch"); return; }
+        if (_p.how == "down" || _p.how == "cones") { tell(_p, choose("OUCH!", "SPLAT!", "BONK!"), _col, 45); sound("squelch"); return; }
         shake = 10;
         sound("splash");
         if (_p.how == "water")
@@ -2199,13 +2199,16 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         return _a;
     };
 
+    /// Where (_dx, _dy) from the place (_x, _y) is on the screen.
+    static around = function(_x, _y, _dx, _dy) { return at(_x + _dx, _y + _dy); };
+
     /// The ring round a mug, as big as SKATE_MUG.
     static draw_mug_ring = function(_h)
     {
         var _n = 28, _col = make_colour_rgb(255, 170, 60), _blink = (_h.age > 1380 && (t div 4) mod 2 == 0) ? 0.4 : 1, _xs = [], _ys = [];
         for (var _i = 0; _i <= _n; _i++)
         {
-            var _a = at(_h.x + dcos(_i * 360 / _n) * SKATE_MUG, _h.y + dsin(_i * 360 / _n) * SKATE_MUG);
+            var _a = around(_h.x, _h.y, dcos(_i * 360 / _n) * SKATE_MUG, dsin(_i * 360 / _n) * SKATE_MUG);
             array_push(_xs, _a[0]);
             array_push(_ys, _a[1] + 11 * _a[2]);
         }
@@ -2297,6 +2300,9 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         draw_sprite_ext(_sn.head, 0, _a[0], _a[1] + 28 * _a[2], _p.face * _s, -_s, 0, c_white, 0.18);
     };
 
+    /// How much a snake at (_x, _y) leans with the ice, in degrees. (Only HissTrack's is tilted.)
+    static lean = function(_x, _y) { return 0; };
+
     /// Snake _p on its skates (or in the snow, or in the lake).
     static draw_skater = function(_p)
     {
@@ -2308,7 +2314,7 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
         var _alpha = (_p.safe_t > 0 && _p.safe_t < 900 && (t div 4) mod 2 == 0 && winner < 0) ? 0.55 : 1;
         var _go = (phase == "go") ? min(1, _p.pace / 3) : 0, _low = _p.tuck ? 5 : 0, _w = t * 0.16;
         // (The winner turns pirouettes, and its body goes round it.)
-        var _px = [], _py = [], _ps = [];
+        var _px = [], _py = [], _ps = [], _pl = [];
         for (var _k = 0; _k <= _n; _k++)
         {
             var _x = _p.x, _y = _p.y, _z = _p.z;
@@ -2330,18 +2336,19 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
             array_push(_px, _a[0]);
             array_push(_py, _a[1]);
             array_push(_ps, _a[2]);
+            array_push(_pl, (_z > 0) ? 0 : lean(_x, _y));
             var _f = at(_x, _y);
             draw_shadow(_f[0], _f[1] + 11 * _f[2], ((_k == 0) ? 17 : 12) * _f[2], 0.2);
         }
         var _far = !_out && (abs(angle_difference(_p.h, -90)) < 70);     // (it goes away from the players: then its head is behind its body)
-        if (_far && !_won) draw_head(_p, _sn, _px[0], _py[0], _ps[0], _low, _alpha, _won, _go, _w);
+        if (_far && !_won) draw_head(_p, _sn, _px[0], _py[0], _ps[0], _low, _alpha, _won, _go, _w, _pl[0]);
         for (var _k = _n; _k >= 1; _k--)
         {
             var _tail = _k == _n, _s = (1 - _k / (_n + 2) * 0.45 + (_tail ? 0.2 : 0)) * _ps[_k] * SKATE_SIZE;
-            if (_k == 4) draw_sprite_ext(spr_xmas_skate, 0, _px[_k] - dsin(t * 9) * 3 * _go * _ps[_k], _py[_k] + 3 * _ps[_k], _p.face * _ps[_k], _ps[_k], 0, c_white, _alpha);
-            draw_sprite_ext(_tail ? _sn.tail : _sn.body, 0, _px[_k], _py[_k] + (sin(_w + _k * 1.1) * 1.6 * _go + _low * 0.5) * _ps[_k], _s, _s * (_p.tuck ? 0.86 : 1), 0, chill(_p), _alpha);
+            if (_k == 4) draw_sprite_ext(spr_xmas_skate, 0, _px[_k] - dsin(t * 9) * 3 * _go * _ps[_k], _py[_k] + 3 * _ps[_k], _p.face * _ps[_k], _ps[_k], _pl[_k], c_white, _alpha);
+            draw_sprite_ext(_tail ? _sn.tail : _sn.body, 0, _px[_k], _py[_k] + (sin(_w + _k * 1.1) * 1.6 * _go + _low * 0.5) * _ps[_k], _s, _s * (_p.tuck ? 0.86 : 1), _pl[_k], chill(_p), _alpha);
         }
-        if (!_far || _won) draw_head(_p, _sn, _px[0], _py[0], _ps[0], _low, _alpha, _won, _go, _w);
+        if (!_far || _won) draw_head(_p, _sn, _px[0], _py[0], _ps[0], _low, _alpha, _won, _go, _w, _pl[0]);
         if (_p.draft > 0.4 || _p.boost_t > 0 || (_p.tuck && _p.pace > SKATE_BASE + 0.3))
         {
             // The wind goes by.
@@ -2370,15 +2377,17 @@ function HissSkate(_first, _level, _rules = undefined) : HissEvent() constructor
     /// Snake _p's colour: blue with cold after the lake.
     static chill = function(_p) { return merge_colour(c_white, make_colour_rgb(110, 180, 255), min(0.75, _p.cold_t / 120)); };
 
-    static draw_head = function(_p, _sn, _x, _y, _s, _low, _alpha, _won, _go, _w)
+    static draw_head = function(_p, _sn, _x, _y, _s, _low, _alpha, _won, _go, _w, _lean = 0)
     {
         var _f = (_p.blink > 0) ? 1 : 0;
         if (_won || _p.boost_t > 0 || _p.lick_t > 0 || _p.tow_t > 0) _f = 2;
         if (_p.knock_t > 0 || _p.slip_t > 0 || _p.state != "skate" || snakes[1 - _p.pid].tow_t > 0) _f = 3;
         var _wide = _won ? dcos(end_t * 13) : _p.face, _turn = _p.spin;
         if (abs(_wide) < 0.15) _wide = 0.15;
-        if (_p.state == "out" && _p.out_t >= _p.fly && (_p.how == "down" || (_p.how == "bar" && _p.out_t < _p.fly + _p.stuck))) { _turn = -78 * _p.face; _y += 7 * _s; }
+        if (_p.state == "out" && _p.out_t >= _p.fly && (_p.how == "down" || (_p.how == "cones" && _p.out_t < _p.fly + _p.stuck))) { _turn = -78 * _p.face; _y += 7 * _s; }
         else if (_turn == 0 && !_won) _turn = -dsin(_p.h) * 26 * _p.face + sin(_w) * 3 * _go - (_p.tuck ? 8 * _p.face : 0);
+        _turn += _lean;
+        _x -= dsin(_lean) * 8 * _s;
         draw_sprite_ext(spr_xmas_skate, 0, _x + dsin(t * 9) * 4 * _go * _s, _y + 5 * _s, _wide * 1.1 * _s, 1.1 * _s, 0, c_white, _alpha);
         draw_sprite_ext(_sn.head, _f, _x, _y + (_low - 5 + sin(_w) * 1.2 * _go) * _s, _wide * _s * SKATE_SIZE, _s * SKATE_SIZE * (_p.tuck ? 0.9 : 1), _turn, chill(_p), _alpha);
         // The snowball in its face, which slides off bit by bit.
