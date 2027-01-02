@@ -1,5 +1,6 @@
-/// GODS REST YE MERRY: the temple heist of the HISS-MAS GAMES (see scr_xmas_games), for two snakes on one PC or
-/// online (see scr_xmas_gods_net), on one screen, each on its own side of a tall column.
+/// GODS REST YE MERRY: the temple heist of the HISS-MAS GAMES (see scr_xmas_games), for two snakes on one PC,
+/// online (see scr_xmas_gods_net), or for one against the computer (see scr_xmas_gods_cpu), on one screen, each on its
+/// own side of a tall column.
 ///
 /// Four gods' heads go round that column, and up and down it: Frost, Holly, Yule and Night. One looks at each snake,
 /// one at us, and one is hidden behind. Each has a gem on its forehead. A tongue on the gem of a god that sleeps
@@ -114,6 +115,7 @@ function xmas_gods_start(_learn = false)
     {
         xmas_gods_free();
         xmas.heist = new HissGods(character);
+        if (xmas_cpu_on()) xmas_gods_cpu_join(xmas.heist, xmas.cpu);
         if (_learn) xmas.heist.howto = xmas_gods_howto(character, 0);
         state = "xgods";
         xmas_games_music();
@@ -195,7 +197,7 @@ function HissGods(_first) : HissEvent() constructor
         var _s = (_i == 0) ? 1 : -1;
         var _p =
         {
-            pid: _i, who: (_i == 0) ? _first : 1 - _first,
+            pid: _i, who: (_i == 0) ? _first : xmas_second_snake(_first),
             side: _s,                               // the way to the column: 1 right, -1 left
             x: from_side(_i, 58), y: GODS_FLOOR - 12, vx: 0, vy: 0,
             facing: _s, ground: true, coyote: 0, buffer: 0, blink: 0,
@@ -225,6 +227,10 @@ function HissGods(_first) : HissEvent() constructor
 
     static key_set = function(_p) { return control_set(_p.pid, 2); };
     static controls = function(_p) { return read_controls(_p.pid, 2); };
+
+    /// Snake _who has won.
+    static award = function(_who) { xmas_games_won(_who); };
+    static tally = function() { return undefined; };     // the score on the results, if it isn't Peto's and Sockee's cups
 
     /// The sounds that only the Hiss-mas Games have. (The pages that show how it's played have their own.)
     static chime = function(_name) { xmas_sfx(_name); };
@@ -1106,7 +1112,7 @@ function HissGods(_first) : HissEvent() constructor
         if (end_t > 60 && end_t mod 14 == 0) puff(from_side(winner, random_range(50, 480)), random_range(110, 420), 16, make_colour_hsv(irandom(255), 170, 255), 4);
         if (end_t < 200) return;
         phase = "over";
-        xmas_games_won(snakes[winner].who);
+        award(snakes[winner].who);
     };
 
     // ---------- The snakes ----------
@@ -2008,7 +2014,7 @@ function HissGods(_first) : HissEvent() constructor
 
     static draw_over = function()
     {
-        if (!draw_results(obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", "REMATCH")) return;
+        if (!draw_results(obj_game.xmas.snakes[snakes[winner].who].name + " WINS!", "REMATCH", tally())) return;
         for (var _i = 0; _i < 2; _i++) draw_result(_i, snakes[_i].who, winner == _i, true, string(array_length(snakes[_i].gems)) + " OUT OF " + string(GODS_WIN));
     };
 }

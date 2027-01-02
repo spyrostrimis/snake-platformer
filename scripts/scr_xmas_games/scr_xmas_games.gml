@@ -45,6 +45,7 @@ function xmas_events()
             about: "You're both after the same hidden word: first to fill it wins! Snatch the letters your rival needs.",
             levels: 5,      // (keys 1 to 5 on the cards' page start with that one)
             room: XROOM_WORD,
+            cpu: true,
             start: function(_level = 0) { xmas_word_start(_level); },
             keys: function(_ks)
             {
@@ -99,6 +100,7 @@ function xmas_events()
         {
             name: "GODS REST YE MERRY", kind: "Temple heist", tests: "PERSEVERANCE",
             room: XROOM_GODS,
+            cpu: true,
             about: "Gods sleep on a turning column. Tongue the gem of one that sleeps, and carry the diamond home to your tree!",
             start: function() { xmas_gods_start(true); },
             keys: function(_ks)
