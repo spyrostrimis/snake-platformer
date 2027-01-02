@@ -29,7 +29,7 @@ for (var _v = 0; _v < _views; _v++)
 if (state == "title" || state == "credits" || state == "online")
 {
     // Darker behind the busier pages, so their text reads well over the scenery.
-    var _busy = state == "online" || state == "credits" || (state == "title" && (menu_page == "options" || menu_page == "keys" || menu_page == "local" || menu_page == "words"));
+    var _busy = state == "online" || state == "credits" || (state == "title" && (menu_page == "options" || menu_page == "touch" || menu_page == "touch_move" || menu_page == "keys" || menu_page == "local" || menu_page == "words"));
     draw_set_colour(c_black);
     draw_set_alpha(_busy ? 0.6 : 0.35);
     draw_rectangle(0, 0, 640, 360, false);
@@ -74,7 +74,7 @@ switch (state)
                 body_text(320, 204, string_replace(snakes[character].power, "C:", act_text("p1", "boost") + ":"), c_white, fa_center);
                 if (_blink) hud_text(320, 230, touch_hint("PRESS ENTER TO START", "TAP OK TO START"), 0.45, fa_center);
                 if (settings.dev_level > 0) body_text(320, 254, "Starting at level " + string(settings.dev_level + 1) + " (Developer option)", make_colour_rgb(255, 170, 90), fa_center);
-                body_text(320, 274, touch_hint("Move: " + act_text("p1", "left") + ", " + act_text("p1", "right") + "    Jump: " + act_text("p1", "jump"), "Left thumb: move    Right thumb: JUMP, TONGUE, PARRY"), c_white, fa_center);
+                body_text(320, 274, touch_hint("Move: " + act_text("p1", "left") + ", " + act_text("p1", "right") + "    Jump: " + act_text("p1", "jump"), touch_left_handed() ? "Right thumb: move    Left thumb: JUMP, TONGUE, PARRY" : "Left thumb: move    Right thumb: JUMP, TONGUE, PARRY"), c_white, fa_center);
                 body_text(320, 290, touch_hint("Tongue: " + act_text("p1", "tongue") + "    Roll (hold): " + act_text("p1", "roll") + "    Boost: " + act_text("p1", "boost") + "    Parry: " + act_text("p1", "parry"), "Boost: " + act_text("p1", "boost") + "    Roll: " + act_text("p1", "roll")), c_white, fa_center);
                 body_text(320, 306, touch_hint("In a level:  P pause    F1 back to the checkpoint    F2 restart.  Keys: Options > Controls"), _hint_col, fa_center);
                 body_text(320, 330, touch_hint("Left / Right: choose    Enter: start    Esc: back"), _hint_col, fa_center);
@@ -185,7 +185,8 @@ switch (state)
                     {
                         case "music":      _label = "Music volume"; break;
                         case "sfx":        _label = "Sound effects volume"; break;
-                        case "controls":   _label = "Keyboard / controller, keys"; _value = "Enter >"; break;
+                        case "controls":   _label = "Keyboard / controller, keys"; _value = touch_hint("Enter >", "OK >"); break;
+                        case "touch":      _label = "Touch controls"; _value = "OK >"; break;
                         case "fullscreen": _label = "Full screen"; _value = settings.fullscreen ? "ON" : "OFF"; break;
                         case "dev_level":  _label = "Start at level"; _value = "< " + string(settings.dev_level + 1) + ": " + level_names[settings.dev_level] + " >"; break;
                         case "dev_lives":  _label = "Lives at the start"; _value = "< " + string(settings.dev_lives) + " >"; break;
@@ -221,6 +222,43 @@ switch (state)
                 else if (string_pos("dev_", _sel_row) == 1 || _sel_row == "no_damage" || _sel_row == "show_fps")
                     body_text(320, 310, "Developer options, for testing: they change games on this PC only, not online.", make_colour_rgb(255, 170, 90), fa_center);
                 body_text(320, 330, touch_hint("Up / Down: choose    Left / Right: change    Enter: OK    Esc: back"), _hint_col, fa_center);
+                break;
+
+            case "touch":
+                hud_text(320, 14, "TOUCH CONTROLS", 0.7, fa_center, _title_col);
+                menu_panel(128, 44, 512, 318);
+                for (var _i = 0; _i < array_length(touch_rows); _i++)
+                {
+                    var _on = _i == menu_sel.touch, _y = 54 + _i * 24 + ((touch_rows[_i] == "back") ? 4 : 0), _label = "", _value = "";
+                    touch_item(140, _y - 3, 500, _y + 20, _i, menu_sel.touch, array_contains(["size", "see"], touch_rows[_i]) ? "" : "ok");
+                    if (_on)
+                    {
+                        draw_set_colour(make_colour_rgb(60, 80, 160));
+                        draw_set_alpha(0.55);
+                        draw_roundrect(140, _y - 3, 500, _y + 18, false);
+                        draw_set_alpha(1);
+                    }
+                    switch (touch_rows[_i])
+                    {
+                        case "size":  _label = "Size of the buttons"; _value = "< " + string(settings.touch_size) + "% >"; break;
+                        case "see":   _label = "How well you see them"; _value = "< " + string(settings.touch_see) + "% >"; break;
+                        case "left":  _label = "Left-handed (stick at the right)"; _value = settings.touch_left ? "ON" : "OFF"; break;
+                        case "move":  _label = "Move the buttons"; _value = "OK >"; break;
+                        case "reset": _label = "Everything as it was at first"; break;
+                        case "back":  _label = "Back"; break;
+                    }
+                    body_text(150, _y, _label, _on ? _gold : c_white, fa_left);
+                    if (_value != "") body_text(490, _y, _value, (_value == "ON") ? make_colour_rgb(140, 255, 140) : (_on ? _gold : c_white), fa_right);
+                }
+                // What they look like.
+                var _bs = touch_play_buttons(), _bx = [250, 346, 426];
+                for (var _i = 0; _i < array_length(_bs); _i++) { _bs[_i].x = _bx[_i]; _bs[_i].y = 259; touch_draw_button(_bs[_i], false, settings.touch_see / 50); }
+                body_text(320, 330, touch_hint("Up / Down: choose    Left / Right: change    Enter: OK    Esc: back"), _hint_col, fa_center);
+                break;
+
+            case "touch_move":
+                hud_text(320, 14, "MOVE THE BUTTONS", 0.7, fa_center, _title_col);
+                body_text(320, 40, "Drag each button to where your thumb likes it.", c_white, fa_center);
                 break;
 
             case "keys":

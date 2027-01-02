@@ -240,16 +240,18 @@ function xmas_hockey_page_draw(_race)
 #macro HOCKEY_INTRO 1240                // steps of the intro
 
 /// Player _pid's controls in the match (of _players on this PC): as ever, with "up" and "dash".
+/// (With the touch controls the stick has its own "up", and JUMP is the dash.)
 function xmas_hockey_controls(_pid, _players = 2)
 {
     var _c = read_controls(_pid, _players), _ks = control_set(_pid, _players);
     if (obj_game.chat_open || obj_game.note_open) { _c.up = false; _c.dash = false; _c.skip = false; return _c; }
-    _c.up = _c.jump_held;               // (on a keyboard Jump is Up)
-    _c.dash = _c.parry || _c.boost;
+    var _t = touch_on() && _ks == "p1", _up = _t && global.touch.play.up, _hop = _t && global.touch.play.jump_held;
+    _c.up = _up || (_c.jump_held && !_hop);         // (on a keyboard Jump is Up)
+    _c.dash = _c.parry || _c.boost || (_t && global.touch.play.jump_pressed);
     _c.skip = _c.jump_pressed;
     if (!set_uses_pad(_ks)) return _c;
     var _pads = player_pads(_pid, _players);
-    _c.up = false;
+    _c.up = _up;
     for (var _i = 0; _i < array_length(_pads); _i++) if (gamepad_axis_value(_pads[_i], gp_axislv) < -0.4 || gamepad_button_check(_pads[_i], gp_padu)) _c.up = true;
     _c.dash = _c.dash || _c.jump_pressed;
     return _c;

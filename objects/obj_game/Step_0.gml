@@ -166,6 +166,9 @@ switch (state)
                     case "controls":
                         if (_menu.ok) { keys_row = 0; keys_col = 0; keys_wait = false; keys_note = ""; menu_go("keys"); }
                         break;
+                    case "touch":
+                        if (_menu.ok) { menu_sel.touch = 0; menu_go("touch"); }
+                        break;
                     case "fullscreen":
                         if (_menu.ok || _step != 0)
                         {
@@ -204,6 +207,47 @@ switch (state)
                         if (_menu.ok) { settings_save(settings); menu_go("main"); }
                         break;
                 }
+                break;
+
+            case "touch":
+                // The touch controls: how big, how well seen, which hand, and where.
+                var _n = array_length(touch_rows);
+                if (_menu.up || _menu.down) { menu_sel.touch = (menu_sel.touch + (_menu.down ? 1 : _n - 1)) mod _n; play_sfx(sfx.select); break; }
+                if (_menu.back) { settings_save(settings); menu_go("options"); break; }
+                var _step = (_menu.right ? 1 : 0) - (_menu.left ? 1 : 0);
+                switch (touch_rows[menu_sel.touch])
+                {
+                    case "size":
+                        if (_step != 0) { settings.touch_size = clamp(settings.touch_size + _step * 10, 70, 130); play_sfx(sfx.select); }
+                        break;
+                    case "see":
+                        if (_step != 0) { settings.touch_see = clamp(settings.touch_see + _step * 10, 20, 100); play_sfx(sfx.select); }
+                        break;
+                    case "left":
+                        if (_menu.ok || _step != 0) { settings.touch_left = !settings.touch_left; play_sfx(sfx.select); }
+                        break;
+                    case "move":
+                        if (_menu.ok) menu_go("touch_move");
+                        break;
+                    case "reset":
+                        if (!_menu.ok) break;
+                        var _new = settings_defaults();
+                        settings.touch_size = _new.touch_size;
+                        settings.touch_see = _new.touch_see;
+                        settings.touch_left = _new.touch_left;
+                        settings.touch_move = _new.touch_move;
+                        play_sfx(sfx.select);
+                        break;
+                    case "back":
+                        if (_menu.ok) { settings_save(settings); menu_go("options"); }
+                        break;
+                }
+                break;
+
+            case "touch_move":
+                // (touch_drag moves them.)
+                if (touch_key("reset")) { settings.touch_move = touch_move_defaults(); play_sfx(sfx.select); }
+                else if (_menu.ok || _menu.back || !touch_on()) { settings_save(settings); menu_go("touch"); }
                 break;
 
             case "keys":

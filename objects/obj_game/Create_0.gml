@@ -186,7 +186,7 @@ for (var _i = 0; _i < array_length(levels); _i++) array_push(level_names, level_
 //   options : volumes, controls, display and developer options
 //   keys    : the Controls page (key bindings)
 menu_page = "main";
-menu_sel = { main: 0, duo: menu_off("LOCAL") ? 1 : 0, options: 0, online: 0 };   // the highlighted item on each menu
+menu_sel = { main: 0, duo: menu_off("LOCAL") ? 1 : 0, options: 0, online: 0, touch: 0 };   // the highlighted item on each menu
 keys_set = 0;           // Controls page: which key set (key_sets())
 keys_row = 0;           // 0: the set's tabs, then one row per action, then Reset and Back
 keys_col = 0;           // the key slot (0 to KEY_SLOTS - 1)
@@ -209,6 +209,7 @@ options_rows = function()
         { name: "music",      header: "SOUND" },
         { name: "sfx",        header: "" },
         { name: "controls",   header: "CONTROLS" },
+        { name: "touch",      header: "" },
         { name: "fullscreen", header: "DISPLAY" },
         { name: "dev_level",  header: "DEVELOPER" },
         { name: "dev_lives",  header: "" },
@@ -220,10 +221,14 @@ options_rows = function()
     ];
     // (No full screen and no notes folder in the browser version.)
     if (web_build()) _rows = array_filter(_rows, function(_r) { return _r.name != "fullscreen" && _r.name != "notes"; });
-    // (Nor any notes on phones and tablets.)
-    if (touch_device()) _rows = array_filter(_rows, function(_r) { return _r.name != "notes"; });
+    // (Nor any notes on phones and tablets: they have the touch controls instead.)
+    if (touch_on()) _rows = array_filter(_rows, function(_r) { return _r.name != "notes"; });
+    else _rows = array_filter(_rows, function(_r) { return _r.name != "touch"; });
+    menu_sel.options = min(menu_sel.options, array_length(_rows) - 1);
     return _rows;
 };
+/// The rows of Options > Touch controls.
+touch_rows = ["size", "see", "left", "move", "reset", "back"];
 egg_next   = 0;         // the face the next egg gets (see obj_egg); load_level sets it
 level_index = 0;
 words_got  = words_load();     // the words unlocked so far (saved): a struct with a true for each

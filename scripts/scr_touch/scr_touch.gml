@@ -1,9 +1,11 @@
 /// Touch controls, for phones and tablets: a stick under the left thumb, buttons under the right one,
 /// and menus that can be tapped. In a game the whole right half of the screen is buttons: a tap there
 /// presses the nearest one. Boost: JUMP, and swipe from it (up for Peto's rocket, right for the rest);
-/// roll: double tap the stick, and push it sideways the second time. They show on Android and iOS, and in
+/// roll: double tap the stick. They show on Android and iOS, and in
 /// the browser version on phones and tablets; on a computer F9 switches
 /// them on and off to try them with the mouse (which is one finger).
+/// Which buttons there are, and what they are called, depends on the game: see touch_looks(). Their size and
+/// places, and which hand has the stick, are in Options > Touch controls.
 ///
 /// The rest of the game hardly knows: read_controls() adds touch_play() to a player's controls, and
 /// the menus ask touch_key("ok"), touch_key("back")... next to their keys. touch_step() runs once a
@@ -12,7 +14,8 @@
 /// outside it, below 0 and over 640, and count too.)
 
 #macro TOUCH_FINGERS 5
-#macro TOUCH_STICK_R 44         // how far the stick's knob goes from its middle
+#macro TOUCH_STICK_R 44         // the stick's ring...
+#macro TOUCH_STICK_PULL 26      // ... and how far its knob goes from the middle (short, so that the snake turns round quickly)
 #macro TOUCH_STICK_DEAD 12      // ... and how far before the snake moves
 #macro TOUCH_SWIPE 28           // a swipe goes at least this far...
 #macro TOUCH_SWIPE_T 10         // ... within this many steps
@@ -25,18 +28,19 @@ function touch_init()
     global.touch =
     {
         on: touch_device(),
-        mode: "menu",           // play | paused | menu | keys (a code to type) | tap (a tap anywhere goes on)
-        key: "",                // the menu key tapped this step: ok, back, up, down, left, right, pause, quit, skip
+        mode: "menu",           // play | paused | menu | keys (a code to type) | tap (a tap anywhere goes on) | move (the buttons, in Options)
+        key: "",                // the menu key tapped this step: ok, back, up, down, left, right, pause, quit, skip, reset
         queue: [],              // the keys still to come, one a step (a tap on a list walks to its item)
         items: [],              // the tappable items the last frame drew (touch_item)
         fingers: [],
         stick: undefined,       // the finger on the stick
         tap_t: 1000,            // steps since the stick was last tapped (for a double tap)
+        ball: false,            // rolled up with two quick taps: it stays a ball until the stick is next let go
         play: touch_no_controls(),
         char: "",               // the letter tapped this step, on the keys of a room code or an IP
         typed: "",              // keyboard_string as the game left it (see touch_text)
     };
-    for (var _i = 0; _i < TOUCH_FINGERS; _i++) array_push(global.touch.fingers, { down: false, x: 0, y: 0, x0: 0, y0: 0, t: 0, role: "", far: false, twice: false, trail: [] });
+    for (var _i = 0; _i < TOUCH_FINGERS; _i++) array_push(global.touch.fingers, { down: false, x: 0, y: 0, x0: 0, y0: 0, t: 0, role: "", far: false, twice: false, trail: [], grab_x: 0, grab_y: 0 });
     // (Or GameMaker makes every quick second tap a click of the right button, and the game misses it.)
     if (touch_device()) device_mouse_dbclick_enable(false);
 }
@@ -74,7 +78,8 @@ function touch_key(_k) { return global.touch.key == _k; }
 /// No controls pressed, as read_controls gives them.
 function touch_no_controls()
 {
-    return { left: false, right: false, down: false, jump_pressed: false, jump_held: false, tongue: false, tongue_held: false, roll_held: false, boost: false, parry: false };
+    // ("up" is only for the hockey match: see xmas_hockey_controls.)
+    return { left: false, right: false, up: false, down: false, jump_pressed: false, jump_held: false, tongue: false, tongue_held: false, roll_held: false, boost: false, parry: false };
 }
 
 /// Adds what the thumbs do to the controls _c of key set _set (only player 1's), and gives them back.
@@ -100,6 +105,7 @@ function touch_mode()
     switch (state)
     {
         case "play":   return "play";
+        case "title":  return (menu_page == "touch_move") ? "move" : "menu";
         case "online": return (online_mode == "type" || online_mode == "type_ip") ? "keys" : "menu";
         case "paused": return (net_mode == "" || net_pause_me) ? "paused" : "waiting";
         case "clear":
@@ -122,18 +128,95 @@ function touch_event_mode(_ev)
     return (_ev[$ "paused"] == true) ? "paused" : "play";
 }
 
-/// The round buttons of mode _mode: { name, x, y, r, text }.
+/// The game on the screen now, or the one of the card chosen on the Hiss-mas Games' page (for its hints).
+function touch_game()
+{
+    static _cards = ["race", "word", "snow", "gods", "skate"];      // (in the order of xmas_events)
+    with (obj_game)
+    {
+        switch (state)
+        {
+            case "xrace":  return "race";
+            case "xword":  return "word";
+            case "xsnow":  return "snow";
+            case "xgods":  return "gods";
+            case "xskate": return (is_struct(xmas.skate) && xmas.skate.rules.hockey) ? "hockey" : "skate";
+            case "title":  if (menu_page == "xmas_games" && xmas.event < array_length(_cards)) return _cards[xmas.event]; break;
+            case "online": if (xmas.room_page == "xmas_games" && xmas.event < array_length(_cards)) return _cards[xmas.event]; break;
+        }
+    }
+    return "main";
+}
+
+/// The buttons game _game uses, with what they say and their picture (touch_icon).
+function touch_looks(_game)
+{
+    static _jump = ["JUMP", "jump"], _tongue = ["TONGUE", "tongue"], _parry = ["PARRY", "parry"];
+    switch (_game)
+    {
+        case "race":   return { jump: _jump, tongue: ["PRESENT", "present"], parry: ["SNOW", "snow"] };
+        case "word":   return { jump: _jump, tongue: _tongue };
+        case "snow":   return { jump: _jump, tongue: ["SNOWBALL", "ball"], parry: _parry };
+        case "skate":  return { jump: _jump, tongue: ["GRAB", "tongue"] };
+        case "hockey": return { jump: ["DASH", "dash"], tongue: ["SHOOT", "shoot"] };
+    }
+    return { jump: _jump, tongue: _tongue, parry: _parry };
+}
+
+/// Where button _name is if it was never moved, and its size: [x, y, r] (for the right hand).
+function touch_base(_name)
+{
+    switch (_name)
+    {
+        // (There has to be room right of JUMP for the boost's swipe. A wide phone has its black bar there, a tablet doesn't.)
+        case "jump":   return [578 - clamp(18 - touch_bar(), 0, 18), 284, 42];
+        case "tongue": return [468, 314, 32];
+    }
+    return [590, 196, 24];
+}
+
+/// How wide the black bar at each side of the screen is, in the HUD's units (0 on a tablet).
+function touch_bar()
+{
+    return max(0, (window_get_width() / max(1, window_get_height()) * 360 - 640) / 2);
+}
+
+/// True if the stick is at the right and the buttons at the left.
+function touch_left_handed() { return obj_game.settings.touch_left; }
+
+/// The buttons of a game, as the player has set them in Options: { name, x, y, r, text, icon }.
+function touch_play_buttons()
+{
+    var _look = touch_looks(touch_game()), _s = obj_game.settings, _bs = [];
+    static _names = ["jump", "tongue", "parry"];
+    for (var _i = 0; _i < 3; _i++)
+    {
+        var _n = _names[_i], _l = _look[$ _n];
+        if (is_undefined(_l)) continue;
+        var _b = touch_base(_n), _by = _s.touch_move[$ _n], _r = _b[2] * _s.touch_size / 100;
+        var _at = touch_fit(_b[0] + _by[0], _b[1] + _by[1], _r);
+        array_push(_bs, { name: _n, x: _s.touch_left ? 640 - _at[0] : _at[0], y: _at[1], r: _r, text: _l[0], icon: _l[1] });
+    }
+    return _bs;
+}
+
+/// (_x, _y), or the nearest place to it where a button as big as _r fits (for the right hand).
+function touch_fit(_x, _y, _r)
+{
+    return [clamp(_x, 304 + _r, 638 + touch_bar() - _r), clamp(_y, 92 + _r, 358 - _r)];
+}
+
+/// The round buttons of mode _mode: { name, x, y, r, text }. (Those of a game have an icon too.)
 function touch_buttons(_mode)
 {
     switch (_mode)
     {
         case "play":
-            return [
-                { name: "jump",   x: 578, y: 284, r: 42, text: "JUMP" },
-                { name: "tongue", x: 484, y: 312, r: 32, text: "TONGUE" },
-                { name: "parry",  x: 598, y: 196, r: 24, text: "PARRY" },
-                { name: "pause",  x: 320, y: 56,  r: 14, text: "" },
-            ];
+            var _play = touch_play_buttons();
+            array_push(_play, { name: "pause", x: 320, y: 56, r: 14, text: "" });
+            return _play;
+        case "move":
+            return [{ name: "ok", x: 292, y: 82, r: 22, text: "DONE" }, { name: "reset", x: 348, y: 82, r: 22, text: "RESET" }];
         case "paused":
         case "waiting":
             var _b = [{ name: "quit", x: 440, y: 270, r: 34, text: "QUIT" }];
@@ -236,6 +319,9 @@ function touch_boost_up()
     return false;
 }
 
+/// True where a double tap on the stick makes a ball: in the levels (obj_game).
+function touch_rolls() { return state == "play"; }
+
 /// True in the races of the Hiss-mas Games, where the boost is the Down key, held (obj_game).
 function touch_boost_down() { return state == "xrace" || (state == "xskate" && is_struct(xmas.skate) && !xmas.skate.rules.hockey); }
 
@@ -256,21 +342,36 @@ function touch_land(_f, _d)
     {
         if (_b == "pause") { _t.key = "pause"; return; }
         if (_f.y < 90) return;
-        if (_f.x < 300)
+        if (_b == "" && (touch_left_handed() ? 640 - _f.x : _f.x) < 300)
         {
             if (!is_undefined(_t.stick)) return;
-            _f.role = "stick";
-            _f.twice = _t.tap_t <= TOUCH_TWICE_T;
+            // (Tapped twice: a ball, until the thumb lifts.)
+            _f.twice = touch_rolls() && _t.tap_t <= TOUCH_TWICE_T;
+            if (_f.twice) _t.tap_t = 1000;
+            _f.role = (_f.twice || _t.ball) ? "roll" : "stick";
             _t.stick = _d;
             return;
         }
-        _f.role = touch_play_button(_f.x, _f.y);
+        _f.role = (_b != "") ? _b : touch_play_button(_f.x, _f.y);
         if (_f.role == "jump") _t.play.jump_pressed = true;
         else if (_f.role == "tongue") _t.play.tongue = true;
         else _t.play.parry = true;
         return;
     }
     if (_b != "") { _t.key = _b; return; }
+    if (_t.mode == "move")
+    {
+        // A button to drag.
+        var _bs = touch_play_buttons(), _n = touch_button_at("play", _f.x, _f.y);
+        for (var _i = 0; _i < array_length(_bs); _i++)
+        {
+            if (_bs[_i].name != _n) continue;
+            _f.role = _n;
+            _f.grab_x = _bs[_i].x - _f.x;
+            _f.grab_y = _bs[_i].y - _f.y;
+        }
+        return;
+    }
     if (_t.mode == "tap") { _t.key = "ok"; return; }
     if (_t.mode == "keys")
     {
@@ -295,7 +396,10 @@ function touch_lift(_f)
     if (_f.role == "stick" || _f.role == "roll")
     {
         _t.stick = undefined;
-        if (_f.role == "stick" && !_f.far && _f.t <= TOUCH_TAP_T) _t.tap_t = 0;
+        var _tap = !_f.far && _f.t <= TOUCH_TAP_T;
+        if (_f.role == "stick" && _tap) _t.tap_t = 0;
+        // (Two quick taps, and the thumb's gone again: it stays a ball, until the stick is next let go.)
+        _t.ball = _f.role == "roll" && _f.twice && _tap;
     }
     _f.role = "";
 }
@@ -321,6 +425,8 @@ function touch_step()
     {
         _t.mode = _mode;
         _t.queue = [];
+        _t.ball = false;
+        _t.tap_t = 1000;
         for (var _i = 0; _i < TOUCH_FINGERS; _i++) _t.fingers[_i].role = "none";
     }
     if (array_length(_t.queue) > 0) _t.key = array_shift(_t.queue);
@@ -349,7 +455,9 @@ function touch_step()
         }
         else _f.t++;
         if (_mode == "play") touch_hold(_f);
+        else if (_mode == "move") touch_drag(_f);
     }
+    if (_t.ball) _t.play.roll_held = true;
     _t.items = [];      // (the next frame draws them again)
 
     // Android's own Back button: back in the menus, and pause (or carry on) in a game.
@@ -367,17 +475,25 @@ function touch_hold(_f)
         case "stick":
         case "roll":
             if (point_distance(0, 0, _dx, _dy) > TOUCH_STICK_DEAD) _f.far = true;
-            // (Tapped twice, and pushed sideways: a ball, until the thumb lifts.)
-            if (_f.twice && _f.t <= 30 && abs(_dx) > TOUCH_STICK_DEAD * 1.3 && abs(_dx) >= abs(_dy)) _f.role = "roll";
             if (_f.role == "roll") _p.roll_held = true;
             // The stick's middle is where the thumb landed; it comes along if the thumb goes far.
             var _len = point_distance(0, 0, _dx, _dy);
-            if (_len > TOUCH_STICK_R)
+            if (_len > TOUCH_STICK_PULL)
             {
-                _f.x0 = _f.x - _dx * TOUCH_STICK_R / _len;
-                _f.y0 = _f.y - _dy * TOUCH_STICK_R / _len;
+                _f.x0 = _f.x - _dx * TOUCH_STICK_PULL / _len;
+                _f.y0 = _f.y - _dy * TOUCH_STICK_PULL / _len;
                 _dx = _f.x - _f.x0;
                 _dy = _f.y - _f.y0;
+            }
+            if (touch_game() == "hockey")
+            {
+                // Every way: up, down, and between them.
+                if (_len <= TOUCH_STICK_DEAD) break;
+                _p.left  = _dx < -_len * 0.38;
+                _p.right = _dx > _len * 0.38;
+                _p.up    = _dy < -_len * 0.38;
+                _p.down  = _dy > _len * 0.38;
+                break;
             }
             _p.left  = _dx < -TOUCH_STICK_DEAD;
             _p.right = _dx > TOUCH_STICK_DEAD;
@@ -405,6 +521,32 @@ function touch_hold(_f)
     }
 }
 
+/// In Options: button _f.role goes along with finger _f, round the other buttons (obj_game).
+function touch_drag(_f)
+{
+    var _by = settings.touch_move[$ _f.role];
+    if (is_undefined(_by)) return;
+    var _bs = touch_play_buttons(), _x = _f.x + _f.grab_x, _y = _f.y + _f.grab_y, _r = 0;
+    for (var _i = 0; _i < array_length(_bs); _i++) if (_bs[_i].name == _f.role) _r = _bs[_i].r;
+    for (var _i = 0; _i < array_length(_bs); _i++)
+    {
+        var _b = _bs[_i], _gap = _b.r + _r + 4, _d = point_distance(_b.x, _b.y, _x, _y);
+        if (_b.name == _f.role || _d >= _gap) continue;
+        var _way = (_d < 1) ? 90 : point_direction(_b.x, _b.y, _x, _y);
+        _x = _b.x + lengthdir_x(_gap, _way);
+        _y = _b.y + lengthdir_y(_gap, _way);
+    }
+    var _at = touch_fit(settings.touch_left ? 640 - _x : _x, _y, _r), _base = touch_base(_f.role);
+    _x = settings.touch_left ? 640 - _at[0] : _at[0];
+    // (No room there: it stays where it was.)
+    for (var _i = 0; _i < array_length(_bs); _i++) if (_bs[_i].name != _f.role && point_distance(_bs[_i].x, _bs[_i].y, _x, _at[1]) < _bs[_i].r + _r) return;
+    _by[0] = _at[0] - _base[0];
+    _by[1] = _at[1] - _base[1];
+}
+
+/// The buttons back where they were at first.
+function touch_move_defaults() { return { jump: [0, 0], tongue: [0, 0], parry: [0, 0] }; }
+
 /// What to do on the screen for action _act, for the hints.
 function touch_act_text(_act)
 {
@@ -413,10 +555,11 @@ function touch_act_text(_act)
         case "left":   return "stick left";
         case "right":  return "stick right";
         case "down":   return "stick down";
-        case "roll":   return "double tap + push the stick";
+        case "roll":   return "double tap the stick";
         case "boost":  return touch_boost_up() ? "JUMP + swipe up" : "JUMP + swipe right";
     }
-    return string_upper(_act) + " button";
+    var _look = touch_looks(touch_game())[$ _act];
+    return (is_undefined(_look) ? string_upper(_act) : _look[0]) + " button";
 }
 
 /// A hint about keys, or what to say instead while the touch controls show.
@@ -430,20 +573,21 @@ function touch_draw()
     var _mode = touch_mode();
     var _edge = make_colour_rgb(16, 26, 64);
 
-    if (_mode == "play")
+    var _see = settings.touch_see / 50;
+    if (_mode == "play" || _mode == "move")
     {
         // The stick: where the thumb is, or faint where it can go.
         var _f = is_undefined(_t.stick) ? undefined : _t.fingers[_t.stick];
         var _held = !is_undefined(_f) && _f.down;
-        var _sx = _held ? _f.x0 : 78, _sy = _held ? _f.y0 : 278;
-        draw_set_alpha(_held ? 0.35 : 0.2);
+        var _sx = _held ? _f.x0 : (touch_left_handed() ? 562 : 78), _sy = _held ? _f.y0 : 278;
+        draw_set_alpha(min(0.9, (_held ? 0.35 : 0.2) * _see));
         draw_set_colour(_edge);
         draw_circle(_sx, _sy, TOUCH_STICK_R, false);
-        draw_set_alpha(_held ? 0.7 : 0.4);
+        draw_set_alpha(min(1, (_held ? 0.7 : 0.4) * _see));
         draw_set_colour(c_white);
         draw_circle(_sx, _sy, TOUCH_STICK_R, true);
         // (Gold while it rolls.)
-        if (_held && _f.role == "roll") draw_set_colour(make_colour_rgb(255, 210, 60));
+        if (_t.ball || (_held && _f.role == "roll")) draw_set_colour(make_colour_rgb(255, 210, 60));
         draw_circle(_held ? _f.x : _sx, _held ? _f.y : _sy, 17, false);
     }
 
@@ -471,6 +615,7 @@ function touch_draw()
     }
 
     var _bs = touch_buttons(_mode);
+    if (_mode == "move") _bs = array_concat(touch_play_buttons(), _bs);
     for (var _i = 0; _i < array_length(_bs); _i++)
     {
         var _b = _bs[_i], _on = false;
@@ -478,35 +623,103 @@ function touch_draw()
         {
             var _g = _t.fingers[_k];
             if (!_g.down) continue;
-            if (_mode == "play" && _b.name != "pause") { if (_g.role == _b.name || (_g.role == "boost" && _b.name == "jump")) _on = true; }
+            if (!is_undefined(_b[$ "icon"])) { if (_g.role == _b.name || (_g.role == "boost" && _b.name == "jump")) _on = true; }
             else if (point_distance(_g.x, _g.y, _b.x, _b.y) < _b.r + 8) _on = true;
         }
-        draw_set_alpha(_on ? 0.65 : 0.35);
-        draw_set_colour(_on ? make_colour_rgb(90, 120, 210) : _edge);
-        draw_circle(_b.x, _b.y, _b.r, false);
-        draw_set_alpha(0.7);
-        draw_set_colour(c_white);
-        draw_circle(_b.x, _b.y, _b.r, true);
-        switch (_b.name)
-        {
-            case "left":  draw_triangle(_b.x - 9, _b.y, _b.x + 6, _b.y - 9, _b.x + 6, _b.y + 9, false); break;
-            case "right": draw_triangle(_b.x + 9, _b.y, _b.x - 6, _b.y - 9, _b.x - 6, _b.y + 9, false); break;
-            case "up":    draw_triangle(_b.x, _b.y - 9, _b.x - 9, _b.y + 6, _b.x + 9, _b.y + 6, false); break;
-            case "down":  draw_triangle(_b.x, _b.y + 9, _b.x - 9, _b.y - 6, _b.x + 9, _b.y - 6, false); break;
-            case "pause":
-                if (_mode != "play") break;
-                draw_rectangle(_b.x - 5, _b.y - 6, _b.x - 2, _b.y + 6, false);
-                draw_rectangle(_b.x + 2, _b.y - 6, _b.x + 5, _b.y + 6, false);
-                break;
-        }
-        draw_set_alpha(1);
-        if (_b.text != "")
-        {
-            draw_set_font(font_hud);
-            var _s = min(0.45, (_b.r * 1.6) / string_width(_b.text));
-            hud_text(_b.x, _b.y - string_height("A") * _s / 2, _b.text, _s, fa_center, c_white, 0.9);
-        }
+        touch_draw_button(_b, _on, (_mode == "play" || !is_undefined(_b[$ "icon"])) ? _see : 1, _mode);
     }
     draw_set_alpha(1);
     draw_set_colour(c_white);
+}
+
+/// One round button (touch_buttons), _on while a finger is on it; _see: how well it's seen (1: as usual).
+function touch_draw_button(_b, _on, _see = 1, _mode = "play")
+{
+    draw_set_alpha(min(0.9, (_on ? 0.65 : 0.35) * _see));
+    draw_set_colour(_on ? make_colour_rgb(90, 120, 210) : make_colour_rgb(16, 26, 64));
+    draw_circle(_b.x, _b.y, _b.r, false);
+    draw_set_alpha(min(1, 0.7 * _see));
+    draw_set_colour(c_white);
+    draw_circle(_b.x, _b.y, _b.r, true);
+    switch (_b.name)
+    {
+        case "left":  draw_triangle(_b.x - 9, _b.y, _b.x + 6, _b.y - 9, _b.x + 6, _b.y + 9, false); break;
+        case "right": draw_triangle(_b.x + 9, _b.y, _b.x - 6, _b.y - 9, _b.x - 6, _b.y + 9, false); break;
+        case "up":    draw_triangle(_b.x, _b.y - 9, _b.x - 9, _b.y + 6, _b.x + 9, _b.y + 6, false); break;
+        case "down":  draw_triangle(_b.x, _b.y + 9, _b.x - 9, _b.y - 6, _b.x + 9, _b.y - 6, false); break;
+        case "pause":
+            if (_mode != "play") break;
+            draw_rectangle(_b.x - 5, _b.y - 6, _b.x - 2, _b.y + 6, false);
+            draw_rectangle(_b.x + 2, _b.y - 6, _b.x + 5, _b.y + 6, false);
+            break;
+    }
+    draw_set_alpha(1);
+    if (_b.text == "") return;
+    draw_set_font(obj_game.font_hud);
+    var _icon = _b[$ "icon"], _high = string_height("A");
+    if (is_undefined(_icon))
+    {
+        var _s = min(0.45, (_b.r * 1.6) / string_width(_b.text));
+        hud_text(_b.x, _b.y - _high * _s / 2, _b.text, _s, fa_center, c_white, 0.9);
+        return;
+    }
+    // A game's button: its picture, and its name below.
+    var _seen = min(1, 0.9 * _see), _s = min(0.011 * _b.r, (_b.r * 1.45) / string_width(_b.text));
+    touch_icon(_icon, _b.x, _b.y - _b.r * 0.2, _b.r / 30, _seen);
+    hud_text(_b.x, _b.y + _b.r * 0.45 - _high * _s / 2, _b.text, _s, fa_center, c_white, _seen);
+}
+
+/// The picture _icon of a game's button, about 26 _s wide, with its middle at (_x, _y).
+function touch_icon(_icon, _x, _y, _s, _alpha, _dark = false)
+{
+    // (First its shadow, so that it can be seen on ice and snow too.)
+    if (!_dark) touch_icon(_icon, _x + 1.2, _y + 1.4, _s, _alpha * 0.75, true);
+    draw_set_alpha(_alpha);
+    draw_set_colour(_dark ? make_colour_rgb(10, 16, 44) : c_white);
+    switch (_icon)
+    {
+        case "jump":
+            draw_triangle(_x, _y - 13 * _s, _x - 12 * _s, _y, _x + 12 * _s, _y, false);
+            draw_rectangle(_x - 4.5 * _s, _y, _x + 4.5 * _s, _y + 9 * _s, false);
+            break;
+        case "tongue":
+            // (A wavy one, forked at its tip.)
+            if (!_dark) draw_set_colour(make_colour_rgb(255, 120, 145));
+            for (var _q = 0; _q <= 1; _q += 0.05) draw_circle(_x + (-12 + 17 * _q) * _s, _y + (2 - 4 * sin(_q * 5)) * _s, (3.6 - _q) * _s, false);
+            draw_line_width(_x + 5 * _s, _y + 6 * _s, _x + 11 * _s, _y + 0.5 * _s, 2.8 * _s);
+            draw_line_width(_x + 5 * _s, _y + 6 * _s, _x + 13 * _s, _y + 7.5 * _s, 2.8 * _s);
+            break;
+        case "parry":
+            draw_rectangle(_x - 10 * _s, _y - 10 * _s, _x + 10 * _s, _y + 1 * _s, false);
+            draw_triangle(_x - 10 * _s, _y + 1 * _s, _x + 10 * _s, _y + 1 * _s, _x, _y + 12 * _s, false);
+            break;
+        case "present":
+            draw_rectangle(_x - 10 * _s, _y - 3 * _s, _x + 10 * _s, _y + 10 * _s, false);
+            draw_triangle(_x, _y - 4 * _s, _x - 9 * _s, _y - 11 * _s, _x - 9 * _s, _y - 3 * _s, false);
+            draw_triangle(_x, _y - 4 * _s, _x + 9 * _s, _y - 11 * _s, _x + 9 * _s, _y - 3 * _s, false);
+            if (!_dark) draw_set_colour(make_colour_rgb(230, 60, 70));
+            draw_rectangle(_x - 2 * _s, _y - 3 * _s, _x + 2 * _s, _y + 10 * _s, false);
+            break;
+        case "snow":
+            for (var _a = 0; _a < 180; _a += 60) draw_line_width(_x - lengthdir_x(12 * _s, _a + 30), _y - lengthdir_y(12 * _s, _a + 30), _x + lengthdir_x(12 * _s, _a + 30), _y + lengthdir_y(12 * _s, _a + 30), 3 * _s);
+            break;
+        case "ball":
+            draw_circle(_x + 4 * _s, _y, 8 * _s, false);
+            for (var _k = -1; _k <= 1; _k++) draw_line_width(_x - 14 * _s, _y + _k * 5 * _s, _x - 7 * _s, _y + _k * 5 * _s, 2 * _s);
+            break;
+        case "dash":
+            for (var _k = -1; _k <= 1; _k++)
+            {
+                draw_line_width(_x + (_k * 8 - 4) * _s, _y - 9 * _s, _x + (_k * 8 + 4) * _s, _y, 3.5 * _s);
+                draw_line_width(_x + (_k * 8 + 4) * _s, _y, _x + (_k * 8 - 4) * _s, _y + 9 * _s, 3.5 * _s);
+            }
+            break;
+        case "shoot":
+            draw_line_width(_x - 12 * _s, _y - 12 * _s, _x - 3 * _s, _y + 7 * _s, 4 * _s);
+            draw_line_width(_x - 4.5 * _s, _y + 7 * _s, _x + 5 * _s, _y + 7 * _s, 5 * _s);
+            draw_ellipse(_x + 7 * _s, _y + 3.5 * _s, _x + 16 * _s, _y + 9.5 * _s, false);
+            break;
+    }
+    draw_set_colour(c_white);
+    draw_set_alpha(1);
 }

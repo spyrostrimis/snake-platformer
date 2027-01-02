@@ -186,6 +186,11 @@ function settings_defaults()
         keys: { p1: key_defaults("p1"), p2: key_defaults("p2") },
         devices: { p1: "keyboard", p2: "keyboard" },     // "keyboard" or "pad"
         pads: { p1: pad_defaults(), p2: pad_defaults() },
+        // The touch controls (phones and tablets: see scr_touch).
+        touch_size: 100,    // how big the buttons are, in % (70-130)
+        touch_see: 50,      // how well they're seen, in % (20-100)
+        touch_left: false,  // left-handed: the stick at the right, the buttons at the left
+        touch_move: touch_move_defaults(),      // how far each button was moved
         // Developer options (offline games only).
         dev_level: 0,       // the level a new game starts at
         dev_lives: 3,       // lives each snake starts with
@@ -207,6 +212,12 @@ function settings_load()
     _s.music = clamp(ini_read_real("sound", "music", _s.music), 0, 10);
     _s.sfx = clamp(ini_read_real("sound", "sfx", _s.sfx), 0, 10);
     _s.fullscreen = ini_read_real("display", "fullscreen", _s.fullscreen) != 0;
+    _s.touch_size = clamp(ini_read_real("touch", "size", _s.touch_size), 70, 130);
+    _s.touch_see = clamp(ini_read_real("touch", "see", _s.touch_see), 20, 100);
+    _s.touch_left = ini_read_real("touch", "left_handed", _s.touch_left) != 0;
+    var _moved = variable_struct_get_names(_s.touch_move);
+    for (var _i = 0; _i < array_length(_moved); _i++)
+        _s.touch_move[$ _moved[_i]] = [ini_read_real("touch", _moved[_i] + "_x", 0), ini_read_real("touch", _moved[_i] + "_y", 0)];
     _s.dev_level = max(0, ini_read_real("dev", "level", _s.dev_level));
     _s.dev_lives = max(1, ini_read_real("dev", "lives", _s.dev_lives));
     _s.no_damage = ini_read_real("dev", "no_damage", _s.no_damage) != 0;
@@ -270,6 +281,15 @@ function settings_save(_s)
     ini_write_real("sound", "music", _s.music);
     ini_write_real("sound", "sfx", _s.sfx);
     ini_write_real("display", "fullscreen", _s.fullscreen);
+    ini_write_real("touch", "size", _s.touch_size);
+    ini_write_real("touch", "see", _s.touch_see);
+    ini_write_real("touch", "left_handed", _s.touch_left);
+    var _moved = variable_struct_get_names(_s.touch_move);
+    for (var _i = 0; _i < array_length(_moved); _i++)
+    {
+        ini_write_real("touch", _moved[_i] + "_x", _s.touch_move[$ _moved[_i]][0]);
+        ini_write_real("touch", _moved[_i] + "_y", _s.touch_move[$ _moved[_i]][1]);
+    }
     ini_write_real("dev", "level", _s.dev_level);
     ini_write_real("dev", "lives", _s.dev_lives);
     ini_write_real("dev", "no_damage", _s.no_damage);
